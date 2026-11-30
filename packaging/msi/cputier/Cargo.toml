@@ -1,0 +1,32 @@
+[package]
+name = "rgy-cputier"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.89"
+license = "Apache-2.0"
+publish = false
+description = "The Windows Installer's custom action: which build of rgy this machine runs"
+
+# Not a member of the workspace, on purpose. The workspace is the product and
+# the crates the registry publishes, counted and published in a dependency
+# order; this is a DLL that exists only inside the x86_64 MSI and is never
+# installed, linked or published as anything. Its own workspace root keeps
+# it out of that count and out of the publish plan.
+[workspace]
+
+[lib]
+name = "cputier"
+crate-type = ["cdylib"]
+
+[dependencies]
+# The rule is the product's, from the crate `searchctl --cpu` reads it from,
+# with its `std` feature off: a custom action has no use for threads or a
+# filesystem, and the probe is CPUID and XGETBV written by hand.
+rgy-discovery = { path = "../../../crates/discovery", default-features = false }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

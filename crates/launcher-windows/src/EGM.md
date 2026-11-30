@@ -1,0 +1,107 @@
+# crates/launcher-windows/src
+
+## Overview
+The library sources of `rgy-launcher-windows`: the launcher's floating
+Win32 overlay, drawn with GDI. The crate root declares `#![no_std]` followed
+by `#![cfg(windows)]` — the `no_std` attribute comes first so an emptied crate
+still declares `no_std` — and off Windows the crate is empty. The Win32 calls
+are hand-written in `win.rs`; there is no `windows` crate in the tree. The
+only dependency is `rgy-launcher`, the model. The manifest declares no
+`std` feature.
+
+## Interface
+- `[lib.rs:no_std]` — `#![no_std]`, then `#![cfg(windows)]`, then
+  `extern crate alloc`.
+- `[lib.rs:pub mod actions]`, `[lib.rs:pub mod combo]`,
+  `[lib.rs:pub mod hook]`, `[lib.rs:pub mod paint]`,
+  `[lib.rs:pub mod session]`, `[lib.rs:pub mod sole]`,
+  `[lib.rs:pub mod window]`, `[lib.rs:mod tray]`, `[lib.rs:mod win]`.
+- `[lib.rs:pub use sole::{Sole, Taken}]`,
+  `[lib.rs:pub use window::{Awareness, Compositor, Event, Key, View, Window}]`.
+- `[lib.rs:session_available]`, `[lib.rs:put_the_console_away]` — the two free
+  functions.
+- `[window.rs:Window]`, `[window.rs:Key]`, `[window.rs:Event]`,
+  `[window.rs:View]`, `[window.rs:Compositor]`, `[window.rs:Awareness]`,
+  `[window.rs:WM_TOGGLE]`, `[window.rs:WM_SHOW]`, `[window.rs:WM_WAKE]`,
+  `[window.rs:wake]` — the window surface.
+- `[hook.rs:Hook]`, `[hook.rs:install]`, `[hook.rs:hook_proc]` — the low-level
+  keyboard hook.
+- `[sole.rs:Sole]`, `[sole.rs:Taken]`, `[combo.rs:Combo]`,
+  `[actions.rs:open]`, `[actions.rs:reveal]`, `[actions.rs:copy_path]`,
+  `[actions.rs:paste_text]`, `[session.rs:available]`,
+  `[paint.rs:Colours]`, `[paint.rs:Fonts]`, `[paint.rs:Icons]`,
+  `[tray.rs:Tray]`.
+- `[win.rs:HWND]`, `[win.rs:RECT]`, `[win.rs:MSG]`, `[win.rs:WNDCLASSEXW]`,
+  `[win.rs:WM_TIMER]`, `[win.rs:CreateFileW]`, `[win.rs:CloseHandle]`,
+  `[win.rs:GetLastError]`, `[win.rs:GetConsoleWindow]`,
+  `[win.rs:FreeConsole]`, `[win.rs:SetStdHandle]`,
+  `[win.rs:console_process_list]` — hand-declared Win32 types, constants and
+  calls.
+
+- `[lib.rs:pub mod placement]` with `[placement.rs:Anchor]`,
+  `[placement.rs:Placements]`, `[placement.rs:ANCHOR_SCALE]`;
+  `[window.rs:set_placements]`, `[window.rs:on_placements_changed]` — the
+  places the window was dragged to, by monitor. The crate stores nothing: the
+  host loads and saves them.
+
+## Invariants
+- `[window.rs:is_on_grip]` — only the grip (`[placement.rs:on_grip]`, in the
+  padding above the query field) answers `WM_NCHITTEST` with `HTCAPTION`; the
+  platform's move loop drags, and `[paint.rs:grip]` marks it in the theme's
+  dim colour over the picture.
+- `[window.rs:translate_key]` — Ctrl+A and Ctrl+E are the caret's home and end, and Ctrl with Left, Right, Up or Down is the caret's walk by words and the history's walk (`[window.rs:Key]`'s `CtrlA`, `CtrlE`, `CtrlLeft`, `CtrlRight`, `CtrlUp`, `CtrlDown`); alone, the letters are nothing the field sees and the arrows are one step and one row. The same keys on the same virtual keys as the other Control letters.
+- `[paint.rs:model_of]` — the actions column takes its room only in `Mode::Menu`, the one question `App::layout` asks; the two answer it the same way or the column is drawn over the names. While the user types the names have the whole width.
+- `[window.rs:translate_key]` answers F1 as `[window.rs:Key]`'s `F1` (`VK_F1`). `[paint.rs:fn panel_of]` is the panel that has the keyboard — the settings' or the help's — and `[paint.rs:draw_settings]` draws either: the two panels are one drawing, a label and a value on a row over the results, and the help marks no row. The room is the geometry's ([`rgy_launcher::Layout::panel`]).
+- `[window.rs:Mouse]` — what the user did with the pointer, the place in the model's units. `[window.rs:fn mouse_event]` turns the posted messages of the pointer into it, in the pump (a posted message comes out of the queue, so the host is asked where it is not inside a platform call): `WM_LBUTTONDOWN` is a click, `WM_LBUTTONDBLCLK` a double click (the class carries `CS_DBLCLKS`, so the platform tells the second press within its own time), the place's halves are signed and are scaled from device pixels to the model's units, and `WM_MOUSEWHEEL` is counted in `WHEEL_DELTA` notches with the sign turned once — down the list is positive — keeping what is left of a notch for a wheel that reports in pieces. Only the left button is answered.
+- `[paint.rs:draw_row]` draws a name that does not fit the way the model says (`rgy_launcher::elide`): cut in its middle, measured with the row's own face in the context, and in runs of matched and unmatched characters — the marks of the characters that are left and none on the ellipsis. The picture decides nothing about the cut: a cut decided in each picture would be a cut the two could disagree about. The picture of a long name is the picture of the name with its middle gone, glyph for glyph, and a test holds it to that.
+- `[window.rs:finish_drag]` runs from the pump after `WM_EXITSIZEMOVE`, and
+  tells the host only when the window moved. `WM_DPICHANGED` is swallowed: the
+  scale is followed after the drag and on placing. The move loop dispatches to
+  the window procedure, so posted private messages and keys sent during a drag
+  are not seen by the pump.
+- `[window.rs:place]` uses the target monitor's saved anchor, else the
+  configured one (`[window.rs:spot_on]`). `[placement.rs:restore]` keeps the
+  whole window inside the work area, moving a low one up.
+- `[window.rs:forget_placement]` — a double click on the grip, or a view with a
+  new configured anchor while the window is visible, drops the current
+  monitor's saved place.
+- `[placement.rs:monitor_key]` — the monitor's device interface path
+  (`EnumDisplayDevicesW`), lowercased, chosen independently of enumeration
+  order; `device:<name>` only when there is no path.
+- `[paint.rs:paint]` draws the caret over an **empty** field too: two device
+  pixels at the field's left edge, where the first character goes, with the
+  placeholder after it. The field has the keyboard whenever the window is up,
+  and a picture that holds the placeholder and no caret is what an unfocused
+  field looks like. It is held on the surface the picture is drawn on
+  (`the_caret_is_drawn_over_an_empty_field`), because a capture of this
+  host's screen does not carry the window.
+- `[lib.rs:no_std]` — `#![no_std]` is declared **before** `#![cfg(windows)]`;
+  a crate-level `cfg` that empties the crate would otherwise leave it with no
+  `no_std` to declare.
+- `[lib.rs:the_console_is_the_launcher_s_own]` — one process attached means
+  the console is the launcher's own; zero is the call's refusal, two or more
+  means a console somebody else is typing in.
+- `[win.rs:WM_TIMER]` — `0x0113`, the platform's timer message.
+- `[win.rs:GetLastError]` — the error code is read where the call is; the
+  wrappers return the code so a caller cannot read it too late.
+- `[win.rs:console_process_list]` — a buffer is a slice, not a pointer: the
+  wrapper takes `&mut [DWORD]` and passes its length.
+- `[session.rs:available]` — a session has a desktop only when the platform
+  says so; the question is asked before the window is built.
+
+## Side Effects
+- `[win.rs:CreateFileW]`, `[win.rs:CloseHandle]`, `[win.rs:SetStdHandle]`,
+  `[win.rs:FreeConsole]`, `[win.rs:GetConsoleWindow]`,
+  `[win.rs:GetConsoleProcessList]` — Win32 platform calls declared by hand in
+  `unsafe extern "system"` blocks.
+- `[lib.rs:put_the_console_away]` — opens the `NUL` device, redirects the
+  standard streams and gives the console back.
+- `[hook.rs:install]` — installs a low-level keyboard hook
+  (`WH_KEYBOARD_LL`); `[window.rs:Window]` — creates and composites a layered
+  Win32 window.
+- `[actions.rs:open]`, `[actions.rs:reveal]` — shell-execute a path;
+  `[actions.rs:copy_path]` — writes to the clipboard.
+- `[tray.rs:Tray]` — a notification-area icon.
+
+## Verification
+- Run: `cargo test --workspace --no-fail-fast --locked`

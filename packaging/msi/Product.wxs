@@ -1,0 +1,465 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The rgy MSI: a per-machine package that carries the search SERVICE.
+
+  See README.md in this directory for the why, and for what replaced the
+  per-user package this used to be.
+
+  The package installs the five binaries and the seven documents of the
+  Windows release archive under Program Files, appends the install
+  directory to the machine's PATH, adds a Start Menu shortcut for the
+  launcher, and — unless STARTDAEMON is 0, which is the box on the
+  Advanced screen — installs searchd as a Windows service and starts it.
+
+  The service is the daemon, started by the Service Control Manager as
+  LocalSystem before anybody signs in. It serves the account RGY_USER
+  names (the installing account by default; on an upgrade, the one the
+  last install chose): the daemon resolves the profile and the pipe
+  itself, so nothing here builds a path or a pipe name. The launcher's
+  own login entry is the user's, and is registered by rgy-autostart from
+  a per-user custom action.
+
+  It elevates once, at install: a service cannot be installed any other
+  way. That is the one place rgy asks.
+
+  One build of the three is installed, and the machine says which. The
+  x86_64 archive carries the portable build at its root, and the AVX2 and
+  Zen 4 ones under avx2/ and znver4/, and nobody can be asked which one
+  their CPU is. A custom action in a small DLL (cputier/, built beside
+  this file) asks the CPU with the product's own rule, the one the binary
+  prints for `searchctl` asked for its CPU, and sets RGY_CPU before
+  anything is costed. The portable build is always installed at the root;
+  when the machine runs a tuned one, that build's feature lets it in under
+  its own folder and a second action copies its binaries over the root's.
+  The arm64 package has one build and none of this:
+  `wix build -d Tiers=0` leaves the whole arrangement out.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+
+  <?foreach STAGE in $(var.Stage)?>
+
+  <!-- Stable across every release: MajorUpgrade uses it to find and remove
+       the previous package — the per-user ones of 0.1.10.3 and 0.1.10.4
+       included, for the account that installed them. NEVER change it.
+       It is passed in, because the arm64 package has its own: a package
+       of another platform is another line, and must not upgrade this one. -->
+  <?define UpgradeCode = "$(var.UpgradeCode)"?>
+
+  <!-- 64-bit: Program Files, and the archive is the x86_64 one. The
+       platform is the build's (`wix build -arch x64`, in build-msi.ps1);
+       WiX 7 takes it from there and not from an attribute here. -->
+  <Package Name="rgy"
+           Manufacturer="dan alec"
+           Version="$(var.MsiVersion)"
+           UpgradeCode="$(var.UpgradeCode)"
+           ProductCode="$(var.ProductCode)"
+           Scope="perMachine"
+           Compressed="yes"
+           InstallerVersion="500"
+           Codepage="UTF-8">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer rgy is already installed. Uninstall it first."
+                  Schedule="afterInstallInitialize" />
+
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- Two choices: whether there is a service at all (STARTDAEMON), and
+         whose files it indexes (RGY_USER). Both start ABSENT, and are
+         filled in, before anything is costed, in this order: what the
+         command line or the Advanced screen said; else what the last
+         install of this machine chose; else the default, which is the
+         service and the installing account. Absent first, because a default
+         written into the property could not be told from a choice.
+         Secure, so a choice crosses from the dialog to the elevated
+         install.
+         The last install's choices are read from the machine's key: a
+         property is not remembered from one install to the next, and an
+         upgrade names none. Without this, `winget upgrade` put the service
+         back on a machine that had chosen the files only, and served the
+         account that ran the upgrade instead of the one the last version
+         did. The component `Choices`, below, writes them. -->
+    <Property Id="STARTDAEMON" Secure="yes" />
+    <Property Id="RGY_USER" Secure="yes" />
+    <Property Id="RGY_LAST_STARTDAEMON">
+      <RegistrySearch Id="RgyLastStartDaemon" Root="HKLM" Key="Software\danalec\rgy" Name="StartDaemon" Type="raw" />
+    </Property>
+    <Property Id="RGY_LAST_USER">
+      <RegistrySearch Id="RgyLastUser" Root="HKLM" Key="Software\danalec\rgy" Name="User" Type="raw" />
+    </Property>
+    <!-- Type 51 custom actions, said in both sequences: in the UI's so the
+         Advanced screen shows what will be installed, in the execute
+         sequence's so a silent install and an upgrade have it too. -->
+    <CustomAction Id="RgyStartFromLastInstall" Property="STARTDAEMON" Value="[RGY_LAST_STARTDAEMON]" />
+    <CustomAction Id="RgyDefaultOn" Property="STARTDAEMON" Value="1" />
+    <CustomAction Id="RgyUserFromLastInstall" Property="RGY_USER" Value="[RGY_LAST_USER]" />
+    <!-- LogonUser is the Windows login account name; USERNAME is RegisteredOwner
+         (often empty on clean Windows images like WinGet's ARM64 sandbox, or a
+         display name with spaces on retail machines). Fall back to USERNAME only
+         when LogonUser is absent. -->
+    <CustomAction Id="RgyDefaultUser" Property="RGY_USER" Value="[LogonUser]" />
+    <CustomAction Id="RgyFallbackUser" Property="RGY_USER" Value="[USERNAME]" />
+    <!-- Windows Installer's own way of leaving a feature out of an
+         install: the feature named in REMOVE is not installed. -->
+    <CustomAction Id="RgyNoService" Property="REMOVE" Value="SearchService" />
+    <!-- A silent install selects nothing by itself. Measured 2026-11-28,
+         on a per-user copy of this very package: `msiexec /i rgy.msi /qn`
+         ended with exit 0 and not one file, every feature "Request: Null;
+         Action: Null". The installer leaves the choice to a property
+         nobody set, because the one thing that sets it — the Install
+         button, which publishes ADDLOCAL=ALL — never runs silently; the
+         per-machine package of this tree, before this action, did the
+         same. It was never published, and no MSI of this tree is
+         published again without one silent install of it that installs.
+         So a fresh install that was told nothing is told everything here,
+         the same ADDLOCAL=ALL the button publishes. Nothing grows out of
+         it that should not: a build the machine does not run stays out by
+         its level (measured: ADDLOCAL=ALL on a Zen 4 machine selects
+         BuildZnver4 and leaves BuildAvx2 "Null"), and an unticked service
+         still stays out, because REMOVE beats ADDLOCAL. Not on a repair,
+         which keeps the states the product was installed with, and not on
+         an uninstall. -->
+    <CustomAction Id="RgyAskForEveryFeature" Property="ADDLOCAL" Value="ALL" />
+    <?if $(var.Tiers) = 1 ?>
+    <!-- Which build this machine runs. The DLL is the product's own rule
+         (cputier/src/lib.rs): it asks the CPU and sets RGY_CPU to one word.
+         Immediate, so it runs where the install is being decided, and
+         before anything is costed, which is where a feature's level is
+         settled. It reads nothing and writes nothing but that property.
+         The second action, from the same DLL, is the copy: the tuned
+         build's five binaries over the portable ones at the root. It is
+         deferred, so it runs in the elevated half of the install, where
+         Program Files can be written, and after the files are in. A
+         deferred action sees no property of the session, not even
+         RGY_CPU: only the data it is handed. So the Type 51 action just
+         before gives it both, the folder and the build's name. -->
+    <Binary Id="CpuTier" SourceFile="$(var.Stage)\cputier.dll" />
+    <CustomAction Id="RgyCpuTier" BinaryRef="CpuTier" DllEntry="CpuTier"
+                  Execute="immediate" Impersonate="yes" Return="check" />
+    <CustomAction Id="RgyBuildFolder" Property="RgyPutTheBuild" Value="[INSTALLFOLDER]|[RGY_CPU]" />
+    <CustomAction Id="RgyPutTheBuild" BinaryRef="CpuTier" DllEntry="PutTheBuild"
+                  Execute="deferred" Impersonate="no" Return="check" />
+    <?endif?>
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+
+    <ui:WixUI Id="WixUI_InstallDir" />
+
+    <!-- The service is installed with the administrator's consent, and the
+         first index is built after the installer returns: said before the
+         install starts, on the Advanced screen, next to the opt-out. -->
+    <UI>
+      <Dialog Id="RgyDaemonDlg" Width="370" Height="270" Title="rgy - search service">
+        <Control Id="Banner" Type="Bitmap" X="0" Y="0" Width="370" Height="44" Text="WixUI_Bmp_Banner" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="340" Height="18" Transparent="yes"
+                 Text="{\WixUI_Font_Title}Search service and first index" />
+        <Control Id="Description" Type="Text" X="25" Y="52" Width="320" Height="104" NoPrefix="yes"
+                 Text="rgy installs the launcher (rgxy), the command line, and the search daemon (searchd) as a Windows service.&#xD;&#xD;The service runs before you sign in and keeps the index current; it needs administrator rights to install. It builds its first index in the background once the install is done: minutes, and a few GB of memory, on a profile with millions of files. rgxy answers once it is built." />
+        <Control Id="AccountLabel" Type="Text" X="25" Y="160" Width="320" Height="16" NoPrefix="yes"
+                 Text="Advanced: the account whose files are indexed (Windows account name):" />
+        <Control Id="Account" Type="Edit" X="25" Y="178" Width="200" Height="18" Property="RGY_USER" Text="{104}" />
+        <Control Id="StartDaemon" Type="CheckBox" X="25" Y="206" Width="320" Height="18"
+                 Property="STARTDAEMON" CheckBoxValue="1"
+                 Text="Install the search service (recommended; untick for the files only)" />
+        <?if $(var.Tiers) = 1 ?>
+        <!-- The build this machine runs, in the installer's own words. The
+             custom action has set RGY_CPU by the time this dialog shows. -->
+        <Control Id="TheBuild" Type="Text" X="25" Y="226" Width="320" Height="16" NoPrefix="yes"
+                 Text="Build for this computer: [RGY_CPU]" />
+        <?endif?>
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="&amp;Back">
+          <Publish Event="NewDialog" Value="InstallDirDlg" />
+        </Control>
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="&amp;Next">
+          <Publish Event="NewDialog" Value="VerifyReadyDlg" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="Cancel">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
+
+      <!-- Insert our dialog between the Advanced (feature) screen and the
+           ready-to-install screen, in both directions. -->
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="RgyDaemonDlg" Order="5" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="RgyDaemonDlg" Order="5" />
+    </UI>
+
+    <!-- Program Files, for every account of the machine: a service is the
+         machine's, and a package that installs one is the machine's too. -->
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="rgy" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="RgyMenuFolder" Name="rgy" />
+    </StandardDirectory>
+
+    <DirectoryRef Id="INSTALLFOLDER">
+      <!-- The five binaries of the portable build, at the root: every x86_64
+           CPU runs them, and these five paths are what the package can
+           account for. On a machine that runs a tuned build, the tuned
+           build is installed under its own folder (below) and a second
+           custom action copies its binaries over these, after the files
+           are in and before the service starts. -->
+    <Component Id="Binaries" Guid="EF53528F-48E6-4C7F-86CE-B1D955905D35">
+      <File Id="searchctl.exe" Source="$(var.Stage)\searchctl.exe" />
+      <File Id="rgy_autostart.exe" Name="rgy-autostart.exe" Source="$(var.Stage)\rgy-autostart.exe" />
+      <File Id="rgy.exe" Source="$(var.Stage)\rgy.exe" />
+      <!-- The Start Menu shortcut is ADVERTISED. A plain shortcut is
+           written for the account that runs the install; an advertised
+           one is described by the package and placed by the installer
+           for every account, which is what a per-machine package wants.
+           Its target is the component's keypath, so rgxy.exe is. -->
+      <File Id="rgxy.exe" Source="$(var.Stage)\rgxy.exe" KeyPath="yes">
+        <Shortcut Id="RgxyShortcut" Directory="RgyMenuFolder" Name="rgy launcher"
+                  Description="Search your files" WorkingDirectory="INSTALLFOLDER" Advertise="yes" />
+      </File>
+      <RegistryValue Root="HKLM" Key="Software\danalec\rgy" Name="BinariesInstalled" Type="integer" Value="1" />
+      <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+      <RemoveFolder Id="RemoveRgyMenu" Directory="RgyMenuFolder" On="uninstall" />
+    </Component>
+    <?if $(var.Tiers) = 1 ?>
+      <!-- The two tuned builds, each under its own folder and in the feature
+           whose level lets it in only when the machine runs it. They are
+           not where the command is found: the root's binaries are the
+           portable ones, and the second custom action (PutTheBuild, in
+           the same DLL) copies the build the machine runs over them, after
+           the files are in and before the service starts. Windows Installer
+           counts a file's references per component, so three components
+           writing the same five paths is a package its validator refuses
+           (ICE30); this is the shape it can account for. -->
+      <Directory Id="Avx2Folder" Name="avx2">
+        <Component Id="TunedAvx2" Guid="880B3B86-DD6F-4386-99BE-8E010116A39A">
+          <File Id="searchctl_avx2.exe" Source="$(var.Stage)\avx2\searchctl.exe" KeyPath="yes" />
+          <File Id="searchd_avx2.exe" Source="$(var.Stage)\avx2\searchd.exe" />
+          <File Id="rgy_autostart_avx2.exe" Name="rgy-autostart.exe" Source="$(var.Stage)\avx2\rgy-autostart.exe" />
+          <File Id="rgy_avx2.exe" Name="rgy.exe" Source="$(var.Stage)\avx2\rgy.exe" />
+          <File Id="rgxy_avx2.exe" Name="rgxy.exe" Source="$(var.Stage)\avx2\rgxy.exe" />
+        </Component>
+      </Directory>
+      <Directory Id="Znver4Folder" Name="znver4">
+        <Component Id="TunedZnver4" Guid="0DC9F63E-A16F-442C-BAD4-F7CCC2B61EFE">
+          <File Id="searchctl_znver4.exe" Source="$(var.Stage)\znver4\searchctl.exe" KeyPath="yes" />
+          <File Id="searchd_znver4.exe" Source="$(var.Stage)\znver4\searchd.exe" />
+          <File Id="rgy_autostart_znver4.exe" Name="rgy-autostart.exe" Source="$(var.Stage)\znver4\rgy-autostart.exe" />
+          <File Id="rgy_znver4.exe" Name="rgy.exe" Source="$(var.Stage)\znver4\rgy.exe" />
+          <File Id="rgxy_znver4.exe" Name="rgxy.exe" Source="$(var.Stage)\znver4\rgxy.exe" />
+        </Component>
+      </Directory>
+    <?endif?>
+      <Component Id="Documents" Guid="62048FE3-2D87-46B7-B080-A4A337DD7364">
+        <File Id="README.md" Source="$(var.Stage)\README.md" />
+        <File Id="MANUAL.md" Source="$(var.Stage)\MANUAL.md" />
+        <File Id="FORMATS.md" Source="$(var.Stage)\FORMATS.md" />
+        <File Id="COPYING" Source="$(var.Stage)\COPYING" />
+        <File Id="NOTICE" Source="$(var.Stage)\NOTICE" />
+        <File Id="LICENSE_APACHE" Name="LICENSE-APACHE" Source="$(var.Stage)\LICENSE-APACHE" />
+        <File Id="LICENSE_MIT" Name="LICENSE-MIT" Source="$(var.Stage)\LICENSE-MIT" />
+        <RegistryValue Root="HKLM" Key="Software\danalec\rgy" Name="DocumentsInstalled" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+      <!-- The machine's PATH. Environment/@Part="last" appends, and a
+           per-machine package writes it to the system environment: every
+           account of the machine finds rgy on the PATH, as it finds the
+           service on its own pipe. -->
+      <Component Id="MachinePath" Guid="97D2867E-03C3-4C54-9983-171BDAB8A023">
+        <Environment Id="RgyPath" Name="PATH" Value="[INSTALLFOLDER]" Permanent="no"
+                     Part="last" Action="set" System="yes" />
+        <RegistryValue Root="HKLM" Key="Software\danalec\rgy" Name="PathInstalled" Type="integer"
+                       Value="1" KeyPath="yes" />
+      </Component>
+      <!-- What this install chose, for the next one to read (the two
+           RGY_LAST_* searches above). Installed whenever the package is,
+           because a choice to have NO service is a choice too; removed with
+           the package, so a fresh install starts from the defaults. -->
+      <Component Id="Choices" Guid="4A8438F9-22F5-4848-B305-F09BF08BB7F4">
+        <RegistryValue Root="HKLM" Key="Software\danalec\rgy" Name="User" Type="string"
+                       Value="[RGY_USER]" KeyPath="yes" />
+        <!-- Stored as string (REG_SZ), not integer (REG_DWORD): AppSearch's
+             RegistrySearch Type="raw" prefixes DWORDs with '#' ("#1"/"#0"),
+             which would not match STARTDAEMON = "1" on an upgrade. -->
+        <RegistryValue Root="HKLM" Key="Software\danalec\rgy" Name="StartDaemon" Type="string"
+                       Value="[STARTDAEMON]" />
+      </Component>
+      <!-- searchd.exe without the service (STARTDAEMON <> "1"), mutually
+           exclusive with SearchService below so searchd.exe is always
+           installed at the root while SearchService owns it as its File
+           KeyPath whenever the service is installed. -->
+      <Component Id="SearchdStandalone" Guid="7E4C91A2-5B83-4D6E-9F10-3A2C8E4B6D71"
+                 Condition="STARTDAEMON &lt;&gt; &quot;1&quot;">
+        <File Id="searchd_standalone.exe" Name="searchd.exe" Source="$(var.Stage)\searchd.exe" KeyPath="yes" />
+      </Component>
+      <!-- The service. Windows Installer's InstallServices action uses the
+           Component's KeyPath as the service executable path, so searchd.exe
+           MUST be the File KeyPath of this component (a RegistryValue
+           KeyPath fails InstallServices with 1603). The service is stopped
+           and removed on uninstall, and stopped before a new package starts
+           its own. Mutually exclusive with SearchdStandalone above. -->
+      <Component Id="SearchService" Guid="C590F42C-286C-4E5D-9E5F-C56344C03AC8"
+                 Condition="STARTDAEMON = &quot;1&quot;">
+        <File Id="searchd.exe" Source="$(var.Stage)\searchd.exe" KeyPath="yes" />
+        <RegistryValue Root="HKLM" Key="Software\danalec\rgy" Name="ServiceInstalled" Type="integer" Value="1" />
+        <ServiceInstall Id="rgy_searchd"
+                        Name="rgy-searchd"
+                        DisplayName="rgy search daemon"
+                        Description="Indexes the files of [RGY_USER] and answers rgxy, rgy and searchctl. Starts before sign-in."
+                        Type="ownProcess"
+                        Start="auto"
+                        ErrorControl="normal"
+                        Arguments="--service --user &quot;[RGY_USER]&quot;" />
+        <!-- Start on install and WAIT. The wait is Windows Installer's own,
+             and it is capped: thirty seconds for a service to start and no
+             longer (the ServiceControl table's `Wait` column). So the
+             service says it is running once it has read the account, and
+             BEFORE its first index — minutes on a large profile. What the
+             wait catches is a start that cannot work; it does not hold the
+             install for the index. -->
+        <ServiceControl Id="rgy_searchd_control"
+                        Name="rgy-searchd"
+                        Start="install"
+                        Stop="both"
+                        Remove="uninstall"
+                        Wait="yes" />
+        <!-- A daemon that dies is started again a minute later, and the
+             failure count is forgotten after a day. Windows Installer has
+             no table of its own for this; the Util extension writes it. -->
+        <util:ServiceConfig ServiceName="rgy-searchd"
+                            FirstFailureActionType="RESTART"
+                            SecondFailureActionType="RESTART"
+                            ThirdFailureActionType="RESTART"
+                            RestartServiceDelayInSeconds="60"
+                            ResetPeriodInDays="1" />
+      </Component>
+    </DirectoryRef>
+
+    <Feature Id="Main" Title="rgy" Level="1" ConfigurableDirectory="INSTALLFOLDER">
+      <ComponentRef Id="Binaries" />
+      <ComponentRef Id="SearchdStandalone" />
+      <ComponentRef Id="Documents" />
+      <ComponentRef Id="MachinePath" />
+      <ComponentRef Id="Choices" />
+    </Feature>
+    <?if $(var.Tiers) = 1 ?>
+    <!-- The two tuned builds, and the machine's word between them. Both
+         sit at level 1 in the table and each is LOWERED to 0 — the
+         installer's own "not this one" — when the machine does not run
+         its build. The direction matters, and it is not the obvious one.
+         An administrative install (`msiexec /a`) reads no property and no
+         condition: it selects by the table's level alone, measured
+         2026-11-28 with ADDLOCAL=ALL, with the features named one by one,
+         and with the condition true — all three left a level-0 feature
+         out. An image is made on one machine and installed from many with
+         other CPUs, so it has to carry every build; a package installed
+         from it then chooses again, where it runs, because an ordinary
+         install does read the condition. So each is installed only when
+         the machine runs it. They write nothing the portable build writes —
+         each has its own folder — so whatever else asked for them, the
+         five paths at the root are one component's, and the custom action
+         decides which build they hold. -->
+    <Feature Id="BuildAvx2" Title="rgy, AVX2 build" Level="1" AllowAdvertise="no"
+             Description="The build for a CPU with AVX2: every x86_64 CPU since 2013.">
+      <Level Value="0" Condition="RGY_CPU &lt;&gt;&quot;avx2&quot;" />
+      <ComponentRef Id="TunedAvx2" />
+    </Feature>
+    <Feature Id="BuildZnver4" Title="rgy, Zen 4 build" Level="1" AllowAdvertise="no"
+             Description="The build for AMD Zen 4 and later: AVX-512.">
+      <Level Value="0" Condition="RGY_CPU &lt;&gt;&quot;znver4&quot;" />
+      <ComponentRef Id="TunedZnver4" />
+    </Feature>
+    <?endif?>
+    <!-- Its own feature, so the opt-out has one thing to name: a fresh
+         install with the box unticked removes it before anything is
+         costed (RgyNoService), and the service is neither registered,
+         started, nor removed by the package. -->
+    <Feature Id="SearchService" Title="Search service" Level="1" AllowAdvertise="no"
+             Description="searchd as a Windows service: starts before sign-in and keeps the index current.">
+      <ComponentRef Id="SearchService" />
+    </Feature>
+
+    <!-- The launcher's login entry is the USER's, and this is the only
+         per-user thing the package does. Both actions are deferred and
+         impersonated: they run as the account that started the install,
+         with no elevation, which is what rgy-autostart wants.
+         The first takes out a daemon a login entry of an older install
+         may have registered — the service is the daemon now, and a logon
+         daemon on the service's pipe would only find it and leave. The
+         second registers the launcher alone. Neither is a condition of
+         the install: an account whose task tool refuses is told so by
+         rgy-autostart, and the package is still whole. -->
+    <CustomAction Id="RgyTakeOutTheOldDaemon"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="rgy-autostart.exe uninstall"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+    <CustomAction Id="RgyRegisterLauncher"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="rgy-autostart.exe install --launcher-only"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+    <CustomAction Id="RgyUnregisterLauncher"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="rgy-autostart.exe uninstall --launcher"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+
+    <!-- The two choices, before anything is costed: a directory, a feature
+         and a service argument all read them. Each is what the command line
+         or the screen said, else the last install's, else the default. -->
+    <InstallUISequence>
+      <Custom Action="RgyAskForEveryFeature" Before="CostFinalize"
+              Condition="NOT ADDLOCAL AND NOT Installed AND NOT REMOVE" />
+      <?if $(var.Tiers) = 1 ?>
+      <Custom Action="RgyCpuTier" Before="CostFinalize" />
+      <?endif?>
+      <Custom Action="RgyStartFromLastInstall" Before="RgyDefaultOn" Condition="NOT STARTDAEMON AND RGY_LAST_STARTDAEMON" />
+      <Custom Action="RgyDefaultOn" Before="CostFinalize" Condition="NOT STARTDAEMON" />
+      <Custom Action="RgyUserFromLastInstall" Before="RgyDefaultUser" Condition="NOT RGY_USER AND RGY_LAST_USER" />
+      <Custom Action="RgyDefaultUser" Before="RgyFallbackUser" Condition="NOT RGY_USER AND LogonUser" />
+      <Custom Action="RgyFallbackUser" Before="CostFinalize" Condition="NOT RGY_USER AND USERNAME" />
+    </InstallUISequence>
+
+    <InstallExecuteSequence>
+      <Custom Action="RgyAskForEveryFeature" Before="CostFinalize"
+              Condition="NOT ADDLOCAL AND NOT Installed AND NOT REMOVE" />
+      <?if $(var.Tiers) = 1 ?>
+      <Custom Action="RgyCpuTier" Before="CostFinalize" />
+      <!-- After the files are in and before the service starts, so the
+           service, the launcher's login entry and the PATH all name the
+           build the machine runs. On a machine that runs the portable
+           build there is nothing to copy and neither action runs. -->
+      <Custom Action="RgyBuildFolder" Before="RgyPutTheBuild"
+              Condition="RGY_CPU =&quot;avx2&quot; OR RGY_CPU =&quot;znver4&quot;" />
+      <Custom Action="RgyPutTheBuild" After="InstallFiles"
+              Condition="RGY_CPU =&quot;avx2&quot; OR RGY_CPU =&quot;znver4&quot;" />
+      <?endif?>
+      <Custom Action="RgyStartFromLastInstall" Before="RgyDefaultOn" Condition="NOT STARTDAEMON AND RGY_LAST_STARTDAEMON" />
+      <Custom Action="RgyDefaultOn" Before="CostFinalize" Condition="NOT STARTDAEMON" />
+      <Custom Action="RgyUserFromLastInstall" Before="RgyDefaultUser" Condition="NOT RGY_USER AND RGY_LAST_USER" />
+      <Custom Action="RgyDefaultUser" Before="RgyFallbackUser" Condition="NOT RGY_USER AND LogonUser" />
+      <Custom Action="RgyFallbackUser" Before="CostFinalize" Condition="NOT RGY_USER AND USERNAME" />
+      <!-- The opt-out: with the box unticked the service's feature is not
+           installed, and its component goes with it — the registration,
+           the start and the removal alike. Said before anything is
+           costed, which is where a feature is decided. -->
+      <Custom Action="RgyNoService" Before="CostFinalize" Condition="NOT Installed AND STARTDAEMON &lt;&gt; &quot;1&quot;" />
+      <!-- After the service has started: the launcher's entry names the
+           pipe, and a daemon the login entry started before the service
+           took the name is still running until then. -->
+      <Custom Action="RgyTakeOutTheOldDaemon" After="StartServices"
+              Condition="NOT Installed AND STARTDAEMON = &quot;1&quot;" />
+      <Custom Action="RgyRegisterLauncher" After="RgyTakeOutTheOldDaemon"
+              Condition="NOT Installed AND STARTDAEMON = &quot;1&quot;" />      <!-- Uninstall takes the launcher's entry out alone: the service is
+           Windows Installer's to stop and remove, and the files follow.
+           Not on an upgrade: the new package's own install registers the
+           launcher again a moment later, and an entry taken out and put
+           back on every version is an entry that blinks for nothing. -->
+      <Custom Action="RgyUnregisterLauncher" Before="RemoveFiles"
+              Condition="REMOVE = &quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
+
+    <Property Id="ARPPRODUCTICON" Value="RgyIcon" />
+    <Icon Id="RgyIcon" SourceFile="$(var.Stage)\rgxy.exe" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/danalec/rgy" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/danalec/rgy" />
+    <!-- The four-number release, for Programs and Features: Windows
+         Installer keeps only three fields of ProductVersion, and the
+         package's own version is the mapped one. -->
+    <Property Id="ARPDISPLAYVERSION" Value="$(var.Version)" />
+  </Package>
+  <?endforeach?>
+</Wix>
