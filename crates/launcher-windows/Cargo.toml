@@ -1,0 +1,28 @@
+[package]
+name = "rgy-launcher-windows"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.91"
+authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
+description = "The launcher's window on Windows: a floating overlay, drawn with GDI"
+license = "Apache-2.0"
+repository = "https://github.com/danalec/rgy"
+homepage = "https://github.com/danalec/rgy"
+documentation = "https://docs.rs/rgy-launcher-windows"
+keywords = ["windows", "launcher", "gui", "search"]
+categories = ["gui", "os::windows-apis"]
+readme = "../../README.md"
+
+
+# The EGM.md contracts are tracked working documents, not source. A
+# tracked file under this crate would otherwise be carried into the
+# published crate by cargo package (see tests/egm_packaging.rs).
+exclude = ["**/EGM.md"]
+
+[dependencies]
+# The console's home: the mechanism that gives a background program its
+# console back, so that the window Windows gave it does not sit on the
+# screen waiting to be closed by hand.
+rgy-engine = { path = "../engine", version = "0.3.0", default-features = false }
+# The launcher's model: the query, the rows, the geometry.
+rgy-launcher = { path = "../launcher", version = "0.3.0" }

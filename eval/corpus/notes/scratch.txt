@@ -1,0 +1,3 @@
+scratch: buy milk
+the idmap is not the same thing as the winbind cache
+ask about the samba share

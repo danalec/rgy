@@ -1,0 +1,36 @@
+[package]
+name = "rgy-cli"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.91"
+authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
+description = "The rgy command line: parsing, the command surface, and rendering"
+license = "Apache-2.0"
+repository = "https://github.com/danalec/rgy"
+homepage = "https://github.com/danalec/rgy"
+documentation = "https://docs.rs/rgy-cli"
+keywords = ["search", "cli", "parsing"]
+categories = ["command-line-interface"]
+readme = "../../README.md"
+
+# The EGM.md contracts are tracked working documents, not source. A tracked
+# file under this crate would otherwise be carried into the published crate
+# by cargo package (see tests/egm_packaging.rs).
+exclude = ["**/EGM.md"]
+
+[features]
+default = []
+# The crate is `no_std` + `alloc`: parsing and rendering are pure, and the
+# binary owns the machine.
+std = []
+# The downloader. The only place in this repository that opens a socket,
+# and it is behind a feature: a build without it cannot make a network
+# call at all, and the absence is a compile error rather than a promise.
+download = ["std", "dep:ureq"]
+
+[dependencies]
+rgy-core = { path = "../core", version = "0.3.0", default-features = false }
+rgy-proto = { path = "../proto", version = "0.3.0", default-features = false }
+rgy-embed = { path = "../embed", version = "0.3.0", default-features = false }
+# The HTTP client for the model download. The only socket in the tree.
+ureq = { version = "3", optional = true, default-features = false, features = ["rustls", "gzip"] }

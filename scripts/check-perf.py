@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""The startup budget: how long the window takes to come up, as a p99.
+
+The probe is `rgxy --smoke`, which opens the window, prints one line --
+`window up in N ms` -- and leaves without entering the message loop. One
+process is one cold start, so a p99 needs several processes: this script
+spawns the probe `--samples` times and reads the number out of each line.
+
+# The percentile
+
+Nearest rank, the same rule `rgy_launcher::latency::LatencyMeter` uses for
+its own p50 and p90: the figures of one process and the figures of a run of
+processes are then the same arithmetic, and a reader who has seen one has
+seen the other. At the sample counts this script runs with, the nearest-rank
+p99 **is** the largest sample -- 20 samples put the 99th percentile at the
+20th -- and that is the number a budget wants: no cold start may go over it.
+`p50` beside it says whether the machine was quiet.
+
+# The budget
+
+A ceiling with room in it, not a target. The measured figures this was set
+against are 72-83 ms on the two machines the repository is developed on, and
+the budget is 250 ms: a check that failed at 120 ms would fail on a busy
+machine, and a gate that fails for a reason that is not a defect is a gate
+people turn off.
+
+# When it cannot measure
+
+The probe opens a real window. A machine with no display -- a Linux CI box
+with neither `DISPLAY` nor `WAYLAND_DISPLAY` -- cannot run it, and the two
+answers a check can give there are "skipped, and said out loud" and "red for
+a reason that is not a defect". This takes the first, with the reason on the
+line, the way the gate's contract step does for a tree with no `.git`. A
+probe that ran and printed nothing is not that case: it is a failure, and it
+is red.
+"""
+
+import argparse
+import math
+import os
+import re
+import subprocess
+import sys
+import time
+
+# How many cold starts a run measures.
+SAMPLES = 20
+
+# The budget: the p99 of a cold start, in milliseconds.
+P99_BUDGET_MS = 250
+
+# The line the probe prints, and the only thing this script reads from it.
+PROBE_LINE = re.compile(r"window up in (\d+) ms")
+
+# A sample that has not printed its line in this long is not slow, it is
+# stuck.
+SAMPLE_TIMEOUT_S = 60
+
+
+def binary_path(root):
+    """The probe, as this platform spells it."""
+    name = "rgxy.exe" if os.name == "nt" else "rgxy"
+    return os.path.join(root, "target", "release", name)
+
+
+def has_display():
+    """Whether a window can be opened at all on this machine."""
+    if os.name == "nt" or sys.platform == "darwin":
+        return True
+    return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+
+
+def one_sample(binary):
+    """One cold start, in milliseconds, or the reason it was not one."""
+    try:
+        done = subprocess.run(
+            [binary, "--smoke"],
+            capture_output=True,
+            text=True,
+            timeout=SAMPLE_TIMEOUT_S,
+        )
+    except subprocess.TimeoutExpired:
+        return None, "the probe did not finish in %d s" % SAMPLE_TIMEOUT_S
+    except OSError as why:
+        return None, "the probe could not be started: %s" % why
+    found = PROBE_LINE.search(done.stdout)
+    if not found:
+        said = (done.stdout + done.stderr).strip().splitlines()
+        tail = (" / " + said[-1]) if said else ""
+        return None, "the probe said nothing about the window (code %d)%s" % (
+            done.returncode,
+            tail,
+        )
+    return int(found.group(1)), None
+
+
+def nearest_rank(ordered, per_cent):
+    """The figure at `per_cent` of an ordered list, by nearest rank."""
+    if not ordered:
+        return None
+    rank = math.ceil(per_cent / 100.0 * len(ordered))
+    return ordered[min(max(rank - 1, 0), len(ordered) - 1)]
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(add_help=True)
+    parser.add_argument("--root", default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    parser.add_argument("--binary", default=None)
+    parser.add_argument("--samples", type=int, default=SAMPLES)
+    parser.add_argument("--p99-budget", type=int, default=P99_BUDGET_MS)
+    args = parser.parse_args(argv)
+
+    binary = args.binary or binary_path(args.root)
+    if not os.path.isfile(binary):
+        # A check with nothing to measure is not a pass: the gate builds
+        # before it gets here, so a missing binary means the build step
+        # lied, and this says so instead of measuring nothing.
+        print("PERF: no probe at %s -- the build step did not produce one" % binary)
+        return 2
+    if not has_display():
+        print("PERF: skipped: no display, and the probe opens a window")
+        return 0
+    if args.samples < 1:
+        print("PERF: %d samples is not a measurement" % args.samples)
+        return 2
+
+    figures = []
+    for _ in range(args.samples):
+        figure, why = one_sample(binary)
+        if why:
+            print("PERF: %s" % why)
+            return 2
+        figures.append(figure)
+        time.sleep(0.05)
+
+    ordered = sorted(figures)
+    p50 = nearest_rank(ordered, 50)
+    p99 = nearest_rank(ordered, 99)
+    print(
+        "PERF: startup p50=%d ms p99=%d ms n=%d budget=%d ms"
+        % (p50, p99, len(ordered), args.p99_budget)
+    )
+    if p99 > args.p99_budget:
+        print(
+            "PERF: the p99 of %d ms is over the budget of %d ms -- the worst of %d cold starts was %d ms"
+            % (p99, args.p99_budget, len(ordered), ordered[-1])
+        )
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

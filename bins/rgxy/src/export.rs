@@ -1,0 +1,589 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! The bundle: the settings and the stars in one file, so a machine can be
+//! moved or a setup shared.
+//!
+//! # Why a bundle and not the two files
+//!
+//! The launcher's preferences are two stores (`settings.tsv` with
+//! `settings.json` over it, and `stars.tsv`), and a person moving to a new
+//! machine would otherwise have to find both, in a cache directory, and
+//! copy them one at a time. The bundle is **one** file that carries the two
+//! of them, and it exists for the same reason a suitcase exists: the things
+//! are the same on the other side, and the carrying is the part that is
+//! easier wrong.
+//!
+//! # What it looks like
+//!
+//! Line-delimited text with a version header of its own, the shape every
+//! store in this tree has — a person can read it and fix it by hand. The
+//! file is a run of **sections**, each one opened by a line that starts
+//! with `@@rgx `, and every section holds the text of the store it names,
+//! whole, header and all:
+//!
+//! ```text
+//! # rgy export v1
+//! # one file with the settings and the stars; each section holds the store it names, whole
+//! @@rgx settings
+//! # rgy settings v1
+//! # key<TAB>value; a key nobody knows is ignored, a value nobody can read keeps the default
+//! overlay.width<TAB>600
+//! ...
+//! @@rgx stars
+//! # rgy stars v1
+//! # the path is escaped: \n, \r, \t and \\ are what a line cannot carry
+//! C:/Users/dana/notes.txt
+//! ```
+//!
+//! The sections are the stores' own texts and not a re-encoding of them,
+//! for one reason: a store is already a format a person knows, with its
+//! own version, and a bundle that flattened the two into one would be a
+//! **third** format to keep in step with both. The section's opening line
+//! is the only thing the bundle adds, and it cannot be mistaken for a line
+//! of a store: no store this launcher writes has a line that begins with
+//! `@@rgx `.
+//!
+//! The header carries a version of its own (`# rgy export v1`) so a field
+//! a later version adds — a third section, a per-machine note — is added
+//! behind a moving version number instead of being guessed at from the
+//! sections that happen to be there.
+//!
+//! # What the settings section holds
+//!
+//! What the **panel sees**: the layered view — `settings.tsv` with the keys
+//! `settings.json` sets laid over it (`settings_store::current`) — because
+//! a setting held by the hand-edited file is a setting in effect, and a
+//! bundle that left it behind would move a machine that looks different.
+//!
+//! # What an import does with both parts
+//!
+//! **It replaces them.** A bundle is the whole answer, not a patch: the
+//! settings become the bundle's and a key the bundle does not carry becomes
+//! the built-in default (the section is a whole `settings.tsv`, and that
+//! is what a `settings.tsv` says about a key it does not name); the stars
+//! become exactly the bundle's, and a bundle with no stars leaves none. An
+//! import that **merged** would be an import that could never take a star
+//! away or put a setting back, and the answer says so in words
+//! (`settings_imported`).
+//!
+//! **All or nothing.** The whole of the bundle is parsed before anything is
+//! written: a file that does not begin with the bundle's header, that has
+//! been cut short, that has no section at all, or whose `settings` section
+//! is not a settings file this launcher knows, arrives as an `Err` — and
+//! nothing is written, so a bundle of somebody else's or half a download
+//! leaves the machine exactly as it was. The stars section is allowed to be
+//! missing or to hold no star (a machine with no stars is a normal
+//! machine); an empty file is no stars whatever the header, the way
+//! `stars::parse` reads a store that was never written to.
+//!
+//! # Where the panel's two rows put the bundle
+//!
+//! A keyboard-driven panel has no field to type a path into, so the path is
+//! fixed and documented: [`bundle_path`] — `rgy-export.tsv` beside
+//! `settings.tsv` in the daemon's cache directory, under `rgy`. The
+//! export's answer names the full path so the user can find the file; the
+//! import reads the same file, which is what makes "export here, import
+//! there" two presses on two machines.
+
+use std::path::{Path, PathBuf};
+
+use rgy_launcher::Overrides;
+use rgy_launcher::settings::Settings;
+use rgy_launcher::stars::Stars;
+
+use crate::settings_store;
+use crate::stars;
+
+/// The first line of a bundle, and its version.
+///
+/// The version is the bundle's own and not either store's: a section is a
+/// store whole, with the store's header inside it, and the two version
+/// numbers answer two different questions.
+pub const HEADER: &str = "# rgy export v1";
+
+/// The line under the header, saying what the file is.
+const HEADER_NOTE: &str =
+    "# one file with the settings and the stars; each section holds the store it names, whole";
+
+/// The prefix of a section's opening line: `@@rgx settings`, `@@rgx stars`.
+const SECTION: &str = "@@rgx ";
+
+/// The section that carries the settings.
+const SETTINGS: &str = "settings";
+
+/// The section that carries the stars.
+const STARS: &str = "stars";
+
+/// The name of the bundle beside the settings file.
+const BUNDLE_NAME: &str = "rgy-export.tsv";
+
+/// A bundle that has been read whole and can be applied.
+///
+/// It is built only by [`parse`], and [`parse`] is the one place that says
+/// no: holding one of these is holding an answer that may be written, which
+/// is how "parse the whole thing first, then apply" is a fact about the
+/// types and not a rule someone has to remember.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Bundle {
+    /// The settings the bundle carries — the layered view, as the panel had it.
+    pub settings: Settings,
+    /// The starred paths the bundle carries, in the order they were starred.
+    pub stars: Stars,
+    /// The file it was read from, spelled whole, for the answer.
+    ///
+    /// Empty from [`parse`], which is handed a text and no path; [`read`]
+    /// is where it is filled, and a caller that built one by another route
+    /// says its own name. The answer a row gives names it, because the
+    /// panel has no field to type a path into and a file nobody can find is
+    /// a file that was not imported.
+    pub path: String,
+}
+
+/// The file the panel's two rows read and write, beside the settings file.
+///
+/// `None` when the machine has no cache directory — the same condition
+/// that leaves the settings with no file, and for the same reason: there is
+/// nowhere the product owns to put it.
+pub fn bundle_path() -> Option<PathBuf> {
+    let store = settings_store::store_path()?;
+    Some(store.with_file_name(BUNDLE_NAME))
+}
+
+/// The text of a bundle over these settings and these stars.
+///
+/// The two stores are rendered by the stores themselves (`Settings::render`
+/// and `stars::render`), so a store that grows a field is carried by the
+/// bundle the day it is written and no second renderer can drift.
+pub fn render(settings: &Settings, stars: &Stars) -> String {
+    let mut out = String::new();
+    out.push_str(HEADER);
+    out.push('\n');
+    out.push_str(HEADER_NOTE);
+    out.push('\n');
+    push_section(&mut out, SETTINGS, &settings.render());
+    push_section(&mut out, STARS, &stars::render(stars));
+    out
+}
+
+/// Open a section and hang its store's text under it.
+///
+/// A section always begins on its own line, and the store's text that does
+/// not end in a newline gets one: a bundle whose last line runs into the
+/// next section's opening line is a bundle a person reads wrong.
+fn push_section(out: &mut String, name: &str, body: &str) {
+    out.push_str(SECTION);
+    out.push_str(name);
+    out.push('\n');
+    out.push_str(body);
+    if !body.is_empty() && !body.ends_with('\n') {
+        out.push('\n');
+    }
+}
+
+/// Read a bundle, whole, and say whether it can be applied.
+///
+/// `Err` is a bundle that may not be written anywhere: the header is not
+/// this version's, the text was cut short (it does not end with a newline
+/// the bundle itself wrote), there is no section in it, or its settings
+/// are not a settings file this launcher reads. Every one of those is
+/// settled here, before the caller has written a byte.
+pub fn parse(text: &str) -> Result<Bundle, String> {
+    let Some(first) = text.lines().next() else {
+        return Err(String::from("the file is empty: it is not a bundle"));
+    };
+    if first.trim_end_matches('\r') != HEADER {
+        return Err(unknown_header(first));
+    }
+    // A bundle ends where the writer ended it. A file that does not end in
+    // a newline was cut by a download or a copy, and the last line of it is
+    // half a line — half a path is not a path, and half a settings file is
+    // a settings file that reads as the defaults for every key it lost.
+    if !text.ends_with('\n') {
+        return Err(String::from(
+            "the bundle is cut short: its last line is not whole",
+        ));
+    }
+    let mut parts = std::collections::BTreeMap::new();
+    let mut open: Option<(String, String)> = None;
+    for line in text.lines() {
+        let line = line.trim_end_matches('\r');
+        let body = line.strip_prefix(SECTION);
+        if let Some(name) = body {
+            // A new section ends the one above it. A section is the trailing
+            // part of the bundle, whatever its store's own header says —
+            // every store begins with `#`, and none of them with `@@rgx `,
+            // so a line that opens a section is a section and nothing else.
+            if let Some((closed, closed_body)) = open.take() {
+                parts.insert(closed, closed_body);
+            }
+            if !matches!(name, SETTINGS | STARS) {
+                return Err(format!(
+                    "the bundle names a section this launcher does not know: {name}"
+                ));
+            }
+            if parts.contains_key(name) {
+                return Err(format!("the bundle names the {name} section twice"));
+            }
+            open = Some((name.to_string(), String::new()));
+            continue;
+        }
+        if let Some((_, body)) = open.as_mut() {
+            body.push_str(line);
+            body.push('\n');
+        }
+    }
+    let Some((name, body)) = open else {
+        return Err(String::from("the bundle has a header and no section"));
+    };
+    parts.insert(name, body);
+    let Some(settings_text) = parts.remove(SETTINGS) else {
+        return Err(String::from("the bundle has no settings section"));
+    };
+    // The settings are the one part a bundle cannot do without, and a
+    // settings section that is not a settings file this launcher knows is
+    // refused rather than read as the defaults: a file of defaults that
+    // passes for the user's settings is the one failure worse than an
+    // import that did nothing.
+    let Some(settings) = Settings::parse(&settings_text) else {
+        return Err(String::from(
+            "the settings section is not a settings file this launcher knows",
+        ));
+    };
+    let stars = match parts.remove(STARS) {
+        Some(body) => stars::parse(&body).map_err(|err| err.to_string())?,
+        // A bundle with no star section is a machine that starred nothing,
+        // and an import replaces: no section leaves no star.
+        None => Stars::new(),
+    };
+    Ok(Bundle {
+        settings,
+        stars,
+        path: String::new(),
+    })
+}
+
+/// The sentence for a header that is not the bundle's.
+///
+/// The line is shown when it is short enough to read and omitted when it
+/// is not — a header is one line, and a file that begins with half a PDF
+/// is not helped by half a PDF in the message.
+fn unknown_header(first: &str) -> String {
+    let shown: String = first.chars().take(60).collect();
+    format!("the file is not a settings bundle: its first line is `{shown}`")
+}
+
+/// Write a bundle to `path`, creating the folder it sits in.
+///
+/// The write is whole or nothing, on the settings store's own rule: a
+/// temporary file beside the target, then a rename over it, so a reader —
+/// the import of another session, a person's editor — never meets half a
+/// bundle.
+pub fn write(path: &Path, settings: &Settings, stars: &Stars) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    settings_store::write_atomic(path, &render(settings, stars))
+}
+
+/// Read a bundle from `path`.
+pub fn read(path: &Path) -> Result<Bundle, String> {
+    let text = std::fs::read_to_string(path)
+        .map_err(|err| format!("the bundle could not be read: {err}"))?;
+    let mut bundle = parse(&text)?;
+    // The path travels with the bundle, so an answer can name the file it
+    // read: the panel that shows the answer was never told the path.
+    bundle.path = path.to_string_lossy().into_owned();
+    Ok(bundle)
+}
+
+/// Apply a bundle: replace the settings and the stars of this machine.
+///
+/// The settings go through the store's own [`settings_store::save_layered`],
+/// so a `settings.json` beside them keeps its keys — the held layer is a
+/// separate file a person owns, and an import of `settings.tsv` has never
+/// been a promise about it. The stars go through [`stars::save`], which
+/// writes the caller's set and nothing else, which is what "replace" means.
+///
+/// The two writes are the answer: `Err` says which of them refused, and a
+/// settings write that fails comes before the stars are touched, so a
+/// machine whose settings file is held open by another process does not
+/// end up with new stars and old settings.
+pub fn apply(
+    bundle: &Bundle,
+    settings_path: &Path,
+    stars_path: &Path,
+    held: &Overrides,
+) -> Result<(), String> {
+    settings_store::save_layered(settings_path, &bundle.settings, held)
+        .map_err(|err| format!("the settings were not written: {err}"))?;
+    stars::save(stars_path, &bundle.stars)
+        .map_err(|err| format!("the stars were not written: {err}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rgy_launcher::TapKey;
+    use rgy_launcher::settings::Hotkey;
+
+    /// A folder of this test's own, under the machine's temporary one.
+    ///
+    /// The real stores are never touched: every path here is a scratch
+    /// folder, the way the settings store's own tests do it.
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "rgy-export-{}-{name}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// Settings that are not the defaults, so a round trip proves something.
+    fn mine() -> Settings {
+        let mut settings = Settings::default();
+        settings.overlay.width = 780;
+        settings.overlay.palette.template = String::from("nord");
+        settings.overlay.hotkey = Hotkey::DoubleTap {
+            key: TapKey::Alt,
+            window_ms: 300,
+        };
+        settings.tabs.set_len(3);
+        settings
+    }
+
+    /// Stars that include the two paths a line cannot carry.
+    fn starred() -> Stars {
+        let mut stars = Stars::new();
+        stars.add("C:/a/notes.txt");
+        stars.add("C:/a/two\nlines.txt");
+        stars.add("C:/a/a\tb.txt");
+        stars
+    }
+
+    /// Export and import into a fresh store gives back the same settings
+    /// and the same stars — the two awkward paths included.
+    #[test]
+    fn a_bundle_round_trips_through_a_fresh_store() {
+        let source = scratch("round-trip-source");
+        let fresh = scratch("round-trip-target");
+        let (settings, stars) = (mine(), starred());
+        let bundle = source.join("rgy-export.tsv");
+        write(&bundle, &settings, &stars).expect("the bundle is written");
+
+        let read = read(&bundle).expect("the bundle is read");
+        assert_eq!(
+            read.path,
+            bundle.to_string_lossy(),
+            "the path travelled with it"
+        );
+        apply(
+            &read,
+            &fresh.join("settings.tsv"),
+            &fresh.join("stars.tsv"),
+            &Overrides::default(),
+        )
+        .expect("the bundle is applied");
+
+        // The fresh stores are the ones an import into another machine
+        // would meet, and they hold exactly what came out of the bundle.
+        let back = settings_store::load_layered(&fresh.join("settings.tsv"));
+        assert_eq!(back.settings, settings, "the settings came back whole");
+        let stars_back = stars::load(&fresh.join("stars.tsv")).expect("the stars are read");
+        assert_eq!(stars_back.paths(), stars.paths(), "and so did the stars");
+        // The two paths a line cannot carry are the two a sloppy escape
+        // would lose; they are named here so the failure names them too.
+        assert!(stars_back.contains("C:/a/two\nlines.txt"));
+        assert!(stars_back.contains("C:/a/a\tb.txt"));
+    }
+
+    /// A held key travels in the bundle: the panel's view is what is carried.
+    #[test]
+    fn a_held_key_is_what_the_bundle_carries() {
+        let dir = scratch("held");
+        let path = dir.join("settings.tsv");
+        let mut stored = Settings::default();
+        stored.overlay.width = 700;
+        settings_store::save(&path, &stored).expect("the stored file");
+        std::fs::write(settings_store::json_path(&path), "{\"overlay.width\": 900}").unwrap();
+        let loaded = settings_store::load_layered(&path);
+        assert_eq!(loaded.settings.overlay.width, 900, "the file holds it");
+
+        let text = render(&loaded.settings, &Stars::new());
+        let read = parse(&text).expect("the bundle is read");
+        assert_eq!(
+            read.settings.overlay.width, 900,
+            "the panel's view is what travelled, not the stored file's"
+        );
+    }
+
+    /// A bundle cut short or headed by something else changes **nothing**:
+    /// the settings file and the star file are the same bytes afterwards.
+    #[test]
+    fn a_bundle_that_does_not_parse_changes_nothing() {
+        let dir = scratch("refuses");
+        let settings_path = dir.join("settings.tsv");
+        let stars_path = dir.join("stars.tsv");
+        let before = mine();
+        settings_store::save(&settings_path, &before).expect("the stored file");
+        let stars_before = starred();
+        stars::save(&stars_path, &stars_before).expect("the star store");
+        let settings_bytes = std::fs::read(&settings_path).unwrap();
+        let stars_bytes = std::fs::read(&stars_path).unwrap();
+
+        let whole = render(&before, &stars_before);
+        let cut = &whole[..whole.len() - 12];
+        let cases = [
+            cut.to_string(),
+            String::from("someone else's file\n"),
+            format!("# rgy export v99\n{SECTION}settings\n"),
+            format!("{HEADER}\n{SECTION}settings\nnot a settings file at all\n{SECTION}stars\n"),
+            format!("{HEADER}\n{SECTION}settings\n{SECTION}stars\n# rgy stars v1\n"),
+            String::new(),
+        ];
+        for text in cases {
+            assert!(parse(&text).is_err(), "it must be refused: {text:?}");
+            // The refusal is the whole of what happens: nothing is written.
+            assert_eq!(std::fs::read(&settings_path).unwrap(), settings_bytes);
+            assert_eq!(std::fs::read(&stars_path).unwrap(), stars_bytes);
+        }
+        // And the real import path refuses the same way.
+        let bundle = dir.join("rgy-export.tsv");
+        std::fs::write(&bundle, cut).expect("the cut bundle");
+        let err = read(&bundle).expect_err("a cut bundle is not a bundle");
+        assert!(err.contains("cut short"), "{err}");
+        assert_eq!(std::fs::read(&settings_path).unwrap(), settings_bytes);
+        assert_eq!(std::fs::read(&stars_path).unwrap(), stars_bytes);
+    }
+
+    /// The exported text is the documented shape: its own header, a
+    /// settings section holding `settings.tsv` whole, and a stars section
+    /// holding `stars.tsv` whole.
+    #[test]
+    fn the_exported_text_is_the_documented_shape() {
+        let text = render(&Settings::default(), &starred());
+        let lines: Vec<&str> = text.lines().collect();
+        assert_eq!(lines[0], "# rgy export v1");
+        assert!(lines[1].starts_with("# one file with the settings and the stars"));
+        let settings_at = lines
+            .iter()
+            .position(|line| *line == "@@rgx settings")
+            .expect("the settings section");
+        let stars_at = lines
+            .iter()
+            .position(|line| *line == "@@rgx stars")
+            .expect("the stars section");
+        assert!(settings_at < stars_at, "settings first, then the stars");
+        assert_eq!(
+            &lines[settings_at + 1..stars_at],
+            Settings::default().render().lines().collect::<Vec<_>>(),
+            "the settings section is the settings file whole"
+        );
+        assert_eq!(
+            &lines[stars_at + 1..],
+            stars::render(&starred()).lines().collect::<Vec<_>>(),
+            "and the stars section is the star file whole"
+        );
+        assert!(
+            text.ends_with('\n'),
+            "a bundle ends where its writer ended it"
+        );
+    }
+
+    /// An import of a bundle with no star section leaves an empty star set,
+    /// not the one that was there: an import replaces.
+    #[test]
+    fn an_import_with_no_stars_empties_the_star_set() {
+        let dir = scratch("no-stars");
+        let stars_path = dir.join("stars.tsv");
+        let settings_path = dir.join("settings.tsv");
+        stars::save(&stars_path, &starred()).expect("the star store");
+
+        let text = format!("{HEADER}\n{SECTION}settings\n{}", mine().render());
+        let bundle = parse(&text).expect("a bundle with one section is a bundle");
+        assert!(bundle.stars.is_empty(), "no section is no star");
+        apply(&bundle, &settings_path, &stars_path, &Overrides::default()).expect("applied");
+        let after = stars::load(&stars_path).expect("the store is read");
+        assert!(
+            after.is_empty(),
+            "the old stars are gone: {:?}",
+            after.paths()
+        );
+
+        // And a section that is present but empty is the same answer: an
+        // empty star store is a store that was never written to.
+        let text = format!(
+            "{HEADER}\n{SECTION}settings\n{}{SECTION}stars\n",
+            mine().render()
+        );
+        assert!(parse(&text).expect("read").stars.is_empty());
+    }
+
+    /// A settings key the bundle does not carry goes back to the default:
+    /// the section is a whole `settings.tsv`, and that is what it says.
+    #[test]
+    fn an_import_restores_the_default_for_a_key_the_bundle_does_not_carry() {
+        let dir = scratch("default-restored");
+        let settings_path = dir.join("settings.tsv");
+        let stars_path = dir.join("stars.tsv");
+        let mut on_disk = Settings::default();
+        on_disk.overlay.rows = 20;
+        settings_store::save(&settings_path, &on_disk).expect("the stored file");
+
+        // The bundle names every key, so a key it carries as the default's
+        // number puts the default back over whatever the store held.
+        let bundle = Bundle {
+            settings: Settings::default(),
+            stars: Stars::new(),
+            path: String::new(),
+        };
+        apply(&bundle, &settings_path, &stars_path, &Overrides::default()).expect("applied");
+        let after = settings_store::load(&settings_path).expect("the store is read");
+        assert_eq!(
+            after.overlay.rows,
+            Settings::default().overlay.rows,
+            "the row count is the default again"
+        );
+    }
+
+    /// A `settings.json` beside the store keeps its keys: the import writes
+    /// through `save_layered`, and the held layer is a file of its own.
+    #[test]
+    fn an_import_respects_the_held_layer() {
+        let dir = scratch("held-import");
+        let settings_path = dir.join("settings.tsv");
+        let stars_path = dir.join("stars.tsv");
+        std::fs::write(
+            settings_store::json_path(&settings_path),
+            "{\"overlay.width\": 900}",
+        )
+        .unwrap();
+        let held = settings_store::load_layered(&settings_path).held;
+        assert!(!held.is_empty());
+
+        let bundle = Bundle {
+            settings: mine(),
+            stars: Stars::new(),
+            path: String::new(),
+        };
+        apply(&bundle, &settings_path, &stars_path, &held).expect("applied");
+        let stored = settings_store::load(&settings_path).expect("the store is read");
+        assert_eq!(
+            stored.overlay.width,
+            Settings::default().overlay.width,
+            "the stored value is not the held one baked in"
+        );
+        assert_eq!(
+            settings_store::load_layered(&settings_path)
+                .settings
+                .overlay
+                .width,
+            900,
+            "and the file still holds the width it holds"
+        );
+    }
+}
