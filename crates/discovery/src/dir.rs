@@ -48,13 +48,10 @@
 //!
 //! # The reparse point on Windows
 //!
-//! On Windows a reparse point is a link, whatever it points at: a
-//! symlink, a junction, a cloud placeholder. It is [`KIND_LINK`], and it
-//! is not descended into. That is the tree's rule and the MFT backend's
-//! rule (`crates/discovery-windows/src/indexer.rs`): a reparse point is
-//! its own kind, not a file and not a folder. The portable walk has to
-//! agree with the backend, because the backend is what the differential
-//! test compares the portable walk with.
+//! The portable walk does not descend into reparse points. A cloud sync
+//! root can carry a cloud tag only in its parent's listing. Check such
+//! directories without following links and descend only if the handle
+//! reports an ordinary directory. The MFT backend has no such handle.
 
 use alloc::vec::Vec;
 
@@ -727,6 +724,12 @@ mod imp {
     /// The link bit: a symlink, a junction, a cloud placeholder.
     const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0000_0400;
 
+    // FILE_ATTRIBUTE_OFFLINE, RECALL_ON_OPEN and RECALL_ON_DATA_ACCESS.
+    const NOT_LOCAL: u32 = 0x0000_1000 | 0x0004_0000 | 0x0040_0000;
+    // IO_REPARSE_TAG_CLOUD through IO_REPARSE_TAG_CLOUD_F differ in bits 12..15.
+    const IO_REPARSE_TAG_CLOUD: u32 = 0x9000_001a;
+    const IO_REPARSE_TAG_CLOUD_MASK: u32 = 0x0000_f000;
+
     /// The share mode an open takes: everything may hold the file.
     const FILE_SHARE_ALL: u32 = 0x0000_0007;
 
@@ -859,8 +862,15 @@ mod imp {
             // `.` is the folder itself and `..` its parent: neither is a
             // child of it.
             if name != b"." && name != b".." {
+                let mut entry = stat_of(&data);
+                if local_cloud_dir(data.dw_file_attributes, data.dw_reserved0, || {
+                    attributes_of(&crate::path::join(path, &name))
+                        .map(|info| info.dw_file_attributes)
+                }) {
+                    entry.kind = KIND_DIR;
+                }
                 names.push(name);
-                stats.push(stat_of(&data));
+                stats.push(entry);
             }
             // The listing ends when the platform says there is nothing
             // left (`ERROR_NO_MORE_FILES`) or refuses; either way the
@@ -873,8 +883,18 @@ mod imp {
         Some(DirList { names, stats })
     }
 
-    /// What the platform knows about `path`, without following a link.
-    pub fn stat(path: &[u8]) -> Option<Stat> {
+    // FindFirstFileExW can expose a cloud reparse tag that is absent on
+    // the no-follow handle (observed on Nextcloud sync roots). Never
+    // promote an entry on the tag alone, or probe an offline placeholder.
+    fn local_cloud_dir(attrs: u32, tag: u32, probe: impl FnOnce() -> Option<u32>) -> bool {
+        let required = FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT;
+        attrs & (required | NOT_LOCAL) == required
+            && tag & !IO_REPARSE_TAG_CLOUD_MASK == IO_REPARSE_TAG_CLOUD
+            && probe()
+                .is_some_and(|actual| actual & (required | NOT_LOCAL) == FILE_ATTRIBUTE_DIRECTORY)
+    }
+
+    fn attributes_of(path: &[u8]) -> Option<ByHandleFileInformation> {
         let wide = crate::path::win_verbatim(path)?;
         // The handle is opened on the link itself, not on what it points
         // at: that is what `FILE_FLAG_OPEN_REPARSE_POINT` is for.
@@ -895,9 +915,12 @@ mod imp {
         let mut info: ByHandleFileInformation = unsafe { core::mem::zeroed() };
         let ok = unsafe { GetFileInformationByHandle(handle, &mut info) };
         unsafe { CloseHandle(handle) };
-        if ok == 0 {
-            return None;
-        }
+        (ok != 0).then_some(info)
+    }
+
+    /// What the platform knows about `path`, without following a link.
+    pub fn stat(path: &[u8]) -> Option<Stat> {
+        let info = attributes_of(path)?;
         Some(Stat {
             kind: kind_of(info.dw_file_attributes),
             flags: if info.dw_file_attributes & FILE_ATTRIBUTE_HIDDEN != 0 {
@@ -910,12 +933,43 @@ mod imp {
         })
     }
 
-    /// The kind an attribute set stands for.
-    ///
-    /// A reparse point is a link, whatever it points at: a symlink, a
-    /// junction, a cloud placeholder. The MFT backend says the same, and
-    /// the two have to agree -- the differential test compares the
-    /// portable walk with the backend's.
+    #[test]
+    fn cloud_root_needs_a_local_non_reparse_directory_handle() {
+        let listed = 0x0010_0434; // Nextcloud: unpinned, not offline.
+        let tag = 0x9000_301a;
+        assert!(local_cloud_dir(listed, tag, || Some(0x0010_0034)));
+        for actual in [
+            None,
+            Some(0),
+            Some(listed),
+            Some(0x1010),
+            Some(0x40010),
+            Some(0x400010),
+        ] {
+            assert!(!local_cloud_dir(listed, tag, || actual));
+        }
+    }
+
+    #[test]
+    fn links_files_and_remote_entries_do_not_trigger_a_probe() {
+        let dir = FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT;
+        for tag in [0xa000_0003, 0xa000_000c, 0, 0x9000_001b] {
+            assert!(!local_cloud_dir(dir, tag, || panic!("not a cloud tag")));
+        }
+        for attrs in [
+            FILE_ATTRIBUTE_DIRECTORY,
+            FILE_ATTRIBUTE_REPARSE_POINT,
+            dir | 0x1000,
+            dir | 0x40000,
+            dir | 0x400000,
+        ] {
+            assert!(!local_cloud_dir(attrs, IO_REPARSE_TAG_CLOUD, || panic!(
+                "not a local cloud directory"
+            )));
+        }
+    }
+
+    /// The kind an attribute set stands for, before the cloud root check.
     fn kind_of(attributes: u32) -> u8 {
         if attributes & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
             KIND_LINK
