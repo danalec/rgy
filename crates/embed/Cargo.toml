@@ -1,0 +1,41 @@
+[package]
+name = "rgy-embed"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.94"
+authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
+description = "Local embedding and reranking for rgy: ONNX Runtime seam, quantized models, optional accelerator"
+license = "Apache-2.0"
+repository = "https://github.com/danalec/rgy"
+homepage = "https://github.com/danalec/rgy"
+documentation = "https://docs.rs/rgy-embed"
+keywords = ["search", "embeddings", "onnx"]
+categories = ["algorithms", "text-processing"]
+readme = "../../README.md"
+
+# The EGM.md contracts are tracked working documents, not source. A tracked
+# file under this crate would otherwise be carried into the published crate
+# by cargo package (see tests/egm_packaging.rs).
+exclude = ["**/EGM.md"]
+
+[features]
+default = ["std"]
+# The machine: the ONNX Runtime link, the model files, the threads.
+std = []
+# The ONNX Runtime. Without it the crate exports a null embedder that
+# answers `Unsupported` rather than pretending to work. The seam needs
+# `std`: it owns the runtime, the threads and the model file.
+onnx = ["std", "dep:tract-core", "dep:tract-linalg", "dep:tract-onnx"]
+# An accelerator backend. Never required.
+gpu = ["std", "onnx"]
+
+[dependencies]
+rgy-core = { path = "../core", version = "0.3.0", default-features = false }
+# The ONNX runtime, written in Rust: no C library to find, and nothing to
+# download at build time. The ONNX Runtime crate was the first choice and
+# its published stable line is yanked on crates.io.
+tract-core = { version = "0.23", optional = true }
+# The thread pool: a transformer is exactly the workload that wants more
+# than one core.
+tract-linalg = { version = "0.23", optional = true, features = ["multithread-mm"] }
+tract-onnx = { version = "0.23", optional = true }

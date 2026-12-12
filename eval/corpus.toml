@@ -1,0 +1,84 @@
+# The evaluation corpus.
+#
+# A corpus is a set of DOCUMENTS and a set of QUERIES with GRADED
+# judgements about which documents answer which query. The manifest says
+# what each document is and what licence it carries, because a corpus that
+# cannot be distributed cannot be shared and a corpus whose files have
+# changed cannot be compared -- the numbers from last month were taken
+# against different text.
+#
+# The SHA-256 of every file is recorded, and the harness CHECKS it before
+# it measures anything. A corpus whose files have moved is a corpus whose
+# judgements may no longer hold, and a measurement taken against it would
+# be a number about nothing.
+#
+# THIS CORPUS IS SYNTHETIC. It is generated text, written for this
+# repository, and it is here so the harness is runnable and testable. It
+# is NOT a sample of real-world retrieval, and no number measured on it
+# says anything about a real corpus. The house rule is the opposite: a
+# component is kept only if it helps on a REAL corpus with a real
+# licence, and this corpus can only ever tell you that the harness works.
+#
+# To use a real corpus: put its files under a root, list them here with
+# their SHA-256 and their licence, and point the harness at it with
+# --corpus. Nothing else changes.
+
+[corpus]
+name = "synthetic"
+root = "corpus"
+# The licence every file in this corpus carries. The manifest's per-file
+# tags are what a real corpus varies; a synthetic one has one.
+licence = "CC0-1.0"
+# What this corpus IS, so a report cannot be mistaken for a real one.
+synthetic = true
+note = "Generated text. The numbers from this corpus measure the harness, not retrieval."
+
+[[file]]
+path = "docs/samba-idmap.md"
+sha256 = "10136b339446700ed7f7cdc2db57bad4341ed281942435e7f671aa7a7d34f30d"
+licence = "CC0-1.0"
+
+[[file]]
+path = "docs/nginx-tls.md"
+sha256 = "3d857ebee1c49b29ed282689f88c14adaf586af03f0c2ce8ebdc69cad6745ef1"
+licence = "CC0-1.0"
+
+[[file]]
+path = "docs/kafka-partitions.md"
+sha256 = "6891b273922e369d2b98ebcfffa6203bcbcd3a7e84f02a827f837b7f74164501"
+licence = "CC0-1.0"
+
+[[file]]
+path = "docs/redis-cluster.md"
+sha256 = "a6e9c40e7dd1030653525fe6fb81e945b700c950c083873225efa7529e48c103"
+licence = "CC0-1.0"
+
+[[file]]
+path = "docs/postgres-vacuum.md"
+sha256 = "6f3706aaa3156282c482fa4b0e8c2de01b3db8140ca979bfc321c7753f58d8ae"
+licence = "CC0-1.0"
+
+[[file]]
+path = "docs/openssl-renegotiation.md"
+sha256 = "23350418c123defe89ecf625ba84e93ed3d6f434a8ca5ba71aef098ef3b96d6a"
+licence = "CC0-1.0"
+
+[[file]]
+path = "code/lib.rs"
+sha256 = "1d83ef78ea55d83d1000b90646a26616c8692b6c4d0607602b821f32f6ad2bcd"
+licence = "CC0-1.0"
+
+[[file]]
+path = "code/app.rs"
+sha256 = "a9485725a35e8d34dc1adbb3b999c3075332e81a3dfd0c77103fdf29f0b80bd5"
+licence = "CC0-1.0"
+
+[[file]]
+path = "code/server.rs"
+sha256 = "3491c20cf2831540fa7c98effb22cf4af75bd5526c7f525451d4ed45a347d510"
+licence = "CC0-1.0"
+
+[[file]]
+path = "notes/scratch.txt"
+sha256 = "a1ce7720ccbaf009fa06a8a829a151218e1906d6df0956f8d40c2e6e033cd170"
+licence = "CC0-1.0"

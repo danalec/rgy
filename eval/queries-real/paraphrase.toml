@@ -1,0 +1,379 @@
+# The paraphrase query set.
+#
+# Real scientific claims whose vocabulary does NOT overlap the abstract that answers them.
+#
+# The judgements are the benchmark's own qrels: a third party's
+# relevance decisions, not grades invented to make a number come out.
+
+[set]
+name = "paraphrase"
+note = "Real scientific claims whose vocabulary does NOT overlap the abstract that answers them."
+
+[[query]]
+text = "0-dimensional biomaterials show inductive properties."
+class = "keyword"
+judgements = [
+    { path = "documents/31715818.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Activator-inhibitor pairs are provided dorsally by Admpchordin."
+class = "keyword"
+judgements = [
+    { path = "documents/6076903.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Arginine 90 in p150n is important for interaction with EB1."
+class = "keyword"
+judgements = [
+    { path = "documents/21598000.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Cells undergoing methionine restriction may activate miRNAs."
+class = "keyword"
+judgements = [
+    { path = "documents/2251426.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Cellular aging closely links to an older appearance."
+class = "keyword"
+judgements = [
+    { path = "documents/14079881.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Cytosolic proteins bind to iron-responsive elements on mRNAs coding for DMT1. Cytosolic proteins bind to iron-responsive elements on mRNAs coding for proteins involved in iron uptake."
+class = "keyword"
+judgements = [
+    { path = "documents/3553087.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Deleting Raptor reduces G-CSF levels."
+class = "keyword"
+judgements = [
+    { path = "documents/2014909.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Ethanol stress decreases the expression of IBP in bacteria."
+class = "keyword"
+judgements = [
+    { path = "documents/1148122.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Flexible molecules experience greater steric hindrance in the tumor microenviroment than rigid molecules."
+class = "keyword"
+judgements = [
+    { path = "documents/11172205.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Functional consequences of genomic alterations due to Myelodysplastic syndrome (MDS) are poorly understood due to the lack of an animal model."
+class = "keyword"
+judgements = [
+    { path = "documents/18399038.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Glycolysis is one of the primary glycometabolic pathways in cells."
+class = "keyword"
+judgements = [
+    { path = "documents/18678095.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Healthcare delivery efficiency in crowded delivery centers is impaired by improving structural, logistical, and interpersonal elements."
+class = "keyword"
+judgements = [
+    { path = "documents/13071728.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Hypertension is frequently observed in type 1 diabetes patients."
+class = "keyword"
+judgements = [
+    { path = "documents/39368721.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "In mice, P. chabaudi parasites are able to proliferate faster early in infection when inoculated at lower numbers than when inoculated at high numbers."
+class = "keyword"
+judgements = [
+    { path = "documents/5289038.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Low expression of miR7a exerts a biological function in testis."
+class = "keyword"
+judgements = [
+    { path = "documents/18421962.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Many proteins in human cells can be post-translationally modified at lysine residues via acetylation."
+class = "keyword"
+judgements = [
+    { path = "documents/2831620.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Mercaptopurine is anabolized into the inactive methylmercaptopurine by thiopurine methyltrasnferase (TPMT)."
+class = "keyword"
+judgements = [
+    { path = "documents/6421792.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Mice defective for deoxyribonucleic acid (DNA) polymerase I (polI) reveal increased sensitivity to ionizing radiation (IR)."
+class = "keyword"
+judgements = [
+    { path = "documents/32275758.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Modifying the epigenome in the brain affects the normal human aging process by affecting certain genes related to neurogenesis."
+class = "keyword"
+judgements = [
+    { path = "documents/22543403.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "N-terminal cleavage increases success identifying transcription start sites."
+class = "keyword"
+judgements = [
+    { path = "documents/8646760.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "N-terminal cleavage reduces success identifying transcription start sites."
+class = "keyword"
+judgements = [
+    { path = "documents/8646760.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "NF2 (Merlin) causes phosphorylation and subsequent cytoplasmic sequestration of YAP in Drosophila by activating LATS1/2 kinases."
+class = "keyword"
+judgements = [
+    { path = "documents/1897324.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "NF2 (Merlin) prevents phosphorylation and subsequent cytoplasmic sequestration of YAP in Drosophila."
+class = "keyword"
+judgements = [
+    { path = "documents/1897324.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "NOX2-independent pathways can generate peroxynitrite by reacting with nitrogen intermediates."
+class = "keyword"
+judgements = [
+    { path = "documents/5483793.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Obesity decreases life quality."
+class = "keyword"
+judgements = [
+    { path = "documents/195689316.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Only a minority of cells survive development after differentiation into stress-resistant spores."
+class = "keyword"
+judgements = [
+    { path = "documents/18855191.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "PPAR-RXRs are inhibited by PPAR ligands."
+class = "keyword"
+judgements = [
+    { path = "documents/3203590.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "PPAR-RXRs can be activated by PPAR ligands."
+class = "keyword"
+judgements = [
+    { path = "documents/3203590.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Primary pro-inflammatory cytokines induce secondary pro- and anti-inflammatory mediators."
+class = "keyword"
+judgements = [
+    { path = "documents/5304891.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Silencing of Bcl2 is important for the maintenance and progression of tumors."
+class = "keyword"
+judgements = [
+    { path = "documents/37549932.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Suboptimal nutrition is not predictive of chronic disease"
+class = "keyword"
+judgements = [
+    { path = "documents/13770184.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "The PPR MDA5 has two N-terminal CARD domains."
+class = "keyword"
+judgements = [
+    { path = "documents/31272411.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "The benefits of colchicine were achieved with effective widespread use of secondary prevention strategies such as high-dose statins."
+class = "keyword"
+judgements = [
+    { path = "documents/16760369.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "The deregulated and prolonged activation of monocytes has deleterious effects in inflammatory diseases."
+class = "keyword"
+judgements = [
+    { path = "documents/14407673.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "The myocardial lineage develops from cardiac progenitors of mesodermal origin."
+class = "keyword"
+judgements = [
+    { path = "documents/4427392.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "The ureABIEFGH gene cluster encodes urease maturation proteins : UreD/UreH, UreE, UreF, and UreG."
+class = "keyword"
+judgements = [
+    { path = "documents/4387784.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "The ureABIEFGH gene cluster is induced by nickel (II) ion."
+class = "keyword"
+judgements = [
+    { path = "documents/4387784.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Therapeutic use of the drug Dapsone to treat pyoderma gangrenous is based on anecdotal evidence."
+class = "keyword"
+judgements = [
+    { path = "documents/23649163.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Transferred UCB T cells acquire a memory-like phenotype in recipients."
+class = "keyword"
+judgements = [
+    { path = "documents/27910499.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Tumor necrosis factor alpha (TNF-\u03b1) and interleukin-1 (IL-1) are pro-inflammatory cytokines that inhibit IL-6 and IL-10."
+class = "keyword"
+judgements = [
+    { path = "documents/5304891.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "p16INK4A accumulation is  linked to an abnormal wound response caused by the microinvasive step of advanced Oral Potentially Malignant Lesions (OPMLs)."
+class = "keyword"
+judgements = [
+    { path = "documents/17717391.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]

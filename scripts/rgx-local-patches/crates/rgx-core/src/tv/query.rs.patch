@@ -1,0 +1,36 @@
+--- a/crates/rgx-core/src/tv/query.rs
++++ b/crates/rgx-core/src/tv/query.rs
+@@ -178,7 +178,25 @@
+     /// never read as "nothing matches". The search entry points derive it
+     /// from the pattern alongside the engine, so a caller that sets nothing
+     /// gets today's behaviour and a plan that reads everything.
++    /// The query's single n-gram signature, kept for backwards-compatible
++    /// callers; prefer [`Self::ngram_queries`] / [`Self::effective_ngram_queries`].
+     pub ngram_query: Option<crate::ngram::NgramSig512>,
++    /// One or more required n-gram signatures (disjunction / OR branches across
++    /// top-level alternations). Empty means use [`Self::ngram_query`] if set,
++    /// or stand the filter down when both are absent.
++    pub ngram_queries: Vec<crate::ngram::NgramSig512>,
++}
++
++impl SearchConfig {
++    /// Effective branch signatures for [`crate::tv::plan::prune_by_ngram_any`].
++    #[inline]
++    pub fn effective_ngram_queries(&self) -> &[crate::ngram::NgramSig512] {
++        if !self.ngram_queries.is_empty() {
++            &self.ngram_queries
++        } else {
++            self.ngram_query.as_slice()
++        }
++    }
+ }
+ 
+ /// One hit, as the pack reports it.
+@@ -215,6 +233,7 @@
+             unmap: Unmap::Explicit,
+             extract_fp: None,
+             ngram_query: None,
++            ngram_queries: Vec::new(),
+         }
+     }
+ }

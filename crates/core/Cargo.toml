@@ -1,0 +1,30 @@
+[package]
+name = "rgy-core"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.94"
+authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
+description = "Portable no_std core of rgy: index formats, codecs, tokenizers, BM25, RRF, query planner and platform traits"
+license = "Apache-2.0"
+repository = "https://github.com/danalec/rgy"
+homepage = "https://github.com/danalec/rgy"
+documentation = "https://docs.rs/rgy-core"
+keywords = ["search", "no-std", "index", "retrieval"]
+categories = ["no-std", "data-structures"]
+readme = "../../README.md"
+
+# The EGM.md contracts are tracked working documents, not source. A tracked
+# file under this crate would otherwise be carried into the published crate
+# by cargo package (see tests/egm_packaging.rs).
+exclude = ["**/EGM.md"]
+
+[features]
+# The core has no std by default. The bare-metal gate builds this crate with
+# --no-default-features for exactly that reason.
+default = []
+# Reserved for host-side conveniences only. NO algorithm in this crate may
+# use it: today it adds only a std::error::Error impl for CoreError, so the
+# feature is real rather than a promise. See crates/core/src/EGM.md.
+std = []
+
+[dependencies]

@@ -1,0 +1,553 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! The preview: what is inside the file, in a terminal.
+//!
+//! The preview is the answer to "is this the one?", and it is answered by
+//! reading the beginning of the file — a screenful of it, not the whole
+//! thing. A launcher that read a four-gigabyte video to show a preview
+//! would be a launcher nobody could use.
+//!
+//! The window has its own preview (`bins/rgxy/src/preview.rs`); this is the
+//! terminal's, and it answers the same question with the same shape: the
+//! name of the file and the lines that are in it.
+//!
+//! A file that is not text says so instead of showing noise: the bytes are
+//! read, and a byte that is not text is what makes a file binary.
+
+use std::io::{BufRead, BufReader, Read};
+
+use rgy_launcher::Preview;
+use rgy_launcher::text::{Lang, Text};
+
+/// How many bytes of the file the preview reads when opening from the top.
+const MAX_BYTES: u64 = 64 * 1024;
+
+/// Maximum bytes scanned when seeking to a content match line (`line > 0`).
+const MAX_SEEK_BYTES: u64 = 8 * 1024 * 1024;
+
+/// How many lines the preview keeps in its scrollable buffer.
+const MAX_LINES: usize = 200;
+
+/// How many lines of the file before the match the panel shows, so that a
+/// person reads the match in its own paragraph and not alone.
+const CONTEXT: usize = 3;
+
+/// The beginning of a file, or the window around `line`.
+///
+/// A file that cannot be read has a preview that says so: an empty panel
+/// would look like a bug, and a sentence does not.
+///
+/// `line` is the line a content search matched, and `0` is a row that has
+/// none — the name layer. A row with a line opens the panel **at** it,
+/// with [`CONTEXT`] lines above: a person who asked for content wants to
+/// be taken to the match, and a panel that starts at the top of the file
+/// makes them look for it a second time, in the very window that was
+/// supposed to save them the first search.
+///
+/// The window is taken only when the head that was read actually reaches
+/// the line: the head is bounded ([`MAX_LINES`] and the read cap), and a
+/// match past its end falls back to the top of the file rather than
+/// inventing a window in text nobody read.
+///
+/// The sentences are the vocabulary's, in the language the launcher read
+/// once at start-up: the preview is part of a notice, and a notice is a
+/// word of the product like the panel's title.
+pub fn of(path: &str, lang: Lang, line: u32) -> Preview {
+    let text = Text::for_lang(lang);
+    let title = name_of(path);
+    if rgy_launcher::results::is_adapter_previewable(path)
+        && let Some(preview) = adapter_preview(path, &title, lang, text, line)
+    {
+        return preview;
+    }
+    if line > 0
+        && let Some(preview) = stream_around(path, &title, lang, text, line)
+    {
+        return preview;
+    }
+    let bytes = match read_head(path) {
+        Ok(b) => b,
+        Err(e) => {
+            return Preview {
+                title,
+                lines: vec![text.file_not_read.replace("{e}", &e.to_string())],
+                ..Preview::default()
+            };
+        }
+    };
+
+    if is_binary(&bytes) {
+        let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+        return Preview {
+            title,
+            lines: vec![rgy_launcher::text::fill(
+                text.binary_file,
+                &[&rgy_launcher::counted(size, lang, text.byte, text.bytes)],
+            )],
+            ..Preview::default()
+        };
+    }
+
+    let content = String::from_utf8_lossy(&bytes);
+    let mut lines = Vec::new();
+    let mut empty = false;
+    for line in content.lines() {
+        if lines.len() >= MAX_LINES {
+            lines.push("…".to_string());
+            break;
+        }
+        lines.push(line.to_string());
+    }
+    if lines.is_empty() {
+        lines.push(text.empty_file.to_string());
+        empty = true;
+    }
+    // The match, when the head reached it, and the head when it did not.
+    if let Some((window, start_line, highlight_line)) = around(&content, line, text) {
+        return Preview {
+            title,
+            lines: window,
+            start_line,
+            highlight_line,
+            ..Preview::default()
+        };
+    }
+    Preview {
+        title,
+        lines,
+        start_line: if empty { 0 } else { 1 },
+        ..Preview::default()
+    }
+}
+
+/// Extract plain text from container/document formats (`.pdf`, `.docx`, `.xlsx`,
+/// `.zip`, etc.) using `rgy-adapters`, bounded to `MAX_BYTES` and `MAX_LINES`.
+fn adapter_preview(
+    path: &str,
+    title: &str,
+    _lang: Lang,
+    text: &Text,
+    line: u32,
+) -> Option<Preview> {
+    use rgy_name_core::content::AdapterReader as _;
+    let rendered = rgy_adapters::Adapters.rendered(path.as_bytes());
+    if rendered.is_empty() {
+        return None;
+    }
+    let mut joined = String::new();
+    let cap = MAX_BYTES as usize;
+    for chunk in rendered {
+        if joined.len() >= cap {
+            break;
+        }
+        let s = String::from_utf8_lossy(&chunk.bytes);
+        if !joined.is_empty() && !joined.ends_with('\n') && !s.is_empty() {
+            joined.push('\n');
+        }
+        let remain = cap.saturating_sub(joined.len());
+        if s.len() <= remain {
+            joined.push_str(&s);
+        } else {
+            let mut end = remain;
+            while end > 0 && !s.is_char_boundary(end) {
+                end -= 1;
+            }
+            joined.push_str(&s[..end]);
+            break;
+        }
+    }
+    if joined.trim().is_empty() {
+        return None;
+    }
+    if let Some((window, start_line, highlight_line)) = around(&joined, line, text) {
+        return Some(Preview {
+            title: title.to_string(),
+            lines: window,
+            start_line,
+            highlight_line,
+            ..Preview::default()
+        });
+    }
+    let mut lines = Vec::new();
+    for l in joined.lines() {
+        if lines.len() >= MAX_LINES {
+            lines.push("…".to_string());
+            break;
+        }
+        lines.push(l.to_string());
+    }
+    Some(Preview {
+        title: title.to_string(),
+        start_line: if lines.is_empty() { 0 } else { 1 },
+        lines,
+        ..Preview::default()
+    })
+}
+
+/// Stream a file up to `MAX_SEEK_BYTES` to reach `line > 0` even past `MAX_BYTES`.
+fn stream_around(path: &str, title: &str, lang: Lang, text: &Text, line: u32) -> Option<Preview> {
+    let file = match std::fs::File::open(path) {
+        Ok(f) => f,
+        Err(e) => {
+            return Some(Preview {
+                title: title.to_string(),
+                lines: vec![text.file_not_read.replace("{e}", &e.to_string())],
+                ..Preview::default()
+            });
+        }
+    };
+    let mut reader = BufReader::new(file.take(MAX_SEEK_BYTES));
+    let at = usize::try_from(line).ok()?;
+    let start = (at - 1).saturating_sub(CONTEXT);
+    let mut buf = Vec::new();
+    let mut idx = 0usize;
+    let mut bytes_checked = 0usize;
+    let mut window = Vec::new();
+    let mut has_more = false;
+    let mut reached = false;
+    loop {
+        buf.clear();
+        let read = match reader.read_until(b'\n', &mut buf) {
+            Ok(n) => n,
+            Err(e) => {
+                return Some(Preview {
+                    title: title.to_string(),
+                    lines: vec![text.file_not_read.replace("{e}", &e.to_string())],
+                    ..Preview::default()
+                });
+            }
+        };
+        if read == 0 {
+            break;
+        }
+        if bytes_checked < MAX_BYTES as usize {
+            let check = &buf[..buf.len().min(MAX_BYTES as usize - bytes_checked)];
+            if is_binary(check) {
+                let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+                return Some(Preview {
+                    title: title.to_string(),
+                    lines: vec![rgy_launcher::text::fill(
+                        text.binary_file,
+                        &[&rgy_launcher::counted(size, lang, text.byte, text.bytes)],
+                    )],
+                    ..Preview::default()
+                });
+            }
+            bytes_checked += check.len();
+        }
+        if idx + 1 == at {
+            reached = true;
+        }
+        if idx >= start {
+            if window.len() >= MAX_LINES {
+                has_more = true;
+                break;
+            }
+            let text_line = String::from_utf8_lossy(&buf);
+            let stripped = text_line.trim_end_matches(['\r', '\n']);
+            window.push(stripped.to_string());
+        }
+        idx += 1;
+    }
+    if !reached {
+        return None;
+    }
+    if start > 0 {
+        window.insert(
+            0,
+            text.preview_lines_above.replace("{}", &start.to_string()),
+        );
+    }
+    if has_more {
+        window.push("…".to_string());
+    }
+    Some(Preview {
+        title: title.to_string(),
+        lines: window,
+        start_line: (start + 1) as u32,
+        highlight_line: Some(line),
+        ..Preview::default()
+    })
+}
+
+/// The lines of `content` around `line`, `CONTEXT` of them above it, or
+/// `None` when there is no line to open at or the text does not reach it.
+fn around(content: &str, line: u32, text: &Text) -> Option<(Vec<String>, u32, Option<u32>)> {
+    if line == 0 {
+        return None;
+    }
+    let at = usize::try_from(line).ok()?;
+    let all: Vec<&str> = content.lines().collect();
+    if all.len() < at {
+        return None;
+    }
+    let start = (at - 1).saturating_sub(CONTEXT);
+    let mut window: Vec<String> = all[start..]
+        .iter()
+        .take(MAX_LINES)
+        .map(|text| (*text).to_string())
+        .collect();
+    if start > 0 {
+        window.insert(
+            0,
+            text.preview_lines_above.replace("{}", &start.to_string()),
+        );
+    }
+    if all.len() > start + MAX_LINES {
+        window.push("…".to_string());
+    }
+    Some((window, (start + 1) as u32, Some(line)))
+}
+
+/// The preview that says the file is being read.
+///
+/// The read happens on a thread of its own — the file may be on a share
+/// that is not there, and the read blocks for the SMB timeout — so the
+/// panel has something to show while it waits. A panel that is empty
+/// looks like a bug.
+pub fn pending(path: &str, lang: Lang) -> Preview {
+    Preview {
+        title: name_of(path),
+        lines: vec![Text::for_lang(lang).reading.to_string()],
+        ..Preview::default()
+    }
+}
+
+/// The beginning of the file, and only the beginning.
+///
+/// The file is opened and the first [`MAX_BYTES`] are read: the preview
+/// shows a screenful, and reading a whole video to cut it afterwards is
+/// what froze the launcher and filled its memory.
+fn read_head(path: &str) -> std::io::Result<Vec<u8>> {
+    let mut file = std::fs::File::open(path)?;
+    read_at_most(&mut file, MAX_BYTES)
+}
+
+/// At most `limit` bytes, and no more.
+///
+/// The cap is the whole point of this function: the reader is stopped at
+/// the cap, and the bytes past it are never read — a file of two
+/// gigabytes is read as the screenful the preview shows.
+fn read_at_most<R: Read>(reader: &mut R, limit: u64) -> std::io::Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    reader.take(limit).read_to_end(&mut bytes)?;
+    Ok(bytes)
+}
+
+/// The name of a path: the last component.
+fn name_of(path: &str) -> String {
+    let trimmed = path.trim_end_matches(['/', '\\']);
+    match trimmed.rfind(['/', '\\']) {
+        Some(i) => trimmed[i + 1..].to_string(),
+        None => trimmed.to_string(),
+    }
+}
+
+/// Whether the bytes are text.
+///
+/// A NUL byte is the sign: it cannot be in a text file, and it is in
+/// every binary one that is worth telling apart from text.
+fn is_binary(bytes: &[u8]) -> bool {
+    bytes.contains(&0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A reader that never ends, and counts what it gave.
+    ///
+    /// The count is the point: a reader that gave more than the cap would
+    /// be a preview that reads whole files.
+    struct Endless {
+        given: usize,
+    }
+
+    impl Read for Endless {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            for byte in buf.iter_mut() {
+                *byte = b'a';
+            }
+            self.given += buf.len();
+            Ok(buf.len())
+        }
+    }
+
+    /// A path in the temp folder, for a test that needs a file.
+    fn temp_path(tag: &str) -> std::path::PathBuf {
+        std::env::temp_dir().join(format!(
+            "rgy-search-ui-preview-{tag}-{}",
+            std::process::id()
+        ))
+    }
+
+    #[test]
+    fn the_name_is_the_last_component() {
+        assert_eq!(name_of("/home/dana/notes.txt"), "notes.txt");
+        assert_eq!(name_of("C:\\Users\\dana\\notes.txt"), "notes.txt");
+        assert_eq!(name_of("notes.txt"), "notes.txt");
+    }
+
+    #[test]
+    fn a_nul_byte_makes_a_file_binary() {
+        assert!(is_binary(b"a\0b"));
+        assert!(!is_binary(b"a text file\n"));
+    }
+
+    #[test]
+    fn a_file_that_is_not_there_says_so() {
+        let preview = of("/tmp/rgy-search-ui-no-such-file-12345", Lang::English, 0);
+        assert!(!preview.lines.is_empty());
+        assert!(
+            preview.lines[0].contains("could not be read"),
+            "{:?}",
+            preview.lines
+        );
+    }
+
+    #[test]
+    fn the_preview_reads_at_most_the_cap() {
+        // The read stops at the cap: the bytes past it are never read,
+        // and a file of two gigabytes is read as the screenful the
+        // preview shows.
+        let mut reader = Endless { given: 0 };
+        let bytes = read_at_most(&mut reader, MAX_BYTES).expect("the bytes are read");
+        assert_eq!(bytes.len(), MAX_BYTES as usize);
+        assert_eq!(
+            reader.given, MAX_BYTES as usize,
+            "nothing past the cap was read"
+        );
+    }
+
+    #[test]
+    fn the_preview_shows_the_first_lines_of_a_text_file() {
+        let path = temp_path("notes.txt");
+        std::fs::write(&path, "first line\nsecond line\n").expect("the file is written");
+        let preview = of(path.to_str().expect("the path is text"), Lang::English, 0);
+        let _ = std::fs::remove_file(&path);
+        assert!(preview.title.contains("notes.txt"), "{}", preview.title);
+        assert_eq!(preview.lines, vec!["first line", "second line"]);
+    }
+
+    #[test]
+    fn a_binary_file_says_so_and_does_not_panic() {
+        let path = temp_path("binario.bin");
+        let mut data = vec![b'a'; 32];
+        data.push(0);
+        std::fs::write(&path, &data).expect("the file is written");
+        let preview = of(path.to_str().expect("the path is text"), Lang::English, 0);
+        let _ = std::fs::remove_file(&path);
+        assert!(preview.lines[0].contains("binary"), "{:?}", preview.lines);
+    }
+
+    #[test]
+    fn an_empty_file_says_so() {
+        let path = temp_path("vazio.txt");
+        std::fs::write(&path, b"").expect("the file is written");
+        let preview = of(path.to_str().expect("the path is text"), Lang::English, 0);
+        let _ = std::fs::remove_file(&path);
+        assert!(preview.lines[0].contains("empty"), "{:?}", preview.lines);
+    }
+
+    #[test]
+    fn deep_line_past_head_cap_is_found_and_localized() {
+        let path = temp_path("deep.txt");
+        let mut content = String::new();
+        // > 70 KiB so line 1500 sits well past MAX_BYTES (64 KiB)
+        for i in 1..=1600 {
+            content.push_str(&format!(
+                "line {i:04}: padding text to exceed sixty four kilobytes\n"
+            ));
+        }
+        std::fs::write(&path, &content).expect("write deep file");
+        let en = of(path.to_str().unwrap(), Lang::English, 1500);
+        assert_eq!(en.highlight_line, Some(1500));
+        assert_eq!(en.start_line, 1497);
+        assert!(en.lines[0].contains("lines above"), "{:?}", en.lines[0]);
+        assert!(en.lines.iter().any(|l| l.contains("line 1500")));
+
+        let pt = of(path.to_str().unwrap(), Lang::Portuguese, 1500);
+        assert!(pt.lines[0].contains("linhas acima"), "{:?}", pt.lines[0]);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn adapter_preview_reads_text_from_zip_archive() {
+        let path = std::env::temp_dir().join(format!(
+            "rgy-search-ui-preview-{}-sample_archive.zip",
+            std::process::id()
+        ));
+        let payload = b"hello from zip adapter preview";
+        let name = b"hello.txt";
+        // Build a minimal uncompressed (STORE) single-entry ZIP archive in memory.
+        let crc = crc32_ieee(payload);
+        let size = payload.len() as u32;
+        let name_len = name.len() as u16;
+        let mut zip = Vec::new();
+        // Local file header
+        zip.extend_from_slice(&0x0403_4b50u32.to_le_bytes());
+        zip.extend_from_slice(&20u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&crc.to_le_bytes());
+        zip.extend_from_slice(&size.to_le_bytes());
+        zip.extend_from_slice(&size.to_le_bytes());
+        zip.extend_from_slice(&name_len.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(name);
+        zip.extend_from_slice(payload);
+        let cd_offset = zip.len() as u32;
+        // Central directory header
+        zip.extend_from_slice(&0x0201_4b50u32.to_le_bytes());
+        zip.extend_from_slice(&20u16.to_le_bytes());
+        zip.extend_from_slice(&20u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&crc.to_le_bytes());
+        zip.extend_from_slice(&size.to_le_bytes());
+        zip.extend_from_slice(&size.to_le_bytes());
+        zip.extend_from_slice(&name_len.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u32.to_le_bytes());
+        zip.extend_from_slice(&0u32.to_le_bytes());
+        zip.extend_from_slice(name);
+        let cd_size = (zip.len() as u32) - cd_offset;
+        // End of central directory
+        zip.extend_from_slice(&0x0605_4b50u32.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&1u16.to_le_bytes());
+        zip.extend_from_slice(&1u16.to_le_bytes());
+        zip.extend_from_slice(&cd_size.to_le_bytes());
+        zip.extend_from_slice(&cd_offset.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+
+        std::fs::write(&path, &zip).expect("write zip");
+        let preview = of(path.to_str().unwrap(), Lang::English, 0);
+        let _ = std::fs::remove_file(&path);
+        let joined = preview.lines.join("\n");
+        assert!(
+            joined.contains("hello from zip adapter preview"),
+            "{joined}"
+        );
+    }
+
+    fn crc32_ieee(bytes: &[u8]) -> u32 {
+        let mut crc = 0xFFFF_FFFFu32;
+        for &b in bytes {
+            crc ^= b as u32;
+            for _ in 0..8 {
+                let mask = (crc & 1).wrapping_neg();
+                crc = (crc >> 1) ^ (0xEDB8_8320 & mask);
+            }
+        }
+        !crc
+    }
+}

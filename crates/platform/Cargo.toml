@@ -1,0 +1,29 @@
+[package]
+name = "rgy-platform"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.94"
+authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
+description = "Platform adapters for rgy-core: filesystem, change sources, clock and ids"
+license = "Apache-2.0"
+repository = "https://github.com/danalec/rgy"
+homepage = "https://github.com/danalec/rgy"
+documentation = "https://docs.rs/rgy-platform"
+keywords = ["search", "filesystem", "no-std"]
+categories = ["filesystem"]
+readme = "../../README.md"
+
+# The EGM.md contracts are tracked working documents, not source. A tracked
+# file under this crate would otherwise be carried into the published crate
+# by cargo package (see tests/egm_packaging.rs).
+exclude = ["**/EGM.md"]
+
+[features]
+default = ["std"]
+# The machine: the files, the clock, the process. Without it the crate is
+# `core` plus `alloc` and holds only the vocabulary.
+std = []
+
+[dependencies]
+rgy-core = { path = "../core", version = "0.3.0", default-features = false }
+rgy-discovery = { path = "../discovery", version = "0.3.0", default-features = false }

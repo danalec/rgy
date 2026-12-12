@@ -1,0 +1,29 @@
+[package]
+name = "rgy-query"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.94"
+authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
+description = "The rgy query executor: runs a plan over injected retrievers and fuses the results"
+license = "Apache-2.0"
+repository = "https://github.com/danalec/rgy"
+homepage = "https://github.com/danalec/rgy"
+documentation = "https://docs.rs/rgy-query"
+keywords = ["search", "retrieval", "fusion", "no-std"]
+categories = ["no-std", "command-line-interface"]
+readme = "../../README.md"
+
+# The EGM.md contracts are tracked working documents, not source. A tracked
+# file under this crate would otherwise be carried into the published crate
+# by cargo package (see tests/egm_packaging.rs).
+exclude = ["**/EGM.md"]
+
+[features]
+# The executor is `no_std` + `alloc`: it reads segments as byte regions and
+# calls the retrievers through trait objects. Nothing it does needs an
+# operating system.
+default = []
+std = []
+
+[dependencies]
+rgy-core = { path = "../core", version = "0.3.0", default-features = false }

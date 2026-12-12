@@ -1,0 +1,796 @@
+# Two-stage release workflow for rgy, modeled on rgx's release pipeline.
+#
+# Stage 1 (`release` -> `universal` -> `msi` -> `publish`): builds all 14
+# platform/CPU archives across Windows, Linux, FreeBSD, and macOS (both
+# aarch64/NEON and x86_64 on `macos-15`), packs the x86_64 universal archives,
+# builds both Windows MSIs (x64 and arm64) directly from those built archives,
+# verifies PE static-CRT linking + service install/query smoke tests, generates
+# combined `SHA256SUMS`, and publishes all 19 release assets on GitHub (skipping
+# if the release for that tag already exists so local/manual releases stay).
+#
+# Stage 2 (`second-pass`): downloads the published release assets, rewrites the
+# SHA-256 / SRI digests in `install.sh`, `install.ps1`, `Formula/rgy-search.rb`,
+# `flake.nix`, and `.winget/*`, verifies the winget manifest and EGM contracts,
+# uploads the refreshed metadata files as a workflow artifact, and optionally
+# publishes to Homebrew (`HOMEBREW_TAP_TOKEN`).
+#
+# `publish-crates`: optional tag job that publishes the 41 workspace crates to
+# crates.io in dependency order via `scripts/publish-crates.sh` when
+# `CARGO_REGISTRY_TOKEN` is configured.
+name: Release
+
+on:
+  push:
+    tags: ["rgy-v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version without rgy-v prefix (e.g. 0.1.12). Empty reads from Cargo.toml."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release:
+    name: build archive (${{ matrix.asset }})
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # --- Windows ---
+          - asset: x86_64-windows
+            os: windows-2022
+            target: x86_64-pc-windows-msvc
+            variant: portable
+          - asset: avx2-windows
+            os: windows-2022
+            target: x86_64-pc-windows-msvc
+            variant: avx2
+          - asset: znver4-windows
+            os: windows-2022
+            target: x86_64-pc-windows-msvc
+            variant: znver4
+          - asset: avx512-windows
+            os: windows-2022
+            target: x86_64-pc-windows-msvc
+            variant: avx512
+          - asset: aarch64-windows
+            os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            variant: portable
+
+          # --- Linux ---
+          - asset: x86_64-linux
+            os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            variant: portable
+          - asset: avx2-linux
+            os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            variant: avx2
+          - asset: znver4-linux
+            os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            variant: znver4
+          - asset: avx512-linux
+            os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            variant: avx512
+          - asset: x86_64-linux-musl
+            os: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+            variant: portable
+          - asset: aarch64-linux
+            os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            variant: portable
+
+          # --- FreeBSD (VM on ubuntu-24.04) ---
+          - asset: x86_64-freebsd
+            os: ubuntu-24.04
+            target: x86_64-unknown-freebsd
+            variant: portable
+            vm: freebsd
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Ensure lld-link is on PATH (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (Test-Path "C:\Program Files\LLVM\bin") {
+            Add-Content $env:GITHUB_PATH "C:\Program Files\LLVM\bin"
+          }
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}-${{ matrix.variant }}
+      - name: Install musl tools (Linux musl)
+        if: matrix.target == 'x86_64-unknown-linux-musl'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: build the archive (unix)
+        if: runner.os != 'Windows' && matrix.vm == null
+        run: bash scripts/build-release.sh --skip-tests --target ${{ matrix.target }} --variant ${{ matrix.variant }}
+      - name: build the archive (windows)
+        if: runner.os == 'Windows' && matrix.vm == null
+        shell: pwsh
+        run: ./scripts/build-release.ps1 -SkipTests -Target ${{ matrix.target }} -Variant ${{ matrix.variant }}
+      - name: build the archive (FreeBSD VM)
+        if: matrix.vm == 'freebsd'
+        uses: vmactions/freebsd-vm@v1
+        with:
+          usesh: true
+          cache-after-prepare: true
+          release: "15.1"
+          prepare: pkg install -y rust git bash
+          run: |
+            set -eu
+            status=0
+            bash scripts/build-release.sh --skip-tests || status=$?
+            rm -rf target
+            exit "$status"
+      - name: verify archive contents and symlink (unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -eu
+          archive=$(ls .dist/rgy-v*.tar.gz 2>/dev/null | head -1 || true)
+          test -n "$archive"
+          listing=$(mktemp)
+          tar -tf "$archive" | tee "$listing"
+          for f in searchctl searchd rgy-autostart rgxy README.md MANUAL.md FORMATS.md COPYING NOTICE LICENSE-APACHE docs/release- benchmark/; do
+            grep -q "$f" "$listing"
+          done
+          verbose=$(mktemp)
+          tar -tvf "$archive" > "$verbose"
+          grep -q 'rgy -> searchctl' "$verbose"
+          grep -q "$(basename "$archive")" .dist/SHA256SUMS
+      - name: verify archive contents (windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Get-ChildItem .dist/rgy-v*.zip | Select-Object -First 1
+          if (-not $archive) { throw 'no archive in .dist/' }
+          $zip = [System.IO.Compression.ZipFile]::OpenRead($archive.FullName)
+          try {
+            $names = $zip.Entries | ForEach-Object { $_.FullName }
+          } finally {
+            $zip.Dispose()
+          }
+          foreach ($f in @('searchctl', 'searchd', 'rgy-autostart', 'rgy-launch.exe', 'rgxy.exe', 'rgy.exe', 'README.md', 'MANUAL.md', 'FORMATS.md', 'COPYING', 'NOTICE', 'LICENSE-APACHE', 'docs/release-', 'benchmark/')) {
+            if (-not ($names | Where-Object { $_ -like "*$f*" })) { throw "missing $f in $($archive.Name)" }
+          }
+          if (-not (Select-String -Path .dist/SHA256SUMS -SimpleMatch -Quiet -Pattern $archive.Name)) {
+            throw "missing $($archive.Name) in SHA256SUMS"
+          }
+      - name: smoke-test musl binaries on glibc runner
+        if: matrix.target == 'x86_64-unknown-linux-musl'
+        run: |
+          set -eu
+          dir=target/x86_64-unknown-linux-musl/release
+          smoke_dir=target/release-smoke-musl
+          mkdir -p "$smoke_dir"
+          out=$("$dir/searchctl" --root crates --index "$smoke_dir/rgy.idx" --count "walk ext:rs" 2>/dev/null)
+          test -n "$(printf '%s' "$out" | tr -dc '0-9')"
+          out=$("$dir/searchctl" --root crates --index "$smoke_dir/rgy.idx" --count "grep:Listing" 2>/dev/null)
+          test -n "$(printf '%s' "$out" | tr -dc '0-9')"
+      - name: verify Intel macOS binaries architecture
+        if: matrix.target == 'x86_64-apple-darwin'
+        run: |
+          set -eu
+          for exe in searchctl searchd rgy-autostart rgxy; do
+            bin_path="target/x86_64-apple-darwin/release/$exe"
+            [ -f "$bin_path" ] || bin_path="target/release/$exe"
+            archs=$(lipo -archs "$bin_path")
+            test "$archs" = "x86_64"
+          done
+      - name: upload non-universal archive
+        if: matrix.asset != 'x86_64-windows' && matrix.asset != 'x86_64-linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: rgy-${{ matrix.asset }}
+          path: |
+            .dist/rgy-v*
+            .dist/documents/rgy-v*
+          if-no-files-found: error
+          include-hidden-files: true
+      - name: stage x86_64 portable archive as ingredient
+        if: matrix.asset == 'x86_64-windows' || matrix.asset == 'x86_64-linux'
+        shell: bash
+        run: |
+          set -eu
+          for archive in .dist/rgy-v*-"${{ matrix.asset }}".*; do
+            cp "$archive" ".dist/ingredient-${archive#.dist/rgy-v*-}"
+          done
+          for sidecar in .dist/documents/rgy-v*-"${{ matrix.asset }}".*; do
+            cp "$sidecar" ".dist/documents/ingredient-${sidecar#.dist/documents/rgy-v*-}"
+          done
+      - name: upload x86_64 portable ingredient
+        if: matrix.asset == 'x86_64-windows' || matrix.asset == 'x86_64-linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: rgy-${{ matrix.asset }}
+          path: |
+            .dist/ingredient-*
+            .dist/documents/ingredient-*
+          if-no-files-found: error
+          include-hidden-files: true
+
+  # Both macOS archives on one macos-15-intel runner: Xcode's universal macOS
+  # SDK cross-links aarch64-apple-darwin cleanly without waiting in the
+  # degraded macos-arm64 public queue.
+  macos:
+    name: build macOS archives (arm64 + Intel)
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - uses: swatinem/rust-cache@v2
+        with:
+          key: macos-both
+      - name: build and verify aarch64-apple-darwin (Apple Silicon / NEON)
+        run: |
+          set -eu
+          bash scripts/build-release.sh --skip-tests --target aarch64-apple-darwin --variant portable
+          archive=$(ls .dist/rgy-v*-aarch64-apple-darwin.tar.gz | head -1)
+          test -n "$archive"
+          listing=$(mktemp)
+          tar -tf "$archive" | tee "$listing"
+          for f in searchctl searchd rgy-autostart rgxy README.md MANUAL.md FORMATS.md COPYING NOTICE LICENSE-APACHE docs/release- benchmark/; do
+            grep -q "$f" "$listing"
+          done
+          tar -tvf "$archive" | grep -q 'rgy -> searchctl'
+          grep -q "$(basename "$archive")" .dist/SHA256SUMS
+          for exe in searchctl searchd rgy-autostart rgxy; do
+            archs=$(lipo -archs "target/aarch64-apple-darwin/release/$exe")
+            test "$archs" = "arm64"
+          done
+      - name: upload aarch64-apple-darwin archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: rgy-aarch64-apple-darwin
+          path: |
+            .dist/rgy-v*-aarch64-apple-darwin.tar.gz
+            .dist/documents/rgy-v*-aarch64-apple-darwin.tar.gz.sha256
+          if-no-files-found: error
+          include-hidden-files: true
+      - name: build and verify x86_64-apple-darwin (Intel Mac)
+        run: |
+          set -eu
+          bash scripts/build-release.sh --skip-tests --target x86_64-apple-darwin --variant portable
+          archive=$(ls .dist/rgy-v*-x86_64-apple-darwin.tar.gz | head -1)
+          test -n "$archive"
+          listing=$(mktemp)
+          tar -tf "$archive" | tee "$listing"
+          for f in searchctl searchd rgy-autostart rgxy README.md MANUAL.md FORMATS.md COPYING NOTICE LICENSE-APACHE docs/release- benchmark/; do
+            grep -q "$f" "$listing"
+          done
+          tar -tvf "$archive" | grep -q 'rgy -> searchctl'
+          grep -q "$(basename "$archive")" .dist/SHA256SUMS
+          for exe in searchctl searchd rgy-autostart rgxy; do
+            archs=$(lipo -archs "target/aarch64-apple-darwin/release/$exe")
+            test "$archs" = "arm64"
+          done
+          for exe in searchctl searchd rgy-autostart rgxy; do
+            bin_path="target/x86_64-apple-darwin/release/$exe"
+            [ -f "$bin_path" ] || bin_path="target/release/$exe"
+            archs=$(lipo -archs "$bin_path")
+            test "$archs" = "x86_64"
+          done
+      - name: upload x86_64-apple-darwin archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: rgy-x86_64-apple-darwin
+          path: |
+            .dist/rgy-v*-x86_64-apple-darwin.tar.gz
+            .dist/documents/rgy-v*-x86_64-apple-darwin.tar.gz.sha256
+          if-no-files-found: error
+          include-hidden-files: true
+
+  universal:
+    name: pack universal x86_64 archives
+    needs: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 scripts/pack-universal.py --self-test
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: rgy-{x86_64,avx2,znver4}-{windows,linux}
+          path: ingredients
+      - name: pack Windows universal archive
+        run: |
+          set -eu
+          python3 scripts/pack-universal.py --asset x86_64-windows.zip \
+            --portable ingredients/rgy-x86_64-windows/ingredient-x86_64-windows.zip \
+            --tuned "avx2=$(ls ingredients/rgy-avx2-windows/rgy-v*-avx2-windows.zip)" \
+            --tuned "znver4=$(ls ingredients/rgy-znver4-windows/rgy-v*-znver4-windows.zip)" \
+            --sidecar ingredients/rgy-x86_64-windows/documents/ingredient-x86_64-windows.zip.sha256 \
+            --out .dist
+      - name: pack Linux universal archive
+        run: |
+          set -eu
+          python3 scripts/pack-universal.py --asset x86_64-linux.tar.gz \
+            --portable ingredients/rgy-x86_64-linux/ingredient-x86_64-linux.tar.gz \
+            --tuned "avx2=$(ls ingredients/rgy-avx2-linux/rgy-v*-avx2-linux.tar.gz)" \
+            --tuned "znver4=$(ls ingredients/rgy-znver4-linux/rgy-v*-znver4-linux.tar.gz)" \
+            --sidecar ingredients/rgy-x86_64-linux/documents/ingredient-x86_64-linux.tar.gz.sha256 \
+            --out .dist
+      - name: verify Linux universal CPU dispatch
+        run: |
+          set -eu
+          rm -rf "$RUNNER_TEMP/universal" && mkdir -p "$RUNNER_TEMP/universal"
+          tar -xzf .dist/rgy-v*-x86_64-linux.tar.gz -C "$RUNNER_TEMP/universal"
+          cd "$RUNNER_TEMP/universal"
+          flags=$(grep -m1 '^flags' /proc/cpuinfo)
+          vendor=$(grep -m1 '^vendor_id' /proc/cpuinfo | awk '{print $3}')
+          has() { grep -qw "$1" <<<"$flags"; }
+          expected=portable
+          if has avx && has avx2 && has fma && has bmi1 && has bmi2 && has movbe && has f16c && has abm; then
+            expected=avx2
+          fi
+          if [ "$vendor" = AuthenticAMD ] && has avx512f && has avx512_bf16 && has avx512_vnni && has vaes && has gfni; then
+            expected=znver4
+          fi
+          got=$(./searchctl --cpu)
+          test "$got" = "$expected"
+          "./$expected/searchctl" --version
+          count=$(./"$expected"/searchctl --root "$GITHUB_WORKSPACE/docs" --index "$RUNNER_TEMP/rgy-universal.idx" --count release)
+          test -n "$count"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rgy-universal
+          path: |
+            .dist/rgy-v*
+            .dist/documents/rgy-v*
+          if-no-files-found: error
+          include-hidden-files: true
+
+  # Build both Windows MSIs directly from the already-built release/universal
+  # artifacts (matching rgx's release workflow) — zero redundant rebuild.
+  msi:
+    name: build Windows MSI (${{ matrix.platform }})
+    needs: [release, universal]
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: x64
+            os: windows-2022
+            arch: x86_64
+            artifact: rgy-universal
+          - platform: arm64
+            os: windows-11-arm
+            arch: aarch64
+            artifact: rgy-aarch64-windows
+    runs-on: ${{ matrix.os }}
+    env:
+      RGY_PLATFORM: ${{ matrix.platform }}
+      RGY_ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Ensure lld-link is on PATH (Windows)
+        if: matrix.platform == 'x64'
+        shell: pwsh
+        run: |
+          if (Test-Path "C:\Program Files\LLVM\bin") {
+            Add-Content $env:GITHUB_PATH "C:\Program Files\LLVM\bin"
+          }
+      - uses: dtolnay/rust-toolchain@stable
+        if: matrix.platform == 'x64'
+      - uses: swatinem/rust-cache@v2
+        if: matrix.platform == 'x64'
+        with:
+          workspaces: packaging/msi/cputier
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: check cputier custom action
+        if: matrix.platform == 'x64'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo fmt --manifest-path packaging/msi/cputier/Cargo.toml -- --check
+          if ($LASTEXITCODE -ne 0) { throw 'cputier is not formatted' }
+          cargo clippy --locked --target-dir target --manifest-path packaging/msi/cputier/Cargo.toml --target x86_64-pc-windows-msvc --all-targets -- -D warnings
+          if ($LASTEXITCODE -ne 0) { throw 'cputier has a warning' }
+          cargo test --locked --target-dir target --manifest-path packaging/msi/cputier/Cargo.toml --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "cputier's tests failed" }
+      - name: download Windows archive artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.artifact }}
+          path: .dist
+      - name: build MSI and verify static CRT + WINDOWS_GUI
+        shell: pwsh
+        env:
+          WIX_OSMF_ACCEPT: '1'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = & "$PWD/scripts/lib/version.ps1"
+          if (-not $version) { throw 'missing release version' }
+          $pattern = if ($env:RGY_PLATFORM -eq 'x64') { '.dist/rgy-v*-x86_64-windows.zip' } else { '.dist/rgy-v*-aarch64-windows.zip' }
+          $archive = (Get-Item $pattern).FullName
+          ./packaging/msi/build-msi.ps1 -Version $version -Platform $env:RGY_PLATFORM -Archive $archive
+          python -I -c "
+          import struct, sys
+          from pathlib import Path
+          def pe_imports(data):
+              pe_off = struct.unpack_from('<I', data, 0x3C)[0]
+              _, num_sec = struct.unpack_from('<HH', data, pe_off + 4)
+              opt_size = struct.unpack_from('<H', data, pe_off + 20)[0]
+              opt_off = pe_off + 24
+              magic = struct.unpack_from('<H', data, opt_off)[0]
+              imp_rva, _ = struct.unpack_from('<II', data, opt_off + (120 if magic == 0x20b else 104))
+              sec_off = opt_off + opt_size
+              secs = [struct.unpack_from('<IIII', data, sec_off + i * 40 + 8) for i in range(num_sec)]
+              def rva_off(rva):
+                  for vs, va, rs, ro in secs:
+                      if va <= rva < va + max(vs, rs):
+                          return ro + (rva - va)
+                  return None
+              if not imp_rva:
+                  return []
+              off, out = rva_off(imp_rva), []
+              while off is not None and off + 20 <= len(data):
+                  _, _, _, nrva, ft = struct.unpack_from('<IIIII', data, off)
+                  if not nrva and not ft:
+                      break
+                  no = rva_off(nrva)
+                  if no is not None:
+                      out.append(data[no:data.index(b'\0', no)].decode('ascii', 'replace'))
+                  off += 20
+              return out
+          stage = Path('.dist') / f'stage-msi-{sys.argv[1]}-{sys.argv[2]}'
+          files = list(stage.rglob('*.exe')) + list(stage.rglob('*.dll'))
+          assert files, f'no binaries in {stage}'
+          for f in files:
+              raw = f.read_bytes()
+              bad = [d for d in pe_imports(raw) if 'vcruntime' in d.lower() or 'msvcp' in d.lower()]
+              if bad:
+                  sys.exit(f'{f} dynamically imports VC runtime DLLs: {bad}')
+              if f.name.lower() == 'rgy-launch.exe':
+                  pe_off = struct.unpack_from('<I', raw, 0x3c)[0]
+                  subsystem = struct.unpack_from('<H', raw, pe_off + 24 + 68)[0]
+                  if subsystem != 2:
+                      sys.exit(f'{f} PE subsystem is {subsystem}, expected 2 (WINDOWS_GUI)')
+          print(f'verified {len(files)} PE files have zero VCRUNTIME/MSVCP imports and rgy-launch.exe is WINDOWS_GUI')
+          " $version $env:RGY_ARCH
+          if ($LASTEXITCODE -ne 0) { throw 'PE static-CRT check failed' }
+          $msi = Get-ChildItem .dist/rgy-*-$env:RGY_ARCH.msi | Select-Object -First 1
+          if (-not $msi) { throw "wix build produced no MSI for $env:RGY_ARCH" }
+          $sum = (Get-FileHash $msi.FullName -Algorithm SHA256).Hash.ToLower()
+          "$sum  $($msi.Name)" | Out-File -Encoding ascii ".dist/$($msi.Name).sha256"
+          $keep = '.dist/msi-artifact'
+          New-Item -ItemType Directory -Force -Path $keep | Out-Null
+          Copy-Item $msi.FullName (Join-Path $keep $msi.Name) -Force
+          Copy-Item ".dist/$($msi.Name).sha256" $keep -Force
+          "MSI_NAME=$($msi.Name)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "MSI_SHA256=$sum" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: smoke-test MSI without service and remove
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $msi = (Resolve-Path ".dist/$env:MSI_NAME").Path
+          $log = Join-Path $env:RUNNER_TEMP 'msi-noservice.log'
+          $install = Start-Process msiexec.exe -ArgumentList '/i',"`"$msi`"",'STARTDAEMON=0','/qn','/norestart','/L*v',"`"$log`"" -Wait -PassThru
+          if ($install.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "MSI noservice install failed ($($install.ExitCode))" }
+          $dir = Join-Path $env:ProgramFiles 'rgy'
+          foreach ($f in @('searchctl.exe','searchd.exe','rgy-autostart.exe','rgy-launch.exe','rgxy.exe','rgy.exe','README.md')) {
+            if (-not (Test-Path (Join-Path $dir $f))) { throw "MSI did not install $f" }
+          }
+          if (Get-Service rgy-searchd -ErrorAction SilentlyContinue) { throw 'STARTDAEMON=0 installed the service anyway' }
+          if ($env:RGY_PLATFORM -eq 'x64') { ./packaging/msi/check-the-build.ps1 -Dir $dir }
+          $unlog = Join-Path $env:RUNNER_TEMP 'msi-uninstall.log'
+          $remove = Start-Process msiexec.exe -ArgumentList '/x',"`"$msi`"",'/qn','/norestart','/L*v',"`"$unlog`"" -Wait -PassThru
+          if ($remove.ExitCode -ne 0) { Get-Content $unlog -Tail 40; throw "MSI uninstall failed ($($remove.ExitCode))" }
+          if (Test-Path $dir) { throw 'uninstall left the install directory behind' }
+      - name: smoke-test MSI with service, ask the service, and remove
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $msi = (Resolve-Path ".dist/$env:MSI_NAME").Path
+          $log = Join-Path $env:RUNNER_TEMP 'msi-service.log'
+          $install = Start-Process msiexec.exe -ArgumentList '/i',"`"$msi`"",'/qn','/norestart','/L*v',"`"$log`"" -Wait -PassThru
+          if ($install.ExitCode -ne 0) {
+            Get-Content $log -Tail 60
+            throw "MSI service install failed ($($install.ExitCode))"
+          }
+          $service = Get-Service rgy-searchd -ErrorAction Stop
+          if ($service.Status -ne 'Running') { throw "service is $($service.Status), not Running" }
+          if ($service.StartType -ne 'Automatic') { throw "service starts $($service.StartType), not Automatic" }
+          if ($env:RGY_PLATFORM -eq 'x64') { ./packaging/msi/check-the-build.ps1 -Dir (Join-Path $env:ProgramFiles 'rgy') }
+          $searchctl = Join-Path $env:ProgramFiles 'rgy\searchctl.exe'
+          $ErrorActionPreference = 'Continue'
+          $answer = $null; $asked = 0
+          for ($asked = 1; $asked -le 120; $asked++) {
+            $answer = & $searchctl --daemon 'limit:3 *' 2>&1
+            if ($LASTEXITCODE -eq 0 -and "$answer" -match '\\') { break }
+            Start-Sleep -Seconds 2
+          }
+          $ErrorActionPreference = 'Stop'
+          if ($LASTEXITCODE -ne 0) { throw "searchctl got no answer from the service in $($asked * 2) s: $answer" }
+          $unlog = Join-Path $env:RUNNER_TEMP 'msi-service-uninstall.log'
+          $remove = Start-Process msiexec.exe -ArgumentList '/x',"`"$msi`"",'/qn','/norestart','/L*v',"`"$unlog`"" -Wait -PassThru
+          if ($remove.ExitCode -ne 0) { Get-Content $unlog -Tail 60; throw "MSI service uninstall failed ($($remove.ExitCode))" }
+          Remove-Item -Recurse -Force (Join-Path $env:ProgramData 'rgy') -ErrorAction SilentlyContinue
+          Write-Host "MSI verified cleanly; sha256 $env:MSI_SHA256"
+      - name: upload MSI artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.platform == 'arm64' && 'rgy-msi-aarch64' || 'rgy-msi' }}
+          path: |
+            .dist/msi-artifact/*.msi
+            .dist/msi-artifact/*.msi.sha256
+          if-no-files-found: error
+
+  publish:
+    name: Stage 1 — Publish GitHub Release
+    needs: [release, macos, universal, msi]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/rgy-v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: check whether release already exists
+        id: existing
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo ">> release $GITHUB_REF_NAME already exists; skipping overwrite"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: download built archives and MSIs
+        if: steps.existing.outputs.exists == 'false'
+        uses: actions/download-artifact@v8
+        with:
+          path: .artifacts
+      - name: assemble 19 release assets and SHA256SUMS
+        if: steps.existing.outputs.exists == 'false'
+        run: |
+          set -eu
+          mkdir -p .dist/upload
+          cp .artifacts/rgy-universal/rgy-v* .dist/upload/
+          for name in \
+            rgy-avx2-windows rgy-znver4-windows rgy-avx512-windows rgy-aarch64-windows \
+            rgy-avx2-linux rgy-znver4-linux rgy-avx512-linux rgy-x86_64-linux-musl rgy-aarch64-linux \
+            rgy-x86_64-freebsd rgy-aarch64-apple-darwin rgy-x86_64-apple-darwin; do
+            cp ".artifacts/$name"/rgy-v* .dist/upload/
+          done
+          cp .artifacts/rgy-msi/*.msi .artifacts/rgy-msi/*.msi.sha256 .dist/upload/
+          cp .artifacts/rgy-msi-aarch64/*.msi .artifacts/rgy-msi-aarch64/*.msi.sha256 .dist/upload/
+          (cd .dist/upload && sha256sum rgy-v*.zip rgy-v*.tar.gz | LC_ALL=C sort > SHA256SUMS)
+          count=$(ls -1 .dist/upload | wc -l)
+          echo "assembled $count assets:"
+          ls -lh .dist/upload
+          test "$count" -eq 19
+      - name: publish GitHub Release
+        if: steps.existing.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          ver="${GITHUB_REF_NAME#rgy-v}"
+          notes_flag="--generate-notes"
+          if [ -f "docs/release-$ver.md" ]; then
+            notes_flag="--notes-file docs/release-$ver.md"
+          fi
+          gh release create "$GITHUB_REF_NAME" .dist/upload/* \
+            --repo "${{ github.repository }}" \
+            --title "rgy $GITHUB_REF_NAME" \
+            $notes_flag
+
+  second-pass:
+    name: Stage 2 — Sync Digests, Verify & Homebrew
+    needs: publish
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/rgy-v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: download published assets from GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p .dist
+          gh release download "$GITHUB_REF_NAME" --repo "${{ github.repository }}" --dir .dist
+      - name: update installer, Homebrew, Nix flake and winget digests
+        run: |
+          python3 - <<'PY'
+          import base64, datetime, hashlib, os, re
+          from pathlib import Path
+
+          tag = os.environ["GITHUB_REF_NAME"]
+          ver = tag.removeprefix("rgy-v")
+          short_ver = ".".join(ver.split(".")[:3])
+          dist = Path(".dist")
+
+          def sha256_bytes(name):
+              return hashlib.sha256((dist / name).read_bytes()).hexdigest()
+
+          def sri(hex_digest):
+              return "sha256-" + base64.b64encode(bytes.fromhex(hex_digest)).decode("ascii")
+
+          # 1. install.sh & install.ps1
+          sh_text = Path("install.sh").read_text(encoding="utf-8")
+          for var, asset in [
+              ("expected_linux_x86_64", f"rgy-v{ver}-x86_64-linux.tar.gz"),
+              ("expected_linux_aarch64", f"rgy-v{ver}-aarch64-linux.tar.gz"),
+              ("expected_macos_x86_64", f"rgy-v{ver}-x86_64-apple-darwin.tar.gz"),
+              ("expected_macos_aarch64", f"rgy-v{ver}-aarch64-apple-darwin.tar.gz"),
+              ("expected_freebsd_x86_64", f"rgy-v{ver}-x86_64-freebsd.tar.gz"),
+          ]:
+              if (dist / asset).is_file():
+                  h = sha256_bytes(asset).upper()
+                  sh_text = re.sub(rf'^({var}=")[0-9A-Fa-f]{{64}}(")$', rf'\g<1>{h}\2', sh_text, flags=re.M)
+          Path("install.sh").write_text(sh_text, encoding="utf-8")
+
+          ps_text = Path("install.ps1").read_text(encoding="utf-8")
+          for key, asset in [
+              ("x86_64-windows.zip", f"rgy-v{ver}-x86_64-windows.zip"),
+              ("aarch64-windows.zip", f"rgy-v{ver}-aarch64-windows.zip"),
+          ]:
+              if (dist / asset).is_file():
+                  h = sha256_bytes(asset).upper()
+                  ps_text = re.sub(
+                      rf"^(\s*'{re.escape(key)}'\s*=\s*')[0-9A-Fa-f]{{64}}(')$",
+                      rf"\g<1>{h}\2",
+                      ps_text,
+                      flags=re.M,
+                  )
+          Path("install.ps1").write_text(ps_text, encoding="utf-8")
+
+          # 2. Formula/rgy-search.rb
+          rb = Path("Formula/rgy-search.rb").read_text(encoding="utf-8")
+          arm_mac = f"rgy-v{ver}-aarch64-apple-darwin.tar.gz"
+          intel_mac = f"rgy-v{ver}-x86_64-apple-darwin.tar.gz"
+          if (dist / arm_mac).is_file() and (dist / intel_mac).is_file():
+              h_arm = sha256_bytes(arm_mac)
+              h_intel = sha256_bytes(intel_mac)
+              rb = re.sub(r'(version ")[^"]+(")', rf'\g<1>{ver}\2', rb, count=1)
+              rb = re.sub(r'(url "https://github\.com/danalec/rgy/releases/download/rgy-v)[^/]+(/rgy-v)[^-]+(-aarch64-apple-darwin\.tar\.gz"\n\s*sha256 ")[0-9a-f]{64}(")', rf'\g<1>{ver}\g<2>{ver}\g<3>{h_arm}\4', rb)
+              rb = re.sub(r'(url "https://github\.com/danalec/rgy/releases/download/rgy-v)[^/]+(/rgy-v)[^-]+(-x86_64-apple-darwin\.tar\.gz"\n\s*sha256 ")[0-9a-f]{64}(")', rf'\g<1>{ver}\g<2>{ver}\g<3>{h_intel}\4', rb)
+              Path("Formula/rgy-search.rb").write_text(rb, encoding="utf-8")
+
+          # 3. flake.nix
+          nix = Path("flake.nix").read_text(encoding="utf-8")
+          for asset in [
+              f"rgy-v{ver}-x86_64-linux.tar.gz",
+              f"rgy-v{ver}-aarch64-linux.tar.gz",
+              f"rgy-v{ver}-x86_64-apple-darwin.tar.gz",
+              f"rgy-v{ver}-aarch64-apple-darwin.tar.gz",
+              f"rgy-v{ver}-avx2-linux.tar.gz",
+              f"rgy-v{ver}-znver4-linux.tar.gz",
+          ]:
+              if (dist / asset).is_file():
+                  suffix = asset.split(f"rgy-v{ver}-", 1)[1]
+                  new_sri = sri(sha256_bytes(asset))
+                  nix = re.sub(
+                      rf'(file = "rgy-v\$\{{version\}}-{re.escape(suffix)}";\s*\n\s*hash = ")sha256-[^"]+(")',
+                      rf'\g<1>{new_sri}\2',
+                      nix,
+                  )
+          Path("flake.nix").write_text(nix, encoding="utf-8")
+
+          # 4. .winget manifests
+          x64_msi = dist / f"rgy-{ver}-x86_64.msi"
+          arm_msi = dist / f"rgy-{ver}-aarch64.msi"
+          if x64_msi.is_file() and arm_msi.is_file():
+              today = datetime.date.today().isoformat()
+              for wf in Path(".winget").glob("*.yaml"):
+                  txt = wf.read_text(encoding="utf-8")
+                  txt = re.sub(r'^(PackageVersion:\s*).*$', rf'\g<1>{ver}', txt, flags=re.M)
+                  txt = re.sub(r'^(ReleaseDate:\s*).*$', rf'\g<1>{today}', txt, flags=re.M)
+                  if wf.name.endswith(".installer.yaml"):
+                      h_x64 = sha256_bytes(x64_msi.name).upper()
+                      h_arm = sha256_bytes(arm_msi.name).upper()
+                      txt = re.sub(
+                          r'(Architecture: x64\s*\n\s*InstallerUrl:\s*).*(\n\s*InstallerSha256:\s*)[0-9A-Fa-f]{64}',
+                          rf'\g<1>https://github.com/danalec/rgy/releases/download/{tag}/{x64_msi.name}\g<2>{h_x64}',
+                          txt,
+                      )
+                      txt = re.sub(
+                          r'(Architecture: arm64\s*\n\s*InstallerUrl:\s*).*(\n\s*InstallerSha256:\s*)[0-9A-Fa-f]{64}',
+                          rf'\g<1>https://github.com/danalec/rgy/releases/download/{tag}/{arm_msi.name}\g<2>{h_arm}',
+                          txt,
+                      )
+                  wf.write_text(txt, encoding="utf-8")
+          print(f"updated release metadata digests for {tag} ({short_ver})")
+          PY
+      - name: verify winget manifest and EGM contracts
+        run: |
+          cargo test --release --locked --test winget_manifest
+          python3 scripts/check-egm-contracts.py
+      - name: upload updated metadata artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: rgy-release-metadata
+          path: |
+            install.sh
+            install.ps1
+            Formula/rgy-search.rb
+            flake.nix
+            .winget/*.yaml
+      - name: publish Homebrew tap (if HOMEBREW_TAP_TOKEN is configured)
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          if [ -n "${GH_TOKEN:-}" ]; then
+            bash scripts/publish-homebrew.sh --version "${GITHUB_REF_NAME#rgy-v}"
+          else
+            echo ">> HOMEBREW_TAP_TOKEN not set; skipping Homebrew tap push"
+          fi
+
+  publish-crates:
+    name: Publish to crates.io
+    needs: [release, macos, universal, msi]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/rgy-v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check crates.io token
+        id: token
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          if [ -n "${CARGO_REGISTRY_TOKEN:-}" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo ">> CARGO_REGISTRY_TOKEN secret not set; skipping crates.io publish"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.token.outputs.configured == 'true'
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.token.outputs.configured == 'true'
+      - uses: swatinem/rust-cache@v2
+        if: steps.token.outputs.configured == 'true'
+      - name: Publish workspace crates
+        if: steps.token.outputs.configured == 'true'
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: bash scripts/publish-crates.sh

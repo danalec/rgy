@@ -1,0 +1,465 @@
+--- a/crates/rgx-core/src/tv_runtime/update.rs
++++ b/crates/rgx-core/src/tv_runtime/update.rs
+@@ -8,7 +8,7 @@
+ use alloc::string::{String, ToString};
+ use alloc::vec::Vec;
+ use std::collections::{HashMap, HashSet};
+-use std::fs::{self, File};
++use std::fs::File;
+ use std::io::{self, Write};
+ use std::path::Path;
+ use std::time::{Instant, UNIX_EPOCH};
+@@ -183,6 +183,165 @@
+         Ok(())
+     };
+ 
++    let mut pending: Vec<super::builder::WalkedFile> =
++        Vec::with_capacity(super::builder::BATCH_FILES);
++    let mut pending_bytes: u64 = 0;
++
++    let drain_batch = |batch: &mut Vec<super::builder::WalkedFile>,
++                       bytes: &mut u64,
++                       manifest: &mut Manifest,
++                       next_pack_id: &mut u32,
++                       file_id_counter: &mut u64,
++                       new_bytes: &mut u64,
++                       new_pack_payload: &mut Vec<u8>,
++                       new_pack_files: &mut Vec<FileRecord>|
++     -> io::Result<()> {
++        if batch.is_empty() {
++            return Ok(());
++        }
++        let taken = core::mem::take(batch);
++        *bytes = 0;
++        let mut append_payload = |rel_path: String,
++                                  payload: Option<(Vec<u8>, u32, bool)>,
++                                  mtime_secs: u64,
++                                  mtime_nanos: u32,
++                                  sig_covers_adapter: bool,
++                                  is_pre_extracted: bool,
++                                  ngram: [u64; 8]|
++         -> io::Result<()> {
++            let Some((payload, crc32, is_binary)) = payload else {
++                manifest.files.push(FileRecord {
++                    file_id: *file_id_counter,
++                    rel_path,
++                    pack_id: 0,
++                    offset: 0,
++                    length: 0,
++                    mtime_secs,
++                    mtime_nanos,
++                    crc32: 0,
++                    is_empty: true,
++                    is_deleted: false,
++                    is_binary: false,
++                    // No bytes to sign. Zero is "unknown", not "empty", and
++                    // unknown never rejects -- an empty file still matches a
++                    // pattern that can match nothing (`x*`). An empty record
++                    // never reaches a searcher's n-gram filter (it is searched
++                    // as empty text), so it does not claim a rollup.
++                    sig_covers_adapter: false,
++                    is_pre_extracted: false,
++                    ngram: [0; 8],
++                });
++                *file_id_counter += 1;
++                return Ok(());
++            };
++            let len = payload.len() as u64;
++            if !new_pack_payload.is_empty()
++                && (new_pack_payload.len() as u64 + len > config.target_pack_size)
++            {
++                flush_pack(
++                    *next_pack_id,
++                    new_pack_payload,
++                    new_pack_files,
++                    manifest,
++                    store_dir,
++                )?;
++                *next_pack_id += 1;
++            }
++            let offset = new_pack_payload.len() as u64;
++            new_pack_payload.extend_from_slice(&payload);
++            new_pack_files.push(FileRecord {
++                file_id: *file_id_counter,
++                rel_path,
++                pack_id: *next_pack_id,
++                offset,
++                length: len,
++                mtime_secs,
++                mtime_nanos,
++                crc32,
++                is_empty: false,
++                is_deleted: false,
++                is_binary,
++                sig_covers_adapter,
++                is_pre_extracted,
++                ngram,
++            });
++            *file_id_counter += 1;
++            *new_bytes += len;
++            if len >= config.target_pack_size {
++                flush_pack(
++                    *next_pack_id,
++                    new_pack_payload,
++                    new_pack_files,
++                    manifest,
++                    store_dir,
++                )?;
++                *next_pack_id += 1;
++            }
++            Ok(())
++        };
++
++        for prepared in super::builder::prepare_batch(taken, config, extractor, signer)
++            .into_iter()
++            .flatten()
++        {
++            match prepared {
++                super::builder::PreparedFile::Empty {
++                    rel_path,
++                    mtime_secs,
++                    mtime_nanos,
++                } => {
++                    append_payload(
++                        rel_path,
++                        None,
++                        mtime_secs,
++                        mtime_nanos,
++                        false,
++                        false,
++                        [0; 8],
++                    )?;
++                }
++                super::builder::PreparedFile::PreExtracted {
++                    mtime_secs,
++                    mtime_nanos,
++                    units,
++                } => {
++                    for u in units {
++                        append_payload(
++                            u.rel_path,
++                            Some((u.bytes, u.crc32, u.is_binary)),
++                            mtime_secs,
++                            mtime_nanos,
++                            true,
++                            true,
++                            u.ngram,
++                        )?;
++                    }
++                }
++                super::builder::PreparedFile::Raw {
++                    rel_path,
++                    mtime_secs,
++                    mtime_nanos,
++                    bytes,
++                    crc32: file_crc,
++                    is_binary,
++                    ngram,
++                    rollup,
++                } => {
++                    append_payload(
++                        rel_path,
++                        Some((bytes, file_crc, is_binary)),
++                        mtime_secs,
++                        mtime_nanos,
++                        rollup,
++                        false,
++                        ngram,
++                    )?;
++                }
++            }
++        }
++        Ok(())
++    };
++
+     for result in walker {
+         let entry = match result {
+             Ok(e) => e,
+@@ -265,149 +424,39 @@
+             files_modified += 1;
+         }
+ 
+-        if file_len == 0 {
+-            manifest.files.push(FileRecord {
+-                file_id: file_id_counter,
+-                rel_path,
+-                pack_id: 0,
+-                offset: 0,
+-                length: 0,
+-                mtime_secs,
+-                mtime_nanos,
+-                crc32: 0,
+-                is_empty: true,
+-                is_deleted: false,
+-                is_binary: false,
+-                // No bytes to sign. Zero is "unknown", not "empty", and
+-                // unknown never rejects -- an empty file still matches a
+-                // pattern that can match nothing (`x*`). An empty record
+-                // never reaches a searcher's n-gram filter (it is searched
+-                // as empty text), so it does not claim a rollup.
+-                sig_covers_adapter: false,
+-                is_pre_extracted: false,
+-                ngram: [0; 8],
+-            });
+-            file_id_counter += 1;
+-            continue;
+-        }
+-
+-        let content = match fs::read(path) {
+-            Ok(c) => c,
+-            Err(_) => continue,
+-        };
+-
+-        let file_crc = crc32(&content);
+-        // The same rule the build applies, for the same reason: an update
+-        // that decides differently from the build it is updating is the
+-        // two-axes defect this crate keeps running into. A UTF-16LE file
+-        // -- half NUL bytes from its first one -- used to come back
+-        // binary from an update and text from a build of the same tree,
+-        // and a file whose NUL sat at byte 4,000 came back the other way.
+-        let is_binary = crate::encoding::is_binary(&content);
+-
+-        // The build's extraction hook, forwarded: a changed container
+-        // re-derives its member records here exactly as a fresh build
+-        // would, or the update's answer holds the container's bytes under
+-        // a name the build never wrote.
+-        let members = extractor.and_then(|ext| ext(&rel_path, &content));
+-        let mut placed = false;
+-        if let Some(members) = members
+-            && super::builder::pre_extract_within_budget(file_len, &members, config)
++        pending_bytes = pending_bytes.saturating_add(file_len);
++        pending.push(super::builder::WalkedFile {
++            path: path.to_path_buf(),
++            rel_path,
++            file_len,
++            mtime_secs,
++            mtime_nanos,
++        });
++        if pending.len() >= super::builder::BATCH_FILES
++            || pending_bytes >= super::builder::BATCH_BYTES
+         {
+-            for (member_name, member_bytes) in members {
+-                if member_bytes.is_empty() {
+-                    continue;
+-                }
+-                let m_len = member_bytes.len() as u64;
+-                let m_crc = crc32(&member_bytes);
+-                let m_binary = crate::encoding::is_binary(&member_bytes);
+-                let m_rel = super::builder::member_rel(&rel_path, &member_name);
+-                if !new_pack_payload.is_empty()
+-                    && (new_pack_payload.len() as u64 + m_len > config.target_pack_size)
+-                {
+-                    flush_pack(
+-                        next_pack_id,
+-                        &mut new_pack_payload,
+-                        &mut new_pack_files,
+-                        &mut manifest,
+-                        store_dir,
+-                    )?;
+-                    next_pack_id += 1;
+-                }
+-                let offset = new_pack_payload.len() as u64;
+-                new_pack_payload.extend_from_slice(&member_bytes);
+-                let m_ngram = crate::ngram::build_stored_sig512(&member_bytes).into_words();
+-                new_pack_files.push(FileRecord {
+-                    file_id: file_id_counter,
+-                    rel_path: m_rel,
+-                    pack_id: next_pack_id,
+-                    offset,
+-                    length: m_len,
+-                    mtime_secs,
+-                    mtime_nanos,
+-                    crc32: m_crc,
+-                    is_empty: false,
+-                    is_deleted: false,
+-                    is_binary: m_binary,
+-                    sig_covers_adapter: true,
+-                    is_pre_extracted: true,
+-                    ngram: m_ngram,
+-                });
+-                file_id_counter += 1;
+-                new_bytes += m_len;
+-                if m_len >= config.target_pack_size {
+-                    flush_pack(
+-                        next_pack_id,
+-                        &mut new_pack_payload,
+-                        &mut new_pack_files,
+-                        &mut manifest,
+-                        store_dir,
+-                    )?;
+-                    next_pack_id += 1;
+-                }
+-            }
+-            placed = true;
+-        }
+-
+-        if !placed {
+-            if !new_pack_payload.is_empty()
+-                && (new_pack_payload.len() as u64 + file_len > config.target_pack_size)
+-            {
+-                flush_pack(
+-                    next_pack_id,
+-                    &mut new_pack_payload,
+-                    &mut new_pack_files,
+-                    &mut manifest,
+-                    store_dir,
+-                )?;
+-                next_pack_id += 1;
+-            }
+-
+-            let offset = new_pack_payload.len() as u64;
+-            new_pack_payload.extend_from_slice(&content);
+-
+-            let (ngram, rollup) = super::builder::record_sig(signer, &rel_path, &content);
+-            new_pack_files.push(FileRecord {
+-                file_id: file_id_counter,
+-                rel_path,
+-                pack_id: next_pack_id,
+-                offset,
+-                length: file_len,
+-                mtime_secs,
+-                mtime_nanos,
+-                crc32: file_crc,
+-                is_empty: false,
+-                is_deleted: false,
+-                is_binary,
+-                sig_covers_adapter: rollup,
+-                is_pre_extracted: false,
+-                ngram,
+-            });
+-
+-            file_id_counter += 1;
+-            new_bytes += file_len;
+-        }
+-    }
++            drain_batch(
++                &mut pending,
++                &mut pending_bytes,
++                &mut manifest,
++                &mut next_pack_id,
++                &mut file_id_counter,
++                &mut new_bytes,
++                &mut new_pack_payload,
++                &mut new_pack_files,
++            )?;
++        }
++    }
++    drain_batch(
++        &mut pending,
++        &mut pending_bytes,
++        &mut manifest,
++        &mut next_pack_id,
++        &mut file_id_counter,
++        &mut new_bytes,
++        &mut new_pack_payload,
++        &mut new_pack_files,
++    )?;
+ 
+     // Detect deleted files. A record whose owner -- its name, or the
+     // container prefix its member name hangs off -- is no longer on disk is
+@@ -636,6 +685,20 @@
+             format!("y\t{}\n", hex("the second member text")),
+         )
+         .unwrap();
++        // The length is not enough, and the mtime is set here for that
++        // reason: a member record's length is the member's and never the
++        // container's, so the length cannot pin a change in the container
++        // -- only the mtime can, and the mtime of a file written twice in
++        // the same tick of the clock is the mtime of the first write. The
++        // update compares the container's mtime with the one the manifest
++        // holds, so the test sets that mtime itself: the change is then
++        // the change on every machine, whatever its clock does.
++        let container = root.join("a.box");
++        let handle = fs::File::options().write(true).open(&container).unwrap();
++        let later = std::time::SystemTime::now() + std::time::Duration::from_secs(2);
++        handle
++            .set_times(fs::FileTimes::new().set_modified(later))
++            .unwrap();
+         let stats = update_store_with(
+             &root,
+             &store,
+@@ -820,4 +883,84 @@
+             .unwrap()
+             .generation
+     }
++
++    #[test]
++    fn parallel_update_matches_sequential_update_and_searches_cleanly() {
++        let root = scratch("par-update");
++        let seq_corpus = root.join("seq_corpus");
++        let par_corpus = root.join("par_corpus");
++        let seq_store = root.join("seq_store");
++        let par_store = root.join("par_store");
++        fs::create_dir_all(&seq_corpus).unwrap();
++        fs::create_dir_all(&par_corpus).unwrap();
++
++        for corpus in [&seq_corpus, &par_corpus] {
++            for i in 0..4 {
++                fs::write(
++                    corpus.join(format!("base_{i}.txt")),
++                    format!("initial content {i}\n"),
++                )
++                .unwrap();
++            }
++        }
++        crate::tv_runtime::builder::build_store(&seq_corpus, &seq_store, &BuildConfig::default())
++            .unwrap();
++        crate::tv_runtime::builder::build_store(&par_corpus, &par_store, &BuildConfig::default())
++            .unwrap();
++
++        // Bump content + add 8 files so mtime/size differ reliably.
++        std::thread::sleep(std::time::Duration::from_millis(20));
++        for corpus in [&seq_corpus, &par_corpus] {
++            fs::write(corpus.join("base_0.txt"), b"modified base_0_marker\n").unwrap();
++            fs::write(corpus.join("base_1.txt"), b"modified base_1_marker\n").unwrap();
++            for i in 0..8 {
++                fs::write(
++                    corpus.join(format!("added_{i}.txt")),
++                    format!("added document {i} with batch_update_marker\n"),
++                )
++                .unwrap();
++            }
++        }
++
++        let seq_cfg = BuildConfig {
++            threads: Some(1),
++            ..Default::default()
++        };
++        let par_cfg = BuildConfig {
++            threads: Some(4),
++            ..Default::default()
++        };
++        let st_seq = update_store(&seq_corpus, &seq_store, &seq_cfg).unwrap();
++        let st_par = update_store(&par_corpus, &par_store, &par_cfg).unwrap();
++        assert_eq!(st_seq.files_added, 8);
++        assert_eq!(st_par.files_added, 8);
++        assert_eq!(st_seq.files_modified, 2);
++        assert_eq!(st_par.files_modified, 2);
++
++        let m_seq = super::super::format::load_manifest(&seq_store).unwrap();
++        let m_par = super::super::format::load_manifest(&par_store).unwrap();
++        let live_seq: Vec<_> = m_seq
++            .files
++            .iter()
++            .filter(|f| !f.is_deleted)
++            .map(|f| (f.rel_path.clone(), f.length, f.crc32, f.ngram))
++            .collect();
++        let live_par: Vec<_> = m_par
++            .files
++            .iter()
++            .filter(|f| !f.is_deleted)
++            .map(|f| (f.rel_path.clone(), f.length, f.crc32, f.ngram))
++            .collect();
++        assert_eq!(live_seq, live_par);
++
++        let (hits, _) = crate::tv_runtime::searcher::search_store(
++            &par_store,
++            "base_0_marker|batch_update_marker",
++            &crate::tv::query::SearchConfig::default(),
++        )
++        .unwrap();
++        assert_eq!(hits.len(), 9);
++
++        let _ = fs::remove_dir_all(&root);
++    }
+ }
