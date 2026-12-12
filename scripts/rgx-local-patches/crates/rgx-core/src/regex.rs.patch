@@ -1,0 +1,12 @@
+--- a/crates/rgx-core/src/regex.rs
++++ b/crates/rgx-core/src/regex.rs
+@@ -556,6 +556,9 @@
+         }
+         let suf_run = super::required::run_from_zero(&f_suf.bytes)?;
+         if suf_run.bytes.len() != f_suf.min_len {
++            return None;
++        }
++        if !dot_all && suf_run.bytes.contains(&b'\n') {
+             return None;
+         }
+ 

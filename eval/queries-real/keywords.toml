@@ -1,0 +1,1106 @@
+# The keywords query set.
+#
+# Real scientific claims whose vocabulary overlaps the abstract that answers them.
+#
+# The judgements are the benchmark's own qrels: a third party's
+# relevance decisions, not grades invented to make a number come out.
+
+[set]
+name = "keywords"
+note = "Real scientific claims whose vocabulary overlaps the abstract that answers them."
+
+[[query]]
+text = "1/2000 in UK have abnormal PrP positivity."
+class = "keyword"
+judgements = [
+    { path = "documents/13734012.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "A deficiency of vitamin B12 increases blood levels of homocysteine."
+class = "keyword"
+judgements = [
+    { path = "documents/5152028.md", grade = 3 },
+    { path = "documents/11705328.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "A high microerythrocyte count raises vulnerability to severe anemia in homozygous alpha (+)- thalassemia trait subjects."
+class = "keyword"
+judgements = [
+    { path = "documents/18174210.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "ADAR1 binds to Dicer to cleave pre-miRNA."
+class = "keyword"
+judgements = [
+    { path = "documents/5953485.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "AIRE is expressed in some skin tumors."
+class = "keyword"
+judgements = [
+    { path = "documents/12580014.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "ALDH1 expression is associated with better breast cancer outcomes."
+class = "keyword"
+judgements = [
+    { path = "documents/45638119.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "ALDH1 expression is associated with poorer prognosis in breast cancer."
+class = "keyword"
+judgements = [
+    { path = "documents/45638119.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "AMP-activated protein kinase (AMPK) activation increases inflammation-related fibrosis in the lungs."
+class = "keyword"
+judgements = [
+    { path = "documents/49556906.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "APOE4 expression in iPSC-derived neurons increases AlphaBeta production and tau phosphorylation causing GABA neuron degeneration."
+class = "keyword"
+judgements = [
+    { path = "documents/4709641.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "APOE4 expression in iPSC-derived neurons increases AlphaBeta production and tau phosphorylation, delaying GABA neuron degeneration."
+class = "keyword"
+judgements = [
+    { path = "documents/4709641.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Activation of PPM1D suppresses p53 function."
+class = "keyword"
+judgements = [
+    { path = "documents/5956380.md", grade = 3 },
+    { path = "documents/4414547.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Active H. pylori urease has a polymeric structure that compromises two subunits, UreA and UreB."
+class = "keyword"
+judgements = [
+    { path = "documents/4387784.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Albendazole is used to treat lymphatic filariasis."
+class = "keyword"
+judgements = [
+    { path = "documents/1215116.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "All hematopoietic stem cells segregate their chromosomes randomly."
+class = "keyword"
+judgements = [
+    { path = "documents/4381486.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Angiotensin converting enzyme inhibitors are associated with increased risk for functional renal insufficiency."
+class = "keyword"
+judgements = [
+    { path = "documents/6157837.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Anthrax spores can be disposed of easily after they are dispersed."
+class = "keyword"
+judgements = [
+    { path = "documents/33872649.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Antibiotic induced alterations in the gut microbiome reduce resistance against Clostridium difficile"
+class = "keyword"
+judgements = [
+    { path = "documents/6372244.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Antiretroviral therapy reduces rates of tuberculosis across a broad range of CD4 strata."
+class = "keyword"
+judgements = [
+    { path = "documents/4883040.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Arterioles have a larger lumen diameter than venules."
+class = "keyword"
+judgements = [
+    { path = "documents/8290953.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Articles published in open access format are less likely to be cited than traditional journals."
+class = "keyword"
+judgements = [
+    { path = "documents/27768226.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Articles published in open access format are more likely to be cited than traditional journals."
+class = "keyword"
+judgements = [
+    { path = "documents/27768226.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Asymptomatic visual impairment screening in elderly populations does not lead to improved vision."
+class = "keyword"
+judgements = [
+    { path = "documents/26016929.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Auditory entrainment is strengthened when people see congruent visual and auditory information."
+class = "keyword"
+judgements = [
+    { path = "documents/6955746.md", grade = 3 },
+    { path = "documents/14437255.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Autologous transplantation of mesenchymal stem cells causes a higher rate of opportunistic infections than induction therapy with anti-interleukin-2 receptor antibodies."
+class = "keyword"
+judgements = [
+    { path = "documents/10582939.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Autologous transplantation of mesenchymal stem cells causes fewer opportunistic infections than induction therapy with anti-interleukin-2 receptor antibodies."
+class = "keyword"
+judgements = [
+    { path = "documents/10582939.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Autologous transplantation of mesenchymal stem cells has lower rates of rejection than induction therapy with anti-interleukin-2 receptor antibodies."
+class = "keyword"
+judgements = [
+    { path = "documents/10582939.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Autophagy declines in aged organisms."
+class = "keyword"
+judgements = [
+    { path = "documents/1084345.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Bariatric surgery has a positive impact on mental health."
+class = "keyword"
+judgements = [
+    { path = "documents/18872233.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Basophils counteract disease development in patients with systemic lupus erythematosus (SLE)."
+class = "keyword"
+judgements = [
+    { path = "documents/12670680.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Birth-weight is positively associated with breast cancer."
+class = "keyword"
+judgements = [
+    { path = "documents/16322674.md", grade = 3 },
+    { path = "documents/27123743.md", grade = 3 },
+    { path = "documents/23557241.md", grade = 3 },
+    { path = "documents/17450673.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Blocking the interaction between TDP-43 and respiratory complex I proteins ND3 and ND6 leads to increased TDP-43-induced neuronal loss."
+class = "keyword"
+judgements = [
+    { path = "documents/16966326.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Bone marrow cells contribute to adult macrophage compartments."
+class = "keyword"
+judgements = [
+    { path = "documents/12827098.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Breast cancer development is determined exclusively by genetic factors."
+class = "keyword"
+judgements = [
+    { path = "documents/18340282.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "CCL19 is absent within dLNs."
+class = "keyword"
+judgements = [
+    { path = "documents/2177022.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "CHEK2 is not associated with breast cancer."
+class = "keyword"
+judgements = [
+    { path = "documents/13519661.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "CR is associated with higher methylation age."
+class = "keyword"
+judgements = [
+    { path = "documents/22038539.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "CRP is not predictive of postoperative mortality following Coronary Artery Bypass Graft (CABG) surgery."
+class = "keyword"
+judgements = [
+    { path = "documents/13625993.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "CX3CR1 on the Th2 cells impairs T cell survival"
+class = "keyword"
+judgements = [
+    { path = "documents/21366394.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "CX3CR1 on the Th2 cells promotes T cell survival"
+class = "keyword"
+judgements = [
+    { path = "documents/21366394.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "CX3CR1 on the Th2 cells promotes airway inflammation."
+class = "keyword"
+judgements = [
+    { path = "documents/21366394.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "CX3CR1 on the Th2 cells suppresses airway inflammation."
+class = "keyword"
+judgements = [
+    { path = "documents/21366394.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Carriers of the alcohol aldehyde dehydrogenase deficiency mutation drink less that non-carries."
+class = "keyword"
+judgements = [
+    { path = "documents/3067015.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Cataract and trachoma are the primary cause of blindness in Southern Sudan."
+class = "keyword"
+judgements = [
+    { path = "documents/10536636.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Cell autonomous sex determination in somatic cells does not occur in Galliformes."
+class = "keyword"
+judgements = [
+    { path = "documents/4388470.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Cell autonomous sex determination in somatic cells occurs in Passeriformes."
+class = "keyword"
+judgements = [
+    { path = "documents/4388470.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Cells lacking clpC have a defect in sporulation efficiency in Bacillus subtilis."
+class = "keyword"
+judgements = [
+    { path = "documents/4942718.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Chenodeosycholic acid treatment increases whole-body energy expenditure."
+class = "keyword"
+judgements = [
+    { path = "documents/1568684.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Chenodeosycholic acid treatment reduces whole-body energy expenditure."
+class = "keyword"
+judgements = [
+    { path = "documents/1568684.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Chronic aerobic exercise alters endothelial function, improving vasodilating mechanisms mediated by NO."
+class = "keyword"
+judgements = [
+    { path = "documents/1122279.md", grade = 3 },
+    { path = "documents/10697096.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Cold exposure increases BAT recruitment."
+class = "keyword"
+judgements = [
+    { path = "documents/970012.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Cold exposure reduces BAT recruitment."
+class = "keyword"
+judgements = [
+    { path = "documents/970012.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Combination nicotine replacement therapies with varenicline or bupropion lead to significantly higher long-term abstinence rates at 52 weeks than varenicline monotherapy."
+class = "keyword"
+judgements = [
+    { path = "documents/11614737.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Combining phosphatidylinositide 3-kinase and MEK 1/2 inhibitors is effective at treating KRAS mutant tumors."
+class = "keyword"
+judgements = [
+    { path = "documents/4961038.md", grade = 3 },
+    { path = "documents/14241418.md", grade = 3 },
+    { path = "documents/14819804.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Commelina yellow mottle virus' (ComYMV) genome consists of 7489 baise pairs."
+class = "keyword"
+judgements = [
+    { path = "documents/14376683.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Crossover hot spots are not found within gene promoters in Saccharomyces cerevisiae."
+class = "keyword"
+judgements = [
+    { path = "documents/10874408.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Crosstalk between dendritic cells (DCs) and innate lymphoid cells (ILCs) is important in the regulation of intestinal homeostasis."
+class = "keyword"
+judgements = [
+    { path = "documents/20310709.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Cytochrome c is released from the mitochondrial intermembrane space to cytosol during apoptosis."
+class = "keyword"
+judgements = [
+    { path = "documents/39381118.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "DMRT1 is a sex-determining gene that is epigenetically regulated by the MHM region."
+class = "keyword"
+judgements = [
+    { path = "documents/4388470.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "De novo assembly of sequence data has more specific contigs than unassembled sequence data."
+class = "keyword"
+judgements = [
+    { path = "documents/6173523.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Deletion of \u03b1v\u03b28 does not result in a spontaneous inflammatory phenotype."
+class = "keyword"
+judgements = [
+    { path = "documents/17997584.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Dexamethasone decreases risk of postoperative bleeding."
+class = "keyword"
+judgements = [
+    { path = "documents/23349986.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Diabetic patients with acute coronary syndrome experience increased short-term and long-term risk for bleeding events."
+class = "keyword"
+judgements = [
+    { path = "documents/7873737.md", grade = 3 },
+    { path = "documents/5884524.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Discrimination between the initiator and elongation tRNAs depends on the translation initiation factor IF3."
+class = "keyword"
+judgements = [
+    { path = "documents/16927286.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Downregulation and mislocalization of Scribble prevents cell transformation and mammary tumorigenesis."
+class = "keyword"
+judgements = [
+    { path = "documents/8774475.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "During the primary early antibody response activated B cells migrate toward the inner-and outer paracortical areas where oxysterol accumulation is generated by stromal cells."
+class = "keyword"
+judgements = [
+    { path = "documents/38587347.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Enhanced early production of inflammatory chemokines improves viral control in the lung."
+class = "keyword"
+judgements = [
+    { path = "documents/19005293.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Epidemiological disease burden from noncommunicable diseases is more prevalent in low economic settings."
+class = "keyword"
+judgements = [
+    { path = "documents/13770184.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Epigenetic modulating agents (EMAs) modulate antitumor immune response in a cancer model system."
+class = "keyword"
+judgements = [
+    { path = "documents/9955779.md", grade = 3 },
+    { path = "documents/9767444.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Errors in peripheral IV drug administration are most common during bolus administration and multiple-step medicine preparations."
+class = "keyword"
+judgements = [
+    { path = "documents/16495649.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Exposure to fine particulate air pollution is relate to anxiety prevalence."
+class = "keyword"
+judgements = [
+    { path = "documents/791050.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Febrile seizures increase the threshold for development of epilepsy."
+class = "keyword"
+judgements = [
+    { path = "documents/14924526.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Febrile seizures reduce the threshold for development of epilepsy."
+class = "keyword"
+judgements = [
+    { path = "documents/14924526.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Female carriers of the Apolipoprotein E4 (APOE4) allele have increased risk for dementia."
+class = "keyword"
+judgements = [
+    { path = "documents/6309659.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Free histones are degraded by a Rad53-dependent mechanism once DNA has been replicated."
+class = "keyword"
+judgements = [
+    { path = "documents/14637235.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "GATA-3 is important for hematopoietic stem cell (HSC) function."
+class = "keyword"
+judgements = [
+    { path = "documents/10165258.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Gene expression does not vary appreciably across genetically identical cells."
+class = "keyword"
+judgements = [
+    { path = "documents/12804937.md", grade = 3 },
+    { path = "documents/464511.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "HNF4A mutations can cause diabetes in mutant carriers by the age of 14 years"
+class = "keyword"
+judgements = [
+    { path = "documents/56893404.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Headaches are not correlated with cognitive impairment."
+class = "keyword"
+judgements = [
+    { path = "documents/17930286.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Helminths interfere with immune system control of macrophages activated by IL-4 favor Mycobacterium tuberculosis replication."
+class = "keyword"
+judgements = [
+    { path = "documents/30774694.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Hematopoietic Stem Cell purification reaches purity rate of up to 50%."
+class = "keyword"
+judgements = [
+    { path = "documents/13980338.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "High cardiopulmonary fitness causes increased mortality rate."
+class = "keyword"
+judgements = [
+    { path = "documents/13230773.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "High levels of CRP reduces the risk of exacerbations in chronic obstructive pulmonary disease (COPD)."
+class = "keyword"
+judgements = [
+    { path = "documents/29564505.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "High levels of copeptin decrease risk of diabetes."
+class = "keyword"
+judgements = [
+    { path = "documents/15663829.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "High-sensitivity cardiac troponin T (HSCT-T) dosage may not be diagnostic if the onset of symptoms occurs less than 3 hours before acute myocardial injury (AMI)."
+class = "keyword"
+judgements = [
+    { path = "documents/34873974.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Histone demethylase recruitment and a transient decrease in histone methylation is necessary for ligand-dependent induction of transcription by nuclear receptors."
+class = "keyword"
+judgements = [
+    { path = "documents/13639330.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Homozygous deletion of murine Sbds gene from osterix-expressing mesenchymal stem and progenitor cells (MPCs) prevents oxidative stress."
+class = "keyword"
+judgements = [
+    { path = "documents/3863543.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Human T-lymphotropic virus type-I-associated myelopathy / tropical spastic paraparesis (HAM/TSP) patients produce Immunoglobulin G (IgG) antibodies which cross-react with an immunodominant epitope in Tax."
+class = "keyword"
+judgements = [
+    { path = "documents/5476778.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Hypocretin neurones induce panicprone state in rats."
+class = "keyword"
+judgements = [
+    { path = "documents/16056514.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Hypoglycemia increases the risk of dementia."
+class = "keyword"
+judgements = [
+    { path = "documents/13282296.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "IRG1 has antiviral effects against neurotropic viruses."
+class = "keyword"
+judgements = [
+    { path = "documents/9433958.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "IgA plasma cells that are specific for transglutaminase 2 accumulate in the duodenal mucosa on commencement of a gluten-free diet."
+class = "keyword"
+judgements = [
+    { path = "documents/1471041.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Immune complex triggered cell death leads to extracellular release of neutrophil protein HMGB1."
+class = "keyword"
+judgements = [
+    { path = "documents/1049501.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "In adult tissue, most T cells are memory T cells."
+class = "keyword"
+judgements = [
+    { path = "documents/23460562.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "In mouse models, the loss of CSF1R facilitates MOZ-TIF2-induced leuekmogenesis."
+class = "keyword"
+judgements = [
+    { path = "documents/8764879.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "In transgenic mice harboring green florescent protein under the control of the Sox2 promoter, less than ten percent of the cells with green florescent colocalize with cell proliferation markers."
+class = "keyword"
+judgements = [
+    { path = "documents/16999023.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "In young and middle-aged adults, current or remote uses of ADHD medications do not increase the risk of serious cardiovascular events."
+class = "keyword"
+judgements = [
+    { path = "documents/10984005.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Incidence of heart failure decreased by 10% in women since 1979."
+class = "keyword"
+judgements = [
+    { path = "documents/19675911.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Incidence rates of cervical cancer have decreased."
+class = "keyword"
+judgements = [
+    { path = "documents/12779444.md", grade = 3 },
+    { path = "documents/36355784.md", grade = 3 },
+    { path = "documents/25742130.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Incidence rates of cervical cancer have increased due to nationwide screening programs based primarily on cytology to detect uterine cervical cancer."
+class = "keyword"
+judgements = [
+    { path = "documents/25742130.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Increased microtubule acetylation repairs LRRK2 Roc-COR domain mutation induced locomotor deficits."
+class = "keyword"
+judgements = [
+    { path = "documents/9638032.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Infection of human T-cell lymphotropic virus type 1 is most frequent in individuals of African origin."
+class = "keyword"
+judgements = [
+    { path = "documents/24512064.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Inositol lipid 3-phosphatase PTEN converts Ptdlns(3,4)P 2 into phosphatidylinositol 4-phosphate."
+class = "keyword"
+judgements = [
+    { path = "documents/24294572.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Input from  mental and physical health care professionals is effective at decreasing homelessness."
+class = "keyword"
+judgements = [
+    { path = "documents/25649714.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Insomnia can be effectively treated with cognitive behavioral therapy."
+class = "keyword"
+judgements = [
+    { path = "documents/5912283.md", grade = 3 },
+    { path = "documents/31554917.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Insulin increases risk of severe kidney failure."
+class = "keyword"
+judgements = [
+    { path = "documents/13619127.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Ivermectin is used to treat lymphatic filariasis."
+class = "keyword"
+judgements = [
+    { path = "documents/1215116.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "LDL cholesterol has no involvement in the development of cardiovascular disease."
+class = "keyword"
+judgements = [
+    { path = "documents/2095573.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Lack of clpC does not affect sporulation efficiency in Bacillus subtilis cells."
+class = "keyword"
+judgements = [
+    { path = "documents/4942718.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Leukemia associated Rho guanine nucleotide-exchange factor represses RhoA in response to SRC activation."
+class = "keyword"
+judgements = [
+    { path = "documents/10991183.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Leuko-increased blood increases infectious complications in red blood cell transfusion."
+class = "keyword"
+judgements = [
+    { path = "documents/24088502.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Leuko-reduced blood reduces infectious complications in red blood cell transfusion."
+class = "keyword"
+judgements = [
+    { path = "documents/24088502.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Localization of PIN1 in the Arabidopsis embryo does not require VPS9a"
+class = "keyword"
+judgements = [
+    { path = "documents/4350400.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Localization of PIN1 in the roots of Arabidopsis does not require VPS9a"
+class = "keyword"
+judgements = [
+    { path = "documents/4350400.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Low nucleosome occupancy correlates with low methylation levels across species."
+class = "keyword"
+judgements = [
+    { path = "documents/17587795.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Lupus-prone mice infected with curliproducing bacteria have higher autoantibody titers compared to controls."
+class = "keyword"
+judgements = [
+    { path = "documents/1834762.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Ly49Q directs the organization of neutrophil migration to inflammation sites by regulating membrane raft functions."
+class = "keyword"
+judgements = [
+    { path = "documents/5531479.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Ly6C hi monocytes have a lower inflammatory capacity than Ly6C lo monocytes."
+class = "keyword"
+judgements = [
+    { path = "documents/7521113.md", grade = 3 },
+    { path = "documents/36444198.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Lymphadenopathy is observed in knockin mouse lacking the SHP-2 MAPK pathway."
+class = "keyword"
+judgements = [
+    { path = "documents/26851674.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Macrolides have no protective effect against myocardial infarction."
+class = "keyword"
+judgements = [
+    { path = "documents/32159283.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]
+
+[[query]]
+text = "Macrolides protect against myocardial infarction."
+class = "keyword"
+judgements = [
+    { path = "documents/32159283.md", grade = 3 },
+    { path = "documents/10009203.md", grade = 0 },
+    { path = "documents/10010651.md", grade = 0 },
+]

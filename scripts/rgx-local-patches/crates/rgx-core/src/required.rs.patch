@@ -1,0 +1,60 @@
+--- a/crates/rgx-core/src/required.rs
++++ b/crates/rgx-core/src/required.rs
+@@ -884,21 +884,13 @@
+     pub dot_all: bool,
+ }
+ 
+-fn is_repeat_dot_all(ast: &Ast) -> bool {
+-    let mut node = ast;
+-    while let Ast::Group { node: inner, .. } = node {
+-        node = inner;
+-    }
+-    if let Ast::Repeat { node: inner, .. } = node {
+-        let mut inner_node = inner.as_ref();
+-        while let Ast::Group { node: g, .. } = inner_node {
+-            inner_node = g;
+-        }
+-        if let Ast::Class(set) = inner_node {
+-            return *set == super::byteclass::ByteSet::any();
+-        }
+-    }
+-    true
++fn ast_may_match_newline(ast: &Ast) -> bool {
++    match ast {
++        Ast::Empty | Ast::Assert(_) => false,
++        Ast::Class(set) => set.contains(b'\n'),
++        Ast::Group { node, .. } | Ast::Repeat { node, .. } => ast_may_match_newline(node),
++        Ast::Concat(items) | Ast::Alt(items) => items.iter().any(ast_may_match_newline),
++    }
+ }
+ 
+ /// Literals that are required to appear after an unknown-length or variable
+@@ -936,10 +928,6 @@
+         }
+ 
+         if f.exact_len.is_none() {
+-            saw_variable = true;
+-            if is_repeat_dot_all(item) {
+-                cur_dot_all = true;
+-            }
+             if let Some(r) = best_run(&cur_entries)
+                 && !r.bytes.is_empty()
+             {
+@@ -951,10 +939,17 @@
+                 });
+             }
+             cur_entries.clear();
++            saw_variable = true;
++            if ast_may_match_newline(item) {
++                cur_dot_all = true;
++            }
+             min_pos = min_pos.saturating_add(f.min_len);
+             cur_min_start = min_pos;
+             rel_pos = 0;
+         } else {
++            if ast_may_match_newline(item) {
++                cur_dot_all = true;
++            }
+             if cur_entries.is_empty() {
+                 cur_min_start = min_pos;
+                 rel_pos = 0;

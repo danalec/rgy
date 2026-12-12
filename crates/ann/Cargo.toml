@@ -1,0 +1,41 @@
+[package]
+name = "rgy-ann"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.94"
+authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
+description = "Approximate nearest neighbour indexes for rgy: HNSW and IVF-PQ, no_std"
+license = "Apache-2.0"
+repository = "https://github.com/danalec/rgy"
+homepage = "https://github.com/danalec/rgy"
+documentation = "https://docs.rs/rgy-ann"
+keywords = ["search", "vector", "ann", "no-std"]
+categories = ["no-std", "data-structures"]
+readme = "../../README.md"
+
+# The EGM.md contracts are tracked working documents, not source. A tracked
+# file under this crate would otherwise be carried into the published crate
+# by cargo package (see tests/egm_packaging.rs).
+exclude = ["**/EGM.md"]
+
+# The build script detects whether the toolchain exposes the aarch64
+# `SDOT` intrinsic, which stabilised in Rust 1.98 while the floor this
+# tree promises is 1.89. See build.rs.
+build = "build.rs"
+
+[lints.rust]
+# The flag the build script emits has to be declared, or every build
+# warns about a configuration it does not know.
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(rgy_has_sdot)'] }
+
+[features]
+# The ANN index is `no_std` + `alloc`: the graph is plain bytes, and the
+# allocator is the caller's. It stays `no_std` in every build — the CI builds
+# it for `x86_64-unknown-none`, a target with no operating system under it —
+# so there is no feature here that would link `std`. The capability word the
+# kernels are chosen by is handed in by the caller, which is the one that can
+# ask the CPU.
+default = []
+
+[dependencies]
+rgy-core = { path = "../core", version = "0.3.0", default-features = false }
