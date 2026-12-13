@@ -1,0 +1,193 @@
+--- a/crates/rgx-core/src/tv_runtime/searcher.rs
++++ b/crates/rgx-core/src/tv_runtime/searcher.rs
+@@ -87,10 +87,10 @@
+         /// `src/engine.rs` documents for `ByteDelegate`: a case-insensitive
+         /// non-ASCII line uses byte-mode folding, which is what rgx ships.
+         delegate: Arc<ByteRegex>,
+-        /// The n-gram query signature, or `None` when the pattern stands
+-        /// the filter down. Built once per query, from the literal every
+-        /// match must contain; see [`crate::ngram::query_sig512`].
+-        ngram_query: Option<NgramSig512>,
++        /// The n-gram query signatures (single required literal or top-level OR
++        /// alternation branches), or empty when the pattern stands the filter
++        /// down. Built once per query via [`crate::ngram::query_sigs512`].
++        ngram_queries: Vec<NgramSig512>,
+     },
+ }
+ 
+@@ -122,30 +122,31 @@
+         // VM tables, and the same prefilter.
+         let byte = Arc::new(compile()?);
+         let delegate = Arc::clone(&byte);
+-        // The filter is not available to every pattern -- a folded literal
+-        // or a branch split stands it down -- and `None` here means "search
+-        // every file", never "search none"; see [`crate::ngram::query_sig512`].
+-        // `RGX_ABLATE_NGRAM` forces that stand-down state for the paper's
+-        // end-to-end tier ablation: cost may change, answers never do.
+-        let ngram_query = if crate::ablate_ngram() {
+-            None
++        // The filter is not available to every pattern -- a folded literal or
++        // an alternation with a short branch stands it down -- and empty here
++        // means "search every file", never "search none"; see
++        // [`crate::ngram::query_sigs512`]. `RGX_ABLATE_NGRAM` forces that
++        // stand-down state for the paper's end-to-end tier ablation: cost may
++        // change, answers never do.
++        let ngram_queries = if crate::ablate_ngram() {
++            Vec::new()
+         } else {
+-            crate::ngram::query_sig512(pattern, false)
++            crate::ngram::query_sigs512(pattern, false).unwrap_or_default()
+         };
+         Ok(Engine::Hybrid {
+             start_inhouse: true,
+             byte,
+             delegate,
+-            ngram_query,
++            ngram_queries,
+         })
+     }
+ 
+-    /// The n-gram query signature this pattern can filter with, or `None`
+-    /// when it cannot filter at all.
++    /// The n-gram branch signatures this pattern can filter with (empty when
++    /// it cannot filter at all).
+     #[inline]
+-    pub(crate) fn ngram_query(&self) -> Option<NgramSig512> {
++    pub(crate) fn ngram_queries(&self) -> &[NgramSig512] {
+         match self {
+-            Engine::Hybrid { ngram_query, .. } => *ngram_query,
++            Engine::Hybrid { ngram_queries, .. } => ngram_queries,
+         }
+     }
+ 
+@@ -836,7 +837,7 @@
+             // be flipped by a claim. Only the parallel-buffered path has a
+             // per-claim read and scan to compare.
+             let mut engines = Engines::new(&inhouse);
+-            let ngram_q = e_clone.ngram_query();
++            let ngram_qs = e_clone.ngram_queries();
+ 
+             let mut thread_matches: Vec<(u32, Vec<SearchMatch>)> = Vec::new();
+             let mut cur: Vec<SearchMatch> = Vec::new();
+@@ -870,11 +871,11 @@
+                     // is covered either way; the gate is what keeps the
+                     // adapter-aware store search, whose haystack is the
+                     // pipeline's units, answering by the same line.
+-                    if let Some(q) = ngram_q
+-                        && crate::ngram::may_reject(
++                    if !ngram_qs.is_empty()
++                        && crate::ngram::may_reject_any(
+                             &f.ngram,
+                             crate::ngram::covered_raw_bytes(f.sig_covers_adapter, rollup_ok),
+-                            &q,
++                            ngram_qs,
+                         )
+                     {
+                         thread_pruned_files += 1;
+@@ -1092,7 +1093,7 @@
+     let inhouse =
+         rgxsearcher::Searcher::with_candidates(&hybrid, &hybrid, inhouse_config_for(&config));
+     let mut engines = Engines::new(&inhouse);
+-    let ngram_q = engine.ngram_query();
++    let ngram_qs = engine.ngram_queries();
+     // The same per-query gate `run_search` computes; see the filter below.
+     let rollup_ok = config.extract_fp == Some(head_extract_fp);
+ 
+@@ -1205,11 +1206,11 @@
+                 // (and the all-zero file signature) stands it down, and an
+                 // adapter rollup record is rejected only under a matching
+                 // extraction fingerprint -- see the mapping path's filter.
+-                if let Some(q) = ngram_q
+-                    && crate::ngram::may_reject(
++                if !ngram_qs.is_empty()
++                    && crate::ngram::may_reject_any(
+                         &f.ngram,
+                         crate::ngram::covered_raw_bytes(f.sig_covers_adapter(), rollup_ok),
+-                        &q,
++                        ngram_qs,
+                     )
+                 {
+                     pruned += 1;
+@@ -1482,10 +1483,10 @@
+ ) -> io::Result<(PackPlan, Vec<u32>, usize)> {
+     let (head, locs) = raw.scan().map_err(super::format::to_io)?;
+     let (active, empty) = split_locs(&locs, config);
+-    let (active, pruned) = crate::tv::plan::prune_by_ngram(
++    let (active, pruned) = crate::tv::plan::prune_by_ngram_any(
+         active,
+         &locs,
+-        config.ngram_query.as_ref(),
++        config.effective_ngram_queries(),
+         config.extract_fp == Some(head.extract_fp),
+     );
+     Ok((
+@@ -1516,8 +1517,8 @@
+     // so the pre-plan filter and the per-file filters can never stand in
+     // different states.
+     let mut config = config.clone();
+-    if config.ngram_query.is_none() {
+-        config.ngram_query = engine.ngram_query();
++    if config.ngram_queries.is_empty() && config.ngram_query.is_none() {
++        config.ngram_queries = engine.ngram_queries().to_vec();
+     }
+     // Which engine a claim answers on. The text rule sets it before the first
+     // claim and `Crew::maybe_pick_engine` may move it after one, so it is the
+@@ -1971,7 +1972,13 @@
+             s1.total_files_pruned
+         );
+ 
+-        let _guard = crate::ABLATE_EXTENTS_LOCK.lock().unwrap();
++        // The lock the ablation's writers hold, taken here too: the switch
++        // is process-global, and the acquisition tolerates a poisoned lock
++        // — a panic in another test must not turn this one into a
++        // poisoning error and hide the failure it is about.
++        let _guard = crate::ABLATE_EXTENTS_LOCK
++            .lock()
++            .unwrap_or_else(|e| e.into_inner());
+         crate::set_ablate_extents(true);
+         let (m2, s2) = search_store(&store, "needle", &cfg).unwrap();
+         crate::set_ablate_extents(false);
+@@ -2021,4 +2028,42 @@
+ 
+         let _ = std::fs::remove_dir_all(&root);
+     }
+-}
++
++    #[test]
++    fn or_alternation_query_returns_all_branches_and_prunes_unrelated_in_both_read_modes() {
++        let root = scratch("or-prune");
++        let store = root.join("store");
++        let corpus = root.join("corpus");
++        std::fs::create_dir_all(&corpus).unwrap();
++        std::fs::write(corpus.join("a.txt"), b"header alpha_needle tail\n").unwrap();
++        std::fs::write(corpus.join("b.txt"), b"header beta_needle tail\n").unwrap();
++        for i in 0..4 {
++            std::fs::write(
++                corpus.join(format!("noise_{i}.txt")),
++                format!("unrelated content number {i} without match\n"),
++            )
++            .unwrap();
++        }
++
++        crate::tv_runtime::builder::build_store(&corpus, &store, &BuildConfig::default()).unwrap();
++
++        for read_mode in [ReadMode::ParallelBuffered, ReadMode::Mmap] {
++            let cfg = SearchConfig {
++                read_mode,
++                line_numbers: true,
++                ..SearchConfig::default()
++            };
++            let (matches, stats) =
++                search_store(&store, "alpha_needle|beta_needle", &cfg).expect("search succeeds");
++            let mut paths: Vec<&str> = matches.iter().map(|m| m.path.as_str()).collect();
++            paths.sort();
++            assert_eq!(paths, vec!["a.txt", "b.txt"], "mode={read_mode:?}");
++            assert!(
++                stats.total_files_pruned > 0,
++                "unrelated files must be pruned in mode={read_mode:?}"
++            );
++        }
++
++        let _ = std::fs::remove_dir_all(&root);
++    }
++}

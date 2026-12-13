@@ -1,0 +1,63 @@
+# The structured query set.
+#
+# These queries are asked on the KNOWLEDGE surface -- `rgy --structured` --
+# and they ask about the relationships between the files rather than about
+# the words in them. The class in each query says which surface it is, so
+# the harness knows how to run it.
+#
+# This is the set that decides whether the knowledge index earns its place.
+# The design's rule is explicit: "cap to 3 predicates and prove MRR gain,
+# else delete it", and the MRR gain is measured HERE. A component that
+# cannot show its gain is deleted, and the numbers that killed it are
+# recorded.
+#
+# The grades are the same as everywhere: 3 for "about this", 2 for
+# "answers this", 1 for "about the subject", 0 for "does not answer this,
+# and is graded so on purpose".
+
+[set]
+name = "structured"
+note = "Queries about the relationships between the files, asked on the knowledge surface."
+
+[[query]]
+text = "defines:load_config"
+class = "structured"
+judgements = [
+    { path = "code/lib.rs", grade = 3 },
+    { path = "code/app.rs", grade = 0 },
+    { path = "code/server.rs", grade = 0 },
+]
+
+[[query]]
+text = "references:load_config"
+class = "structured"
+judgements = [
+    { path = "code/lib.rs", grade = 3 },
+    { path = "code/app.rs", grade = 2 },
+    { path = "code/server.rs", grade = 0 },
+]
+
+[[query]]
+text = "imports:mylib"
+class = "structured"
+judgements = [
+    { path = "code/app.rs", grade = 3 },
+    { path = "code/server.rs", grade = 2 },
+    { path = "code/lib.rs", grade = 0 },
+]
+
+[[query]]
+text = "defines:handle_request"
+class = "structured"
+judgements = [
+    { path = "code/lib.rs", grade = 3 },
+    { path = "code/server.rs", grade = 0 },
+]
+
+[[query]]
+text = "defines:route"
+class = "structured"
+judgements = [
+    { path = "code/server.rs", grade = 3 },
+    { path = "code/lib.rs", grade = 0 },
+]

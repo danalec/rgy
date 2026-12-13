@@ -1,0 +1,165 @@
+--- a/crates/rgx-core/src/tv/plan.rs
++++ b/crates/rgx-core/src/tv/plan.rs
+@@ -136,20 +136,31 @@
+     query: Option<&crate::ngram::NgramSig512>,
+     rollup_ok: bool,
+ ) -> (Vec<u32>, usize) {
+-    if crate::ablate_extents() {
++    let queries = query.map(core::slice::from_ref).unwrap_or(&[]);
++    prune_by_ngram_any(active, locs, queries, rollup_ok)
++}
++
++/// Multi-branch disjunction (`OR`) form of [`prune_by_ngram`]: rejects a record
++/// only when `queries` is non-empty and *every* branch signature fails
++/// [`crate::ngram::NgramSig512::contains_query`] under the record's coverage
++/// rule (`RGX_ABLATE_EXTENTS` stands down the whole filter).
++pub fn prune_by_ngram_any(
++    active: Vec<u32>,
++    locs: &[FileLoc],
++    queries: &[crate::ngram::NgramSig512],
++    rollup_ok: bool,
++) -> (Vec<u32>, usize) {
++    if crate::ablate_extents() || queries.is_empty() {
+         return (active, 0);
+     }
+-    let Some(q) = query else {
+-        return (active, 0);
+-    };
+     let mut pruned = 0usize;
+     let mut out = Vec::with_capacity(active.len());
+     for i in active {
+         let f = &locs[i as usize];
+-        if crate::ngram::may_reject(
++        if crate::ngram::may_reject_any(
+             &f.ngram,
+             crate::ngram::covered_raw_bytes(f.sig_covers_adapter(), rollup_ok),
+-            q,
++            queries,
+         ) {
+             pruned += 1;
+         } else {
+@@ -349,7 +360,7 @@
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+-    use crate::ngram::{build_stored_sig512, query_sig512};
++    use crate::ngram::{build_stored_sig512, query_sig512, query_sigs512};
+     use crate::tv::format::FileLoc;
+ 
+     fn loc(id: u64, offset: u64, length: u64) -> FileLoc {
+@@ -361,8 +372,25 @@
+         f
+     }
+ 
++    /// The lock the ablation switch's writers hold, taken by a test that
++    /// reads the switch's effect.
++    ///
++    /// The switch is process-global, so a reader that does not hold the
++    /// lock can see it flipped in the middle of its own test — the plan
++    /// comes out under the ablation's rules while the test means the
++    /// ordinary ones. The acquisition tolerates a poisoned lock: a panic
++    /// in one test must not cascade into every later holder of the same
++    /// lock, and what the lock guards is a `()`, so there is nothing a
++    /// poisoned lock could have left inconsistent.
++    fn ablate_guard() -> std::sync::MutexGuard<'static, ()> {
++        crate::ABLATE_EXTENTS_LOCK
++            .lock()
++            .unwrap_or_else(|e| e.into_inner())
++    }
++
+     #[test]
+     fn a_gap_at_the_threshold_ends_the_unit_and_one_under_it_does_not() {
++        let _guard = ablate_guard();
+         let at = u64::from(MAX_EXTENT_GAP);
+         let under = u64::from(MAX_EXTENT_GAP - 1);
+ 
+@@ -388,6 +416,7 @@
+ 
+     #[test]
+     fn a_chain_of_small_gaps_collapses_into_one_unit() {
++        let _guard = ablate_guard();
+         // f0 [0,100), f1 [110,210), f2 [220,320): two 10-byte holes.
+         let locs = vec![loc(0, 0, 100), loc(1, 110, 100), loc(2, 220, 100)];
+         let units = cut_units(&[0, 1, 2], &[0, 3], &locs);
+@@ -397,6 +426,7 @@
+ 
+     #[test]
+     fn every_file_sits_whole_inside_exactly_one_unit() {
++        let _guard = ablate_guard();
+         let locs = vec![
+             loc(0, 0, 100),
+             loc(1, 200, 50),
+@@ -432,6 +462,7 @@
+ 
+     #[test]
+     fn the_pre_plan_filter_leaves_holes_the_cut_never_reads() {
++        let _guard = ablate_guard();
+         let q = query_sig512("needle", false).expect("a literal query has a signature");
+         let a = with_sig(loc(0, 0, 100), b"needle at the start");
+         let b = with_sig(loc(1, 100, 70_000), b"nothing to see here at all");
+@@ -460,6 +491,7 @@
+ 
+     #[test]
+     fn a_small_hole_is_read_rather_than_issued_around() {
++        let _guard = ablate_guard();
+         let q = query_sig512("needle", false).expect("a literal query has a signature");
+         let a = with_sig(loc(0, 0, 100), b"needle at the start");
+         let b = with_sig(loc(1, 100, 1_000), b"nothing to see here at all");
+@@ -479,6 +511,7 @@
+ 
+     #[test]
+     fn a_rollup_under_a_foreign_fingerprint_is_never_rejected() {
++        let _guard = ablate_guard();
+         let q = query_sig512("needle", false).expect("a literal query has a signature");
+         let plain = with_sig(loc(0, 0, 100), b"nothing to see here at all");
+         let rollup = with_sig(
+@@ -504,7 +537,7 @@
+ 
+     #[test]
+     fn the_ablation_rejects_nothing() {
+-        let _guard = crate::ABLATE_EXTENTS_LOCK.lock().unwrap();
++        let _guard = ablate_guard();
+         let q = query_sig512("needle", false).expect("a literal query has a signature");
+         let a = with_sig(loc(0, 0, 100), b"nothing to see here at all");
+         let locs = vec![a];
+@@ -531,4 +564,39 @@
+             "under the ablation no hole is skipped, at any size"
+         );
+     }
+-}
++
++    #[test]
++    fn prune_by_ngram_any_keeps_matching_branches_and_respects_gaps_and_ablation() {
++        let _guard = ablate_guard();
++        let queries = query_sigs512("alpha_tok|beta_tok", false).expect("two OR branches");
++        assert_eq!(queries.len(), 2);
++
++        let a = with_sig(loc(0, 0, 100), b"only alpha_tok here");
++        let b = with_sig(loc(1, 100, 70_000), b"unrelated filler record");
++        let c = with_sig(loc(2, 70_100, 100), b"only beta_tok here");
++        let r = with_sig(
++            FileLoc::test_loc(3, 0, 70_200, 100, FileLoc::SIG_COVERS_ADAPTER),
++            b"unrelated rollup record",
++        );
++        let locs = vec![a, b, c, r];
++
++        // With foreign fingerprint, rollup stays unfiltered while plain miss is pruned.
++        let (kept, pruned) = prune_by_ngram_any(vec![0, 1, 2, 3], &locs, &queries, false);
++        assert_eq!(pruned, 1);
++        assert_eq!(kept, vec![0, 2, 3]);
++
++        // With matching fingerprint, both branches stay and both unrelated records drop.
++        let (kept, pruned) = prune_by_ngram_any(vec![0, 1, 2, 3], &locs, &queries, true);
++        assert_eq!(pruned, 2);
++        assert_eq!(kept, vec![0, 2]);
++        let units = cut_units(&kept, &[0, 2], &locs);
++        assert_eq!(units.len(), 2, ">= MAX_EXTENT_GAP hole stays unread");
++
++        // RGX_ABLATE_EXTENTS stands down the OR filter too.
++        crate::set_ablate_extents(true);
++        let (kept, pruned) = prune_by_ngram_any(vec![0, 1, 2, 3], &locs, &queries, true);
++        crate::set_ablate_extents(false);
++        assert_eq!(pruned, 0);
++        assert_eq!(kept, vec![0, 1, 2, 3]);
++    }
++}

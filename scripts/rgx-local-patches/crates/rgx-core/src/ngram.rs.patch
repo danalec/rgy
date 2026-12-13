@@ -1,0 +1,53 @@
+--- a/crates/rgx-core/src/ngram.rs
++++ b/crates/rgx-core/src/ngram.rs
+@@ -144,6 +144,16 @@
+         }
+         true
+     }
++
++    /// True when `queries` is empty (no pruning), `self` is all-zero (stand
++    /// down), or at least one branch signature in `queries` matches `self`.
++    #[inline]
++    pub fn contains_any_query(&self, queries: &[NgramSig512]) -> bool {
++        if queries.is_empty() || self.w == [0; 8] {
++            return true;
++        }
++        queries.iter().any(|q| self.contains_query(q))
++    }
+ }
+ 
+ #[inline(always)]
+@@ -338,11 +348,7 @@
+ /// `ngram`. If any branch could match, the record is kept (strict FNR = 0).
+ #[inline]
+ pub fn may_reject_any(ngram: &[u64; 8], covered: bool, queries: &[NgramSig512]) -> bool {
+-    if !covered || queries.is_empty() {
+-        return false;
+-    }
+-    let s = NgramSig512::from_words(*ngram);
+-    queries.iter().all(|q| !s.contains_query(q))
++    covered && !queries.is_empty() && !NgramSig512::from_words(*ngram).contains_any_query(queries)
+ }
+ 
+ fn sig_from_ast(ast: &crate::syntax::Ast) -> Option<NgramSig512> {
+@@ -672,4 +678,19 @@
+         assert!(query_sigs512("(?i)abcd|efgh", false).is_none());
+         assert!(query_sigs512("abcd|efgh", true).is_none());
+     }
+-}
++
++    #[test]
++    fn contains_any_query_stands_down_on_empty_or_zero_and_matches_either_branch() {
++        let sigs = query_sigs512("abcd|efgh", false).expect("two exact 4-byte branches");
++        let sig_a = build_stored_sig512(b"prefix abcd suffix");
++        let sig_b = build_stored_sig512(b"prefix efgh suffix");
++        let sig_miss = build_stored_sig512(b"unrelated content");
++        let sig_zero = NgramSig512::default();
++
++        assert!(sig_a.contains_any_query(&sigs));
++        assert!(sig_b.contains_any_query(&sigs));
++        assert!(!sig_miss.contains_any_query(&sigs));
++        assert!(sig_miss.contains_any_query(&[]));
++        assert!(sig_zero.contains_any_query(&sigs));
++    }
++}
