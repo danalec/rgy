@@ -1,0 +1,220 @@
+--- a/crates/rgx-core/src/tv_runtime/builder.rs
++++ b/crates/rgx-core/src/tv_runtime/builder.rs
+@@ -15,13 +15,12 @@
+ use alloc::format;
+ use alloc::string::{String, ToString};
+ use alloc::vec::Vec;
+-use ignore::overrides::OverrideBuilder;
+-use ignore::{Walk, WalkBuilder};
+ use std::eprintln;
+ 
+ use crate::compress::crc32::crc32;
+ 
+ use super::format::{DEFAULT_PACK_SIZE, FileRecord, Manifest, PackHeader, PackRecord};
++use super::walk::{OverrideBuilder, Walk, WalkBuilder};
+ 
+ /// Configuration options for building aggregated packs.
+ #[derive(Debug, Clone)]
+@@ -29,19 +28,24 @@
+     pub target_pack_size: u64,
+     pub follow_symlinks: bool,
+     /// Search hidden files, which is what rgx's `--hidden` means. The
+-    /// opposite of `ignore::WalkBuilder::hidden`, which reads `true` as
++    /// opposite of what the walker calls `hidden`, which reads `true` as
+     /// "skip them" -- the walkers translate.
+     pub hidden: bool,
+     pub gitignore: bool,
+     /// `--no-ignore` reaches the ignore files of the directories ABOVE the
+-    /// search root, which `ignore` honours by default. rgx's direct walker
+-    /// binds both to the same flag, so the store has to as well.
++    /// search root, which the walker honours by default. rgx's direct
++    /// walker binds both to the same flag, so the store has to as well.
+     pub parents: bool,
+     /// `--max-depth`. The direct walker applies it; a build that did not
+     /// would ingest the whole tree under a flag that says otherwise.
+     pub max_depth: Option<usize>,
+-    /// `-g` globs, gitignore-style: a pattern that does not start with `!`
+-    /// excludes, and one that does is a whitelist.
++    /// `-g` globs, the way the pack store reads them: a pattern that does
++    /// not start with `!` is a whitelist -- only the files it matches are
++    /// in the corpus -- and one that does start with `!` excludes.
++    ///
++    /// The polarity is the opposite of what "gitignore-style" suggests,
++    /// and it is deliberate: an override says what to keep, so a pattern
++    /// that does not negate keeps, and one that does negate drops.
+     pub globs: Vec<String>,
+     /// Compact the store after a successful update, reclaiming the payloads
+     /// that append-only updates supersede.
+@@ -62,6 +66,10 @@
+     /// Files whose extraction exceeds the effective budget fall back to
+     /// raw-file storage instead of amplifying the store on disk.
+     pub max_pre_extract_bytes: u64,
++    /// Worker threads for parallel file preparation (`None` auto-selects up
++    /// to 8 hardware threads; `Some(1)` runs sequentially). Maintenance policy
++    /// only, deliberately excluded from [`Self::fingerprint`].
++    pub threads: Option<usize>,
+ }
+ 
+ impl Default for BuildConfig {
+@@ -77,6 +85,7 @@
+             compact_after_update: false,
+             max_pre_extract_ratio: 16,
+             max_pre_extract_bytes: 32 * 1024 * 1024,
++            threads: None,
+         }
+     }
+ }
+@@ -169,7 +178,7 @@
+     });
+ 
+     if !config.globs.is_empty() {
+-        let mut ob = OverrideBuilder::new(".");
++        let mut ob = OverrideBuilder::new(Path::new("."));
+         for g in &config.globs {
+             ob.add(g).map_err(|e| {
+                 io::Error::new(
+@@ -292,23 +301,26 @@
+     build_store_with_extractor(root_dir, store_dir, config, None, None, 0)
+ }
+ 
+-struct WalkedFile {
+-    path: PathBuf,
+-    rel_path: String,
+-    file_len: u64,
+-    mtime_secs: u64,
+-    mtime_nanos: u32,
+-}
+-
+-struct PreparedUnit {
+-    rel_path: String,
+-    bytes: Vec<u8>,
+-    crc32: u32,
+-    is_binary: bool,
+-    ngram: [u64; 8],
+-}
+-
+-enum PreparedFile {
++pub(crate) const BATCH_FILES: usize = 64;
++pub(crate) const BATCH_BYTES: u64 = 32 * 1024 * 1024;
++
++pub(crate) struct WalkedFile {
++    pub(crate) path: PathBuf,
++    pub(crate) rel_path: String,
++    pub(crate) file_len: u64,
++    pub(crate) mtime_secs: u64,
++    pub(crate) mtime_nanos: u32,
++}
++
++pub(crate) struct PreparedUnit {
++    pub(crate) rel_path: String,
++    pub(crate) bytes: Vec<u8>,
++    pub(crate) crc32: u32,
++    pub(crate) is_binary: bool,
++    pub(crate) ngram: [u64; 8],
++}
++
++pub(crate) enum PreparedFile {
+     Empty {
+         rel_path: String,
+         mtime_secs: u64,
+@@ -399,23 +411,28 @@
+     })
+ }
+ 
+-fn prepare_batch(
++pub(crate) fn prepare_batch(
+     batch: Vec<WalkedFile>,
+     config: &BuildConfig,
+     extractor: Option<&PreExtractor>,
+     signer: Option<&UnitSigner>,
+ ) -> Vec<Option<PreparedFile>> {
+-    if batch.len() < 4 {
++    let threads = config
++        .threads
++        .map(|t| t.max(1))
++        .unwrap_or_else(|| {
++            std::thread::available_parallelism()
++                .map(|n| n.get())
++                .unwrap_or(4)
++                .min(8)
++        })
++        .min(batch.len());
++    if threads <= 1 || batch.len() < 4 {
+         return batch
+             .into_iter()
+             .map(|w| prepare_walked_file(w, config, extractor, signer))
+             .collect();
+     }
+-    let threads = std::thread::available_parallelism()
+-        .map(|n| n.get())
+-        .unwrap_or(4)
+-        .min(8)
+-        .min(batch.len());
+     let inputs: Vec<Mutex<Option<WalkedFile>>> =
+         batch.into_iter().map(|w| Mutex::new(Some(w))).collect();
+     let outputs: Vec<Mutex<Option<PreparedFile>>> =
+@@ -521,8 +538,6 @@
+     };
+ 
+     let mut file_id_counter: u64 = 1;
+-    const BATCH_FILES: usize = 64;
+-    const BATCH_BYTES: u64 = 32 * 1024 * 1024;
+     let mut pending: Vec<WalkedFile> = Vec::with_capacity(BATCH_FILES);
+     let mut pending_bytes: u64 = 0;
+ 
+@@ -855,4 +870,54 @@
+ 
+         let _ = fs::remove_dir_all(&dir);
+     }
+-}
++
++    #[test]
++    fn parallel_prepare_batch_matches_sequential_manifest_metadata() {
++        let dir = std::env::temp_dir().join(format!(
++            "rgx-par-build-{}-{}",
++            std::process::id(),
++            std::time::SystemTime::now()
++                .duration_since(UNIX_EPOCH)
++                .unwrap()
++                .as_nanos()
++        ));
++        let corpus = dir.join("corpus");
++        let store1 = dir.join("store1");
++        let store4 = dir.join("store4");
++        fs::create_dir_all(&corpus).unwrap();
++        for i in 0..12 {
++            fs::write(
++                corpus.join(format!("doc_{i:02}.txt")),
++                format!("document payload {i} with searchable alpha_token_{i}\n"),
++            )
++            .unwrap();
++        }
++
++        let cfg1 = BuildConfig {
++            threads: Some(1),
++            ..Default::default()
++        };
++        let cfg4 = BuildConfig {
++            threads: Some(4),
++            ..Default::default()
++        };
++        build_store(&corpus, &store1, &cfg1).unwrap();
++        build_store(&corpus, &store4, &cfg4).unwrap();
++
++        let m1 = super::super::format::load_manifest(&store1).unwrap();
++        let m4 = super::super::format::load_manifest(&store4).unwrap();
++        let rows1: Vec<_> = m1
++            .files
++            .iter()
++            .map(|f| (f.rel_path.clone(), f.length, f.crc32, f.ngram))
++            .collect();
++        let rows4: Vec<_> = m4
++            .files
++            .iter()
++            .map(|f| (f.rel_path.clone(), f.length, f.crc32, f.ngram))
++            .collect();
++        assert_eq!(rows1, rows4);
++
++        let _ = fs::remove_dir_all(&dir);
++    }
++}

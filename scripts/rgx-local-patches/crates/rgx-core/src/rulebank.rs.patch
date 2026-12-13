@@ -1,0 +1,65 @@
+--- a/crates/rgx-core/src/rulebank.rs
++++ b/crates/rgx-core/src/rulebank.rs
+@@ -202,9 +202,9 @@
+     planes: Vec<Plane>,
+     rules: Vec<RulePlan>,
+     /// The `ngram` upstream screen per rule, `None` = stand down (always
+-    /// survives). Mirrors `ngram::query_sig512`'s law: `None` means "do
++    /// survives). Mirrors `ngram::query_sigs512`'s law: `None` means "do
+     /// not filter", never "nothing matches".
+-    queries: Vec<Option<NgramSig512>>,
++    queries: Vec<Option<Vec<NgramSig512>>>,
+     /// Every condition instance across every rule and branch — what the
+     /// bank would evaluate per block without cross-rule dedup.
+     total_conditions: usize,
+@@ -221,7 +221,7 @@
+     pub fn build(rules: &[RuleSpec<'_>]) -> Result<Self> {
+         let mut planes: Vec<Plane> = Vec::new();
+         let mut plans: Vec<RulePlan> = Vec::with_capacity(rules.len());
+-        let mut queries: Vec<Option<NgramSig512>> = Vec::with_capacity(rules.len());
++        let mut queries: Vec<Option<Vec<NgramSig512>>> = Vec::with_capacity(rules.len());
+         let mut total_conditions = 0usize;
+         let mut max_shift = 0usize;
+         for (idx, spec) in rules.iter().enumerate() {
+@@ -276,7 +276,7 @@
+                 unconditional,
+                 matcher,
+             });
+-            queries.push(ngram::query_sig512(spec.pattern, spec.case_insensitive));
++            queries.push(ngram::query_sigs512(spec.pattern, spec.case_insensitive));
+         }
+         Ok(Self {
+             planes,
+@@ -319,7 +319,7 @@
+     pub fn screen(&self, file_sig: &NgramSig512) -> Vec<usize> {
+         (0..self.rules.len())
+             .filter(|&i| match &self.queries[i] {
+-                Some(q) => file_sig.contains_query(q),
++                Some(qs) => file_sig.contains_any_query(qs),
+                 None => true,
+             })
+             .collect()
+@@ -1039,4 +1039,23 @@
+             let _ = bank.screen(&ngram::build_stored_sig512(data));
+         });
+     }
++
++    #[test]
++    fn alternation_rule_screens_in_matching_branches_and_prunes_unrelated_files() {
++        let specs = [RuleSpec {
++            pattern: "alpha_rule|beta_rule",
++            case_insensitive: false,
++        }];
++        let bank = RuleBank::build(&specs).expect("alternation rule compiles");
++
++        let sig_a = ngram::build_stored_sig512(b"contains alpha_rule token");
++        let sig_b = ngram::build_stored_sig512(b"contains beta_rule token");
++        let sig_miss = ngram::build_stored_sig512(b"neither branch appears here");
++        let sig_zero = NgramSig512::default();
++
++        assert_eq!(bank.screen(&sig_a), vec![0]);
++        assert_eq!(bank.screen(&sig_b), vec![0]);
++        assert!(bank.screen(&sig_miss).is_empty());
++        assert_eq!(bank.screen(&sig_zero), vec![0]);
++    }
+ }
