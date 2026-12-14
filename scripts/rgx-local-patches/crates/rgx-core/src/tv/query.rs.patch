@@ -1,0 +1,41 @@
+--- a/crates/rgx-core/src/tv/query.rs
++++ b/crates/rgx-core/src/tv/query.rs
+@@ -178,7 +178,13 @@
+     /// never read as "nothing matches". The search entry points derive it
+     /// from the pattern alongside the engine, so a caller that sets nothing
+     /// gets today's behaviour and a plan that reads everything.
++    /// The query's single n-gram signature, kept for backwards-compatible
++    /// callers; prefer [`Self::ngram_queries`] / [`Self::effective_ngram_queries`].
+     pub ngram_query: Option<crate::ngram::NgramSig512>,
++    /// One or more required n-gram signatures (disjunction / OR branches across
++    /// top-level alternations). Empty means use [`Self::ngram_query`] if set,
++    /// or stand the filter down when both are absent.
++    pub ngram_queries: Vec<crate::ngram::NgramSig512>,
+     /// Whether `RawManifest::verify` runs a whole-manifest CRC32 check before
+     /// planning pack reads. Defaults to `true`; trusted read-only caches may
+     /// set this to `false` via [`Self::with_verify_crc`].
+@@ -190,6 +196,16 @@
+     pub fn with_verify_crc(mut self, verify: bool) -> Self {
+         self.verify_crc = verify;
+         self
++    }
++
++    /// Effective branch signatures for [`crate::tv::plan::prune_by_ngram_any`].
++    #[inline]
++    pub fn effective_ngram_queries(&self) -> &[crate::ngram::NgramSig512] {
++        if !self.ngram_queries.is_empty() {
++            &self.ngram_queries
++        } else {
++            self.ngram_query.as_slice()
++        }
+     }
+ }
+ 
+@@ -227,6 +243,7 @@
+             unmap: Unmap::Explicit,
+             extract_fp: None,
+             ngram_query: None,
++            ngram_queries: Vec::new(),
+             verify_crc: true,
+         }
+     }
