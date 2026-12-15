@@ -1,0 +1,68 @@
+--- a/crates/rgx-core/src/tv/plan.rs
++++ b/crates/rgx-core/src/tv/plan.rs
+@@ -503,8 +503,17 @@
+         f
+     }
+ 
++    /// The lock the ablation switch's writers hold, taken by a test that
++    /// reads the switch's effect.
++    fn ablate_guard() -> std::sync::MutexGuard<'static, ()> {
++        crate::ABLATE_EXTENTS_LOCK
++            .lock()
++            .unwrap_or_else(|e| e.into_inner())
++    }
++
+     #[test]
+     fn a_gap_at_the_threshold_ends_the_unit_and_one_under_it_does_not() {
++        let _guard = ablate_guard();
+         let at = u64::from(MAX_EXTENT_GAP);
+         let under = u64::from(MAX_EXTENT_GAP - 1);
+ 
+@@ -530,6 +539,7 @@
+ 
+     #[test]
+     fn a_chain_of_small_gaps_collapses_into_one_unit() {
++        let _guard = ablate_guard();
+         // f0 [0,100), f1 [110,210), f2 [220,320): two 10-byte holes.
+         let locs = vec![loc(0, 0, 100), loc(1, 110, 100), loc(2, 220, 100)];
+         let units = cut_units(&[0, 1, 2], &[0, 3], &locs);
+@@ -539,6 +549,7 @@
+ 
+     #[test]
+     fn every_file_sits_whole_inside_exactly_one_unit() {
++        let _guard = ablate_guard();
+         let locs = vec![
+             loc(0, 0, 100),
+             loc(1, 200, 50),
+@@ -574,6 +585,7 @@
+ 
+     #[test]
+     fn the_pre_plan_filter_leaves_holes_the_cut_never_reads() {
++        let _guard = ablate_guard();
+         let q = query_sig512("needle", false).expect("a literal query has a signature");
+         let a = with_sig(loc(0, 0, 100), b"needle at the start");
+         let b = with_sig(loc(1, 100, 70_000), b"nothing to see here at all");
+@@ -602,6 +614,7 @@
+ 
+     #[test]
+     fn a_small_hole_is_read_rather_than_issued_around() {
++        let _guard = ablate_guard();
+         let q = query_sig512("needle", false).expect("a literal query has a signature");
+         let a = with_sig(loc(0, 0, 100), b"needle at the start");
+         let b = with_sig(loc(1, 100, 1_000), b"nothing to see here at all");
+@@ -621,6 +634,7 @@
+ 
+     #[test]
+     fn a_rollup_under_a_foreign_fingerprint_is_never_rejected() {
++        let _guard = ablate_guard();
+         let q = query_sig512("needle", false).expect("a literal query has a signature");
+         let plain = with_sig(loc(0, 0, 100), b"nothing to see here at all");
+         let rollup = with_sig(
+@@ -676,6 +690,7 @@
+ 
+     #[test]
+     fn soa_split_and_prune_match_aos_locs() {
++        let _guard = ablate_guard();
+         let q = query_sig512("needle", false).expect("literal query");
+         let a = with_sig(loc(0, 0, 100), b"needle inside alpha");
+         let b = with_sig(
