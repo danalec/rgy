@@ -1,0 +1,65 @@
+# The paraphrase query set.
+#
+# These queries do NOT share their words with the documents that answer
+# them: they say the same thing another way. This is the set that tells
+# the dense arm apart from the lexical one, and it is the set the
+# decision rule reads.
+#
+# The harness MEASURES the overlap between each query and its target
+# document, and prints it beside the table. A set that claims to be a
+# paraphrase set but shares half its vocabulary with its targets is
+# visible in the report -- and a lexical arm that answers such a query
+# for the wrong reason has not been measured at all.
+#
+# The built-in embedder is a DISTRIBUTIONAL signal: it puts texts that use
+# the same words near each other. It cannot paraphrase. So on this set
+# the dense arm is expected to do NO BETTER than the lexical one, and the
+# harness reports that honestly rather than hiding it. A neural model
+# would be the thing that moves these numbers, and the model is the
+# missing artifact.
+
+[set]
+name = "paraphrase"
+note = "Queries that say the same thing another way. The set the dense arm is judged on."
+
+[[query]]
+text = "a numeric principal translated into an identity the network trusts"
+class = "paraphrase"
+judgements = [
+    { path = "docs/samba-idmap.md", grade = 3 },
+]
+
+[[query]]
+text = "the deadline for completing the encrypted preamble before a caller is dropped"
+class = "paraphrase"
+judgements = [
+    { path = "docs/nginx-tls.md", grade = 3 },
+]
+
+[[query]]
+text = "how much duplicated work the cluster does so one machine's loss costs nothing"
+class = "paraphrase"
+judgements = [
+    { path = "docs/kafka-partitions.md", grade = 3 },
+]
+
+[[query]]
+text = "releasing the room that obsolete records occupy"
+class = "paraphrase"
+judgements = [
+    { path = "docs/postgres-vacuum.md", grade = 3 },
+]
+
+[[query]]
+text = "what routes a piece to one machine rather than another"
+class = "paraphrase"
+judgements = [
+    { path = "docs/redis-cluster.md", grade = 3 },
+]
+
+[[query]]
+text = "refusing to repeat the secret exchange over an already open channel"
+class = "paraphrase"
+judgements = [
+    { path = "docs/openssl-renegotiation.md", grade = 3 },
+]

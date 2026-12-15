@@ -1,0 +1,79 @@
+# The keyword query set.
+#
+# Every query says what it is and which documents answer it, and the
+# GRADE says how well each one answers:
+#
+#   3 — the document is about this query;
+#   2 — the document answers it;
+#   1 — the document is about the subject;
+#   0 — the document does not answer it, and is graded so on purpose.
+#
+# The zero grades matter: a metric computed over only the relevant
+# documents cannot say whether the ranker put the irrelevant ones at the
+# bottom, and that is most of what a ranker is judged on.
+
+[set]
+name = "keywords"
+note = "Queries whose words appear in the documents that answer them."
+
+[[query]]
+text = "idmap config rid uid range"
+class = "keyword"
+judgements = [
+    { path = "docs/samba-idmap.md", grade = 3 },
+    { path = "notes/scratch.txt", grade = 1 },
+    { path = "docs/nginx-tls.md", grade = 0 },
+]
+
+[[query]]
+text = "ssl_certificate handshake_timeout"
+class = "keyword"
+judgements = [
+    { path = "docs/nginx-tls.md", grade = 3 },
+    { path = "notes/scratch.txt", grade = 0 },
+]
+
+[[query]]
+text = "replication factor min.insync.replicas"
+class = "keyword"
+judgements = [
+    { path = "docs/kafka-partitions.md", grade = 3 },
+    { path = "docs/redis-cluster.md", grade = 1 },
+]
+
+[[query]]
+text = "hash slot crc16"
+class = "keyword"
+judgements = [
+    { path = "docs/redis-cluster.md", grade = 3 },
+    { path = "docs/kafka-partitions.md", grade = 1 },
+]
+
+[[query]]
+text = "dead tuple vacuum autovacuum"
+class = "keyword"
+judgements = [
+    { path = "docs/postgres-vacuum.md", grade = 3 },
+]
+
+[[query]]
+text = "client renegotiation handshake failure"
+class = "keyword"
+judgements = [
+    { path = "docs/openssl-renegotiation.md", grade = 3 },
+    { path = "docs/nginx-tls.md", grade = 1 },
+]
+
+[[query]]
+text = "consumer group offset commit"
+class = "keyword"
+judgements = [
+    { path = "docs/kafka-partitions.md", grade = 3 },
+]
+
+[[query]]
+text = "cluster state MOVED ASK"
+class = "keyword"
+judgements = [
+    { path = "docs/redis-cluster.md", grade = 3 },
+]
