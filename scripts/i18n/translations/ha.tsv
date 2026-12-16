@@ -1,0 +1,418 @@
+0	Bude
+1	Bude babban fayil
+2	Bude a cikin edita
+3	Bude tasha a nan
+4	Kwafi hanyar
+5	Kwafi suna
+6	Kwafi hanyar babban fayil
+7	Kwafi abubuwan da aka leka
+8	Leka
+9	Sabon shafi
+10	Shirya shafi
+11	Biyu shafi
+12	Bude shafin da aka rufe
+13	Pin / unpin shafi
+14	Rufe shafi
+15	Rufe wasu shafuka
+16	Matsar da shafi zuwa hagu
+17	Matsar da shafi zuwa dama
+18	Canza launi na shafi
+19	Ajiye shafi
+20	Canza yanayin bincike
+21	Toggle split preview
+22	Ayyuka
+23	Fara >daemon
+24	{} ba shi da preview
+25	babban fayil
+26	daftarin aiki
+27	hoto
+28	bidi'o
+29	waƙa
+30	shiri
+31	fayil
+32	adapters
+34	babu abun ciki
+35	babu haɗi zuwa >daemon
+36	>daemon yana farawa; ana gina fihirisar sa ta farko
+37	>daemon bai amsa akan lokaci ba: {e}
+38	>daemon ya amsa da rashin kyau: {e}
+39	babu >daemon a {}; {}
+40	ana bincike ne a gida ({}); binciken abun ciki yana buƙatar >daemon; iyaka: {}
+41	fihirisa an karanta daga faifai, {} tsoho, {}
+42	fihirisa an gina, {} tsoho, {}
+43	an gina a {}
+44	an karanta cache a {}
+45	Ana shirya fihirisar gida…
+46	Ana gina fihirisar gida…
+47	ba a duba ba tukuna: binciken farko ne ke gina shi
+48	fihirisa tana farawa a bango
+49	ana shirya fihirisa a bango
+50	ana gina fihirisa a bango
+51	binciken ya gaza: {}
+52	bishiyar ba a bi ta >daemon ba
+53	>daemon baya bin wannan bishiyar: fihirisar saiti ce
+54	binciken suna ya gaza
+55	binciken abun ciki ya gaza
+56	rabin suna bai ba da sakamako ba; babu fayilolin da za a karanta
+57	rgx yana ba da amsa ne kawai akan iyakar binciken suna, kuma ba tare da >daemon ba babu bincike kwata-kwata
+58	layin abun ciki yana buƙatar >daemon (searchd) ko rgx akan PATH
+59	babu lokaci ga rgx
+60	iyakar ta zama a shirye ba da jimawa ba: taga ita ce {}
+61	iyakar ba ta kasance a shirye ba a {}
+62	iyakar ba ta kasance a shirye ba
+63	rgx baya ba da amsa ga tambayoyin alama
+64	rgx ba a iya gudanar da shi ba: {e}
+65	rgx bai dawo da komai ba
+66	rgx ya gaza ({status})
+67	rgx bai ba da amsa ba a {}
+68	rgx ya ƙare ba tare da ba da amsa ba
+69	babu sakamako don "{}"
+70	shafi "{tab}" tace {filters} · Ctrl+Tab don canzawa
+71	babu fayilolin da aka yi alama tukuna · latsa Ctrl+D akan sakamako don yi masa alama
+72	buga don bincika · > don umarni · F1 don maɓallai
+73	buɗewa da rufe taga
+74	matsar da zaɓi
+75	rufe taimako, preview, menu, sannan taga
+76	goge kalmar kafin caret
+77	goge kalmar bayan caret
+78	zabi dukkan rubutu a filin
+79	matsar da caret zuwa farkon filin
+80	matsar da caret zuwa ƙarshen filin
+81	matsar da caret zuwa farkon kalmar kafin ta
+82	matsar da caret zuwa ƙarshen kalmar bayan ta
+83	tambayar da aka yi amfani da ita kafin wannan
+84	tambayar da aka yi amfani da ita bayan wannan
+85	share filin
+86	yanke rubutun da aka zaɓa
+87	undo ko redo edit na ƙarshe
+88	faɗaɗa zaɓi ta kalmomi
+89	manna daga clipboard
+90	right-click filin: jerin tsari · right-click layin: ayyuka
+91	buɗe ɗaya daga cikin sakamakon 9 na farko
+92	buɗe settings.json
+93	saka sabon layi (input.newline); buɗe babban fayil lokacin da wani maɓalli shine newline
+94	shafuka jerin, ko preview lokacin da aka buɗe ɗaya
+95	goge haruffa a caret
+96	yi alama layin kuma matsar: kwafin batch (Ctrl+C) da alama (Ctrl+D)
+97	canzawa zuwa shafi 1–9
+98	matsar da shafin da yake aiki hagu / dama
+99	matsar da caret: haruffa ɗaya, farko da ƙarshe, ta kalmomi
+100	gama umarni ko kalmar tace
+101	tambayoyin da kuka yi amfani da su a da, baya da gaba
+102	buɗewa da rufe wannan taimako
+103	zabi layin ƙarƙashin pointer; gudanar da ayyuka a cikin shafi na ayyuka
+104	buɗe shi
+105	matsar da zaɓi layuka uku; gungura preview lokacin da aka buɗe ɗaya
+106	zoom in / out / reset (ko Ctrl+wheel)
+107	babu shafi {n}
+108	babu sakamako {n}
+109	split preview yana buƙatar aƙalla ginshiƙai 100
+110	manna shine maɓallin tasha (sau da yawa Ctrl+Shift+V)
+111	>daemon yana farawa
+112	ana fara >daemon…
+113	>daemon yana farawa; filin yana amsa da zaran ya tashi
+114	ba a iya yin rijistar >daemon ba:
+115	rgy-autostart ba kusa da launcher ba, don haka ba za a iya fara >daemon daga nan ba
+116	ba a iya rubuta shigarwar shiga ta launcher ba: {}
+117	maɓallan an jera su anan · Esc yana komawa baya
+118	Bincika fayiloli, apps ko umarni…
+119	{} ba a iya buɗewa ba ({})
+120	babu sarari don ayyuka
+121	screen ɗin ya ƙi saman translucent
+124	clipboard yana aiki
+125	clipboard ba shi da rubutu
+126	ba a iya share clipboard ba
+127	ba a iya ajiye ƙwaƙwalwar clipboard ba
+128	ba a iya kulle ƙwaƙwalwar clipboard ba
+129	ba a iya fitar da hanyar zuwa clipboard ba
+130	babu abin da za a manna
+131	hanyar an kwafa
+132	suna an kwafa
+133	hanyar babban fayil an kwafa
+134	abun ciki an kwafa
+135	{count} hanyoyi an kwafa
+136	shafi an ajiye: {name}
+137	shafi an yi pin: {name}
+138	shafi an cire pin: {name}
+139	shafi an sake buɗewa: {name}
+140	babu shafin da aka rufe kwanan nan don sake buɗewa
+141	shafi "{name}" an yi pin (cire pin kafin rufewa)
+142	shafi an biyu: {name}
+143	shafi an sabunta: {name}
+144	ba a iya kaddamar da edita ba: {e}
+145	tasha an buɗe
+146	zaɓi an kwafa
+147	babu sakamako
+148	babu sakamako da aka zaɓa
+149	ba a iya karanta tarihi ba: {err}
+150	ba a ajiye tarihi ba: {reason}
+151	ba a iya karanta settings.json ba: {err}
+152	ba a shigar da hotkey na duniya ba: {reason}
+153	tarihi
+154	ba a iya karanta tarihin tambaya ba: {err}
+155	ba a ajiye tarihin tambaya ba: {reason}
+156	ba a iya karanta fayil ba: {e}
+157	fayil na binary · {}
+158	{} bytes
+159	{} byte
+160	{} shigarwa
+161	{} shigarwa
+162	(fayil mara komai)
+163	… {} layuka a sama
+164	rgxy — bincika fayiloli, apps ko umarni
+166	Bincika
+167	Settings
+168	Shirya settings.json
+169	Fita
+170	fita hanya
+171	babban fayil ɗin da ke riƙe da shi
+172	hanyar, don kwafa
+173	layukan farko na fayil ɗin
+174	wannan jerin
+175	settings.json, a cikin fayil ɗin
+176	fara >daemon tare da: rgy-autostart install
+177	settings.json suna rayuwa a {}
+178	maɓallai
+179	ambayar ko za a bar zaman
+180	rufe panel, sannan tambayar kafin zaman ya ƙare
+181	bar rgy?
+182	tasha za ta koma shell
+183	← → · y bar · n zauna · Esc zauna
+184	bar
+185	zauna
+186	↑ ↓ zaɓi · Tab kammala · Enter gudanar · Esc rufe
+187	umarni wanda ba a sani ba
+188	babu abin da za a yi aiki
+189	babban fayil
+190	tasha ba za ta iya buɗe babban fayil ba — wannan shine wanda ke riƙe da shi:
+191	kwafi
+192	tasha ba ta da clipboard — kwafi hanyar daga nan:
+193	preview — {}
+194	buɗe
+195	buɗe {} tare da shirin sa na asali
+196	ba a iya buɗe {}: {}
+197	buɗe babban fayil ɗin da ke riƙe da {}
+198	ba a iya buɗe babban fayil ɗin {}: {}
+199	buɗe tasha
+200	buɗe tasha don {}
+201	ba a iya buɗe tasha don {}: {}
+202	tasha ba ta iya buɗe shell a wannan yanayin ba — babban fayil: {}
+203	kwafi {} zuwa clipboard
+204	rubuta {} zuwa clipboard na tasha
+205	ba a iya kwafi {} zuwa clipboard: {}
+206	manna
+207	clipboard ba shi da rubutu — manna tare da shortcut na tashar ku
+208	ayyuka — {}
+209	↑ ↓ matsar · Enter gudanar · Esc rufe
+210	← → canza · ↑ ↓ matsar · Esc rufe
+211	settings.json an ajiye su
+212	ba a ajiye settings.json ba: {}
+213	buga don bincika
+214	buga don bincika · > umarni · / palette · F1 maɓallai
+215	{} fayiloli da manyan fayiloli
+216	{} fayil ko babban fayil
+217	ba a san adadi ba
+218	binciken…
+219	{} sakamako
+220	{} sakamako
+221	{} an nuna · akwai ƙari
+222	{} an nuna · akwai ƙari
+223	[gajimare]
+225	na "{query}"
+226	suna
+227	abun ciki
+228	karatu…
+229	zaren da ke tambayar >daemon ya mutu
+230	rgx ya ƙare da rashin kyau: {e}
+231	ayyuka suna da madannai
+232	↑ ↓ zaɓi · Tab kammala · Enter gudanar · Esc rufe
+233	Fayilolin da aka yi alama
+234	Jigo
+235	Yi watsi da .rgyignore
+236	An ƙara {pattern} zuwa .rgyignore
+237	Ba a iya sabunta .rgyignore ba: {e}
+238	zabi jigo
+239	duhu
+240	haske
+241	Jigo
+242	↑ ↓ preview · Enter amfani · Esc soke
+243	jigo an saita zuwa {name}
+244	jigo wanda ba a sani ba: {name}
+245	--theme yana buƙatar sunan jigo
+246	jigo an saita a settings.json
+247	farko
+248	avg
+251	rubuta umarni: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	umarni wanda ba a sani ba: >{name}
+253	Settings
+254	jigo
+255	faɗi
+256	layuka
+257	matsayi
+258	translucency
+260	shafuka
+261	+ na shafuka
+262	kiyaye tambaya kowane shafi
+263	hagu
+264	dama
+265	sunan shafi
+266	shafi tace
+267	shafi harsuna
+268	shafi oda
+269	harsuna na asali
+271	auto
+272	shafi na gaba
+273	shafi na baya
+274	sabon shafi
+275	rufe shafi
+276	alamar tauraro
+277	shafi na gaba
+278	shafi na baya
+279	sabon shafi
+280	rufe shafin da ke aiki
+281	yi alama fayil ɗin da aka zaɓa, ko cire alamar
+282	alamar tauraro: {path}
+283	alamar tauraro an cire: {path}
+284	goge kalma
+285	goge kalma bayan
+286	share
+287	zabi duka
+288	caret zuwa farko
+289	caret zuwa ƙarshe
+290	kalmar hagu
+291	kalmar dama
+292	tarihi baya
+293	tarihi gaba
+294	latsa maɓalli…
+295	maɓallin ba ɗaya ne launcher ya sani ba
+296	buɗe tare da
+297	bi-tap taga
+298	jigon tasha
+299	jigon picker
+300	arguments na picker
+301	jigo mai duhu na atomatik
+302	jigo mai haske na atomatik
+303	buɗe view bar
+304	preview layout
+305	auto
+306	ma'ana
+307	na baya-bayan nan
+308	alamar tauraro
+309	overlay
+310	split
+311	gungura da sauri
+312	Esc yana share tambaya da farko
+313	maɓallin multiline
+314	Shift+Enter
+317	Enter (Ctrl+Enter yana buɗewa)
+319	nuna duka
+320	ɓoye kwafi
+321	ɓoye duka
+322	fayilolin gajimare
+323	nuna duka
+324	ɓoye gajimare
+325	gajimare kawai
+326	dawo da tsoffin saiti
+327	latsa Enter ko → sake don dawo da tsoffin saiti
+328	buɗe settings.json
+330	buɗe {path}
+331	numfashin lokaci
+332	zane-zane + stats
+333	ƙarshe + matsakaici
+334	ƙarshe kawai
+335	stats kawai
+336	ɓoye
+337	jigon zane-zane na lokaci
+338	vector bars
+339	unicode blocks
+340	kwanar taga
+341	rounded
+342	sharp
+343	mouse hover highlight
+344	resize edge guide
+345	faɗi an kulle a settings.json
+346	faɗi an sake saita zuwa na asali
+347	zoom {pct}%
+348	zoom an sake saita zuwa 100%
+349	overlay.zoom an kulle a settings.json
+350	sara (advanced)
+351	shafe >daemon kuma rufe kowane searchd
+352	fihirisa
+353	share fihirisa kuma sake gina
+354	latsa Enter ko → sake don sharewa
+355	ana share fihirisa…
+356	sync fihirisa yanzu
+357	fihirisa an sake gina: {}
+358	fihirisa ba a iya sake gina ta ba: {}
+359	babu fihirisa don sake ginawa
+360	tasha ba za ta iya sake gina fihirisar da ba ta mallaka ba
+361	export settings.json da tauraro
+362	import settings.json da tauraro
+363	latsa Enter ko → sake don maye gurbin settings.json da tauraro
+364	settings.json da {} an fitar da su zuwa {path}
+365	an shigo da su: settings.json da {} daga {path} sun maye gurbin abin da ke nan
+366	babu abin da aka shigo da shi, kuma babu abin da aka canza: {reason}
+367	1 tauraro
+368	{} tauraro
+369	babu fihirisa
+370	an goge: {}
+371	babu abin da za a goge: fihirisar ta riga ta tafi
+372	fihirisar ba a goge ta ba: {}
+373	{} fayil
+374	{} fayiloli
+375	ba a amince da ɗaukaka ba, don haka babu abin da aka tsayar:
+376	a matsayin administrator, gudanar:
+377	service an tsayar da ita kuma babu searchd na wannan shigarwa da yake gudu
+378	service an tsayar da ita, amma searchd yana gudana har yanzu:
+379	kowane searchd na wannan shigarwa ya tafi, amma service ɗin ba a tsayar da ita ba
+380	babu abin da aka saki: service ɗin ba a tsayar da ita ba kuma searchd yana gudana har yanzu:
+381	service ba a tsayar da ita ba
+382	babu searchd da ya rage
+383	yana gudana har yanzu:
+384	a kunne
+385	a kashe
+386	ba a ajiye settings.json ba: {reason}
+387	ba a iya ɗaukar nauyin hotkey ba: {reason}
+388	Wayland hotkey portal yana buƙatar gdbus, wanda ba a shigar ba; ɗaura maɓalli ga `rgxy --toggle` a cikin compositor ɗin ku
+389	wannan zaman na Wayland ba shi da GlobalShortcuts portal; ɗaura maɓalli ga `rgxy --toggle` a cikin compositor ɗin ku
+390	Wayland portal ya ƙi hotkey; ɗaura maɓalli ga `rgxy --toggle` a cikin compositor ɗin ku
+391	Wayland portal ya daina amsa, don haka hotkey a kashe yake; ɗaura maɓalli ga `rgxy --toggle` a cikin compositor ɗin ku
+392	canjin launi yana da wuya a karanta: {reason}
+393	{key} an saita a settings.json: shirya shi a can
+394	tsoffin saiti an dawo da su, banda maɓallan da aka saita a settings.json
+395	suna
+396	tace
+397	harsuna
+398	Up/Down zaɓi tace · Enter ɗauka · Tab canza filin · Esc soke
+399	Enter ajiye shafi · Tab canza filin · Esc soke
+400	jerin cike yake: {count} shafuka shine mafi yawan abin da yake nunawa
+401	jerin tsari
+402	mafi dacewa
+403	suna (A–Z)
+404	modified (sabbi da farko)
+405	fihirisa oda
+406	✓
+407	--pick yana buƙatar --query: picker yana tace sakamakon bincike
+408	adireshin >daemon ba a sani ba: ba XDG_CACHE_HOME ko HOME an saita ba
+409	--fzf-binary yana buƙatar hanya
+410	--fzf-arg yana buƙatar argument
+411	--query yana buƙatar wani rubutu
+412	--limit yana buƙatar lamba
+413	--limit yana buƙatar lamba: {value}
+414	--endpoint yana buƙatar adireshin
+415	zaɓi wanda ba a sani ba `{other}`
+416	endpoint wanda ba a sani ba: {text} (yi amfani da pipe:<name>, uds:<path> ko stdio)
+417	rubutu ya gaza: {err}
+418	picker yana buƙatar tasha
+419	sakamakon ba su kai picker ba: {e}
+420	babu screen na hoto; tashar tasha ita ce madadin
+421	taga mai iyo tana da backend akan Windows, Linux da FreeBSD; tashar tasha ita ce madadin anan
+422	rgxy: launcher ya riga ya gudana; an tambaye shi ya zo gaba
+423	rgxy: launcher ya riga ya gudana, kuma bai amsa ba; yi amfani da hotkey ko icon ɗin sa
+424	1 shigarwa
+425	{} shigarwa
+426	da
+427	harshe
+428	auto (tsarin)
+429	harshe: {}
+430	harshe an kulle a settings.json

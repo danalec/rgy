@@ -1,0 +1,3654 @@
+[
+  {
+    "idx": 0,
+    "field": "open",
+    "en": "Open",
+    "pt": "Abrir",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 1,
+    "field": "open_folder",
+    "en": "Open folder",
+    "pt": "Abrir pasta",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 2,
+    "field": "open_editor",
+    "en": "Open in editor",
+    "pt": "Abrir no editor",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 3,
+    "field": "open_terminal",
+    "en": "Open terminal here",
+    "pt": "Abrir terminal aqui",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 4,
+    "field": "copy_path",
+    "en": "Copy path",
+    "pt": "Copiar caminho",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 5,
+    "field": "copy_name",
+    "en": "Copy name",
+    "pt": "Copiar nome",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 6,
+    "field": "copy_folder",
+    "en": "Copy folder path",
+    "pt": "Copiar caminho da pasta",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 7,
+    "field": "copy_content",
+    "en": "Copy preview content",
+    "pt": "Copiar conteúdo",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 8,
+    "field": "preview",
+    "en": "Preview",
+    "pt": "Pré-visualizar",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 9,
+    "field": "action_new_tab",
+    "en": "New tab",
+    "pt": "Nova aba",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 10,
+    "field": "action_edit_tab",
+    "en": "Edit tab",
+    "pt": "Editar aba",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 11,
+    "field": "action_dup_tab",
+    "en": "Duplicate tab",
+    "pt": "Duplicar aba",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 12,
+    "field": "action_reopen_tab",
+    "en": "Reopen closed tab",
+    "pt": "Reabrir aba fechada",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 13,
+    "field": "action_pin_tab",
+    "en": "Pin / unpin tab",
+    "pt": "Fixar / desafixar aba",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 14,
+    "field": "action_close_tab",
+    "en": "Close tab",
+    "pt": "Fechar aba",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 15,
+    "field": "action_close_other_tabs",
+    "en": "Close other tabs",
+    "pt": "Fechar outras abas",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 16,
+    "field": "action_move_tab_left",
+    "en": "Move tab left",
+    "pt": "Mover aba para a esquerda",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 17,
+    "field": "action_move_tab_right",
+    "en": "Move tab right",
+    "pt": "Mover aba para a direita",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 18,
+    "field": "action_tab_accent",
+    "en": "Cycle tab color",
+    "pt": "Alternar cor da aba",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 19,
+    "field": "action_save_tab",
+    "en": "Save tab",
+    "pt": "Salvar aba",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 20,
+    "field": "action_toggle_mode",
+    "en": "Switch search mode",
+    "pt": "Alternar modo de busca",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 21,
+    "field": "action_toggle_split",
+    "en": "Toggle split preview",
+    "pt": "Alternar pré-visualização dividida",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 22,
+    "field": "actions",
+    "en": "Actions",
+    "pt": "Ações",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 23,
+    "field": "start_daemon",
+    "en": "Start the daemon",
+    "pt": "Ligar o daemon",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 24,
+    "field": "no_preview",
+    "en": "{} has no preview",
+    "pt": "{} não tem pré-visualização",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 25,
+    "field": "thing_folder",
+    "en": "a folder",
+    "pt": "uma pasta",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 26,
+    "field": "thing_document",
+    "en": "a document",
+    "pt": "um documento",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 27,
+    "field": "thing_image",
+    "en": "an image",
+    "pt": "uma imagem",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 28,
+    "field": "thing_video",
+    "en": "a video",
+    "pt": "um vídeo",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 29,
+    "field": "thing_audio",
+    "en": "an audio file",
+    "pt": "um áudio",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 30,
+    "field": "thing_program",
+    "en": "a program",
+    "pt": "um programa",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 31,
+    "field": "thing_file",
+    "en": "a file",
+    "pt": "um ficheiro",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 32,
+    "field": "adapters",
+    "en": "adapters",
+    "pt": "adaptadores",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 33,
+    "field": "rgx",
+    "en": "rgx",
+    "pt": "rgx",
+    "placeholders": [],
+    "invariant": true
+  },
+  {
+    "idx": 34,
+    "field": "no_content",
+    "en": "no content",
+    "pt": "sem conteúdo",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 35,
+    "field": "no_daemon",
+    "en": "no connection to the daemon",
+    "pt": "sem ligação ao daemon",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 36,
+    "field": "daemon_first_index",
+    "en": "the daemon is starting; its first index is being built",
+    "pt": "o daemon está a arrancar; o primeiro índice está a ser construído",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 37,
+    "field": "daemon_slow",
+    "en": "the daemon did not answer in time: {e}",
+    "pt": "o daemon não respondeu a tempo: {e}",
+    "placeholders": [
+      "{e}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 38,
+    "field": "daemon_bad",
+    "en": "the daemon answered badly: {e}",
+    "pt": "o daemon respondeu mal: {e}",
+    "placeholders": [
+      "{e}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 39,
+    "field": "no_daemon_in",
+    "en": "no daemon in {}; {}",
+    "pt": "sem daemon em {}; {}",
+    "placeholders": [
+      "{}",
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 40,
+    "field": "local_names_in",
+    "en": "names are searched locally ({}); content search needs the daemon; scope: {}",
+    "pt": "os nomes são buscados localmente ({}); a busca de conteúdo precisa do daemon; escopo: {}",
+    "placeholders": [
+      "{}",
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 41,
+    "field": "local_cached",
+    "en": "index read from disk, {} old, {}",
+    "pt": "índice lido do disco, com {}, {}",
+    "placeholders": [
+      "{}",
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 42,
+    "field": "local_scanned",
+    "en": "index built, {} old, {}",
+    "pt": "índice construído, com {}, {}",
+    "placeholders": [
+      "{}",
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 43,
+    "field": "local_built_short",
+    "en": "built in {}",
+    "pt": "construído em {}",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 44,
+    "field": "local_read_short",
+    "en": "cache read in {}",
+    "pt": "cache lido em {}",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 45,
+    "field": "local_preparing",
+    "en": "Preparing local index…",
+    "pt": "Preparando o índice local…",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 46,
+    "field": "local_building",
+    "en": "Building local index…",
+    "pt": "Construindo o índice local…",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 47,
+    "field": "local_unread",
+    "en": "not scanned yet: the first search builds it",
+    "pt": "ainda não varrido: a primeira busca constrói-o",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 48,
+    "field": "local_warm_starting",
+    "en": "index starting in the background",
+    "pt": "índice a iniciar em segundo plano",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 49,
+    "field": "local_warm_preparing",
+    "en": "preparing the index in the background",
+    "pt": "a preparar o índice em segundo plano",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 50,
+    "field": "local_warm_building",
+    "en": "building the index in the background",
+    "pt": "a construir o índice em segundo plano",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 51,
+    "field": "local_scan_failed",
+    "en": "the scan failed: {}",
+    "pt": "a varredura falhou: {}",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 52,
+    "field": "tree_not_followed",
+    "en": "the tree is no longer followed by the daemon",
+    "pt": "a árvore já não é seguida pelo daemon",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 53,
+    "field": "tree_never_followed",
+    "en": "the daemon does not follow this tree: the index is a snapshot",
+    "pt": "o daemon não segue esta árvore: o índice é uma fotografia",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 54,
+    "field": "name_search_failed",
+    "en": "the name search failed",
+    "pt": "a busca de nomes falhou",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 55,
+    "field": "content_search_failed",
+    "en": "the content search failed",
+    "pt": "a busca de conteúdo falhou",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 56,
+    "field": "no_files_to_read",
+    "en": "the name half gave no result; there are no files to read",
+    "pt": "a parte dos nomes deu nenhum resultado; não há ficheiros para ler",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 57,
+    "field": "rgx_needs_a_name_scope",
+    "en": "rgx only answers over the scope of a name search, and without the daemon there was no search at all",
+    "pt": "o rgx só responde sobre o escopo de uma busca de nomes, e sem o daemon não houve nenhuma",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 58,
+    "field": "content_needs_the_daemon",
+    "en": "the content layer needs the daemon (searchd) or rgx on the PATH",
+    "pt": "a camada de conteúdo precisa do daemon (searchd) ou do rgx no PATH",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 59,
+    "field": "no_time_for_rgx",
+    "en": "there was no time left for rgx",
+    "pt": "não sobrou tempo para o rgx",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 60,
+    "field": "scope_late",
+    "en": "the scope became ready too late: the window is {}",
+    "pt": "o escopo ficou pronto tarde demais: a janela é de {}",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 61,
+    "field": "scope_not_ready_in",
+    "en": "the scope was not ready in {}",
+    "pt": "o escopo não ficou pronto em {}",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 62,
+    "field": "scope_not_ready",
+    "en": "the scope was not ready",
+    "pt": "o escopo não ficou pronto",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 63,
+    "field": "rgx_no_symbols",
+    "en": "rgx does not answer symbol queries",
+    "pt": "o rgx não responde a símbolos",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 64,
+    "field": "rgx_not_runnable",
+    "en": "rgx could not be run: {e}",
+    "pt": "o rgx não pôde ser executado: {e}",
+    "placeholders": [
+      "{e}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 65,
+    "field": "rgx_no_output",
+    "en": "rgx returned nothing",
+    "pt": "o rgx não devolveu nada",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 66,
+    "field": "rgx_failed",
+    "en": "rgx failed ({status})",
+    "pt": "o rgx falhou ({status})",
+    "placeholders": [
+      "{status}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 67,
+    "field": "rgx_no_answer",
+    "en": "rgx did not answer in {}",
+    "pt": "o rgx não respondeu em {}",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 68,
+    "field": "rgx_ended_silent",
+    "en": "rgx ended without answering",
+    "pt": "o rgx terminou sem responder",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 69,
+    "field": "no_results_for",
+    "en": "no results for “{}”",
+    "pt": "sem resultados para “{}”",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 70,
+    "field": "no_results_tab_hint",
+    "en": "tab “{tab}” filters {filters} · Ctrl+Tab to switch",
+    "pt": "aba “{tab}” filtra {filters} · Ctrl+Tab para trocar",
+    "placeholders": [
+      "{tab}",
+      "{filters}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 71,
+    "field": "no_starred_files",
+    "en": "no starred files yet · press Ctrl+D on a result to star it",
+    "pt": "nenhum ficheiro favorito · pressione Ctrl+D num resultado para marcar",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 72,
+    "field": "empty_hint",
+    "en": "type to search · > for commands · F1 for the keys",
+    "pt": "escreva para procurar · > para comandos · F1 para as teclas",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 73,
+    "field": "help_open_close",
+    "en": "opens and closes the window",
+    "pt": "abre e fecha a janela",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 74,
+    "field": "help_move",
+    "en": "moves the selection",
+    "pt": "move a seleção",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 75,
+    "field": "help_escape",
+    "en": "closes the help, the preview, the menu, then the window",
+    "pt": "fecha a ajuda, a pré-visualização, o menu, e depois a janela",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 76,
+    "field": "help_delete_word",
+    "en": "deletes the word before the caret",
+    "pt": "apaga a palavra antes do cursor",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 77,
+    "field": "help_delete_word_forward",
+    "en": "deletes the word after the caret",
+    "pt": "apaga a palavra depois do cursor",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 78,
+    "field": "help_select_all",
+    "en": "selects all text in the field",
+    "pt": "seleciona todo o texto no campo",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 79,
+    "field": "help_caret_start",
+    "en": "moves the caret to the start of the field",
+    "pt": "move o cursor para o início do campo",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 80,
+    "field": "help_caret_end",
+    "en": "moves the caret to the end of the field",
+    "pt": "move o cursor para o fim do campo",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 81,
+    "field": "help_word_left",
+    "en": "moves the caret to the start of the word before it",
+    "pt": "move o cursor para o início da palavra anterior",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 82,
+    "field": "help_word_right",
+    "en": "moves the caret to the end of the word after it",
+    "pt": "move o cursor para o fim da palavra seguinte",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 83,
+    "field": "help_history_older",
+    "en": "the query used before this one",
+    "pt": "a consulta usada antes desta",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 84,
+    "field": "help_history_newer",
+    "en": "the query used after this one",
+    "pt": "a consulta usada depois desta",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 85,
+    "field": "help_clear",
+    "en": "empties the field",
+    "pt": "esvazia o campo",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 86,
+    "field": "help_cut",
+    "en": "cuts the selected text",
+    "pt": "corta o texto selecionado",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 87,
+    "field": "help_undo_redo",
+    "en": "undoes or redoes the last edit",
+    "pt": "desfaz ou refaz a última edição",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 88,
+    "field": "help_word_select",
+    "en": "extends the selection by words",
+    "pt": "estende a seleção por palavras",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 89,
+    "field": "help_paste",
+    "en": "pastes from the clipboard",
+    "pt": "cola da área de transferência",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 90,
+    "field": "help_context",
+    "en": "right-click field: list order · right-click row: actions",
+    "pt": "clique direito no campo: ordem · na linha: ações",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 91,
+    "field": "help_quick_open",
+    "en": "opens one of the first 9 results",
+    "pt": "abre um dos primeiros 9 resultados",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 92,
+    "field": "help_settings",
+    "en": "opens settings",
+    "pt": "abre as configurações",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 93,
+    "field": "help_newline",
+    "en": "inserts a new line (input.newline); opens the folder when another key is the newline",
+    "pt": "insere nova linha (input.newline); abre a pasta quando outra tecla é a de nova linha",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 94,
+    "field": "help_page",
+    "en": "pages the list, or the preview when one is open",
+    "pt": "pagina a lista, ou a pré-visualização quando aberta",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 95,
+    "field": "help_delete_forward",
+    "en": "deletes the character at the caret",
+    "pt": "apaga o caractere no cursor",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 96,
+    "field": "help_mark",
+    "en": "marks the row and moves: batch copy (Ctrl+C) and star (Ctrl+D)",
+    "pt": "marca a linha e move: cópia (Ctrl+C) e favorito (Ctrl+D) em lote",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 97,
+    "field": "help_quick_tab",
+    "en": "switches to tab 1–9",
+    "pt": "muda para a aba 1–9",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 98,
+    "field": "help_reorder_tab",
+    "en": "moves the active tab left / right",
+    "pt": "move a aba ativa para a esquerda / direita",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 99,
+    "field": "help_caret",
+    "en": "moves the caret: one character, the start and the end, by words",
+    "pt": "move o cursor: um carácter, o início e o fim, por palavras",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 100,
+    "field": "help_tab",
+    "en": "finishes a command or a filter word",
+    "pt": "completa um comando ou uma palavra de filtro",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 101,
+    "field": "help_history",
+    "en": "the queries you used before, back and forward",
+    "pt": "as consultas que usou antes, para trás e para a frente",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 102,
+    "field": "help_close",
+    "en": "opens and closes this help",
+    "pt": "abre e fecha esta ajuda",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 103,
+    "field": "help_click",
+    "en": "selects the row under the pointer; runs an action in the actions column",
+    "pt": "seleciona a linha sob o ponteiro; executa uma ação na coluna de ações",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 104,
+    "field": "help_double_click",
+    "en": "opens it",
+    "pt": "abre-a",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 105,
+    "field": "help_wheel",
+    "en": "moves the selection three rows a notch; scrolls the preview when one is open",
+    "pt": "move a seleção três linhas por toque; rola a pré-visualização quando aberta",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 106,
+    "field": "help_zoom",
+    "en": "zoom in / out / reset (or Ctrl+wheel)",
+    "pt": "aumentar / diminuir / restaurar zoom (ou Ctrl+roda)",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 107,
+    "field": "notice_no_tab",
+    "en": "no tab {n}",
+    "pt": "não há aba {n}",
+    "placeholders": [
+      "{n}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 108,
+    "field": "notice_no_result",
+    "en": "no result {n}",
+    "pt": "não há resultado {n}",
+    "placeholders": [
+      "{n}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 109,
+    "field": "notice_split_narrow",
+    "en": "the split preview needs at least 100 columns",
+    "pt": "a pré-visualização dividida precisa de ao menos 100 colunas",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 110,
+    "field": "help_paste_unix",
+    "en": "paste is the terminal's own key (often Ctrl+Shift+V)",
+    "pt": "colar é a tecla do próprio terminal (geralmente Ctrl+Shift+V)",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 111,
+    "field": "daemon_hint",
+    "en": ">daemon starts it",
+    "pt": ">daemon liga-o",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 112,
+    "field": "daemon_starting",
+    "en": "starting the daemon…",
+    "pt": "a iniciar o daemon…",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 113,
+    "field": "daemon_started",
+    "en": "the daemon is starting; the field answers as soon as it is up",
+    "pt": "o daemon está a iniciar; o campo responde assim que ele estiver de pé",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 114,
+    "field": "daemon_start_refused",
+    "en": "the daemon could not be registered:",
+    "pt": "o daemon não pôde ser registado:",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 115,
+    "field": "daemon_tool_missing",
+    "en": "rgy-autostart is not beside the launcher, so the daemon cannot be started from here",
+    "pt": "o rgy-autostart não está ao lado do launcher, por isso o daemon não pode ser ligado daqui",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 116,
+    "field": "launcher_entry_refused",
+    "en": "the launcher's login entry could not be written: {}",
+    "pt": "a entrada de login do launcher não pôde ser escrita: {}",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 117,
+    "field": "help_has_the_keyboard",
+    "en": "the keys are listed here · Esc goes back",
+    "pt": "as teclas estão listadas aqui · Esc volta",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 118,
+    "field": "placeholder",
+    "en": "Search files, apps or commands…",
+    "pt": "Buscar arquivos, apps ou comandos…",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 119,
+    "field": "could_not_open",
+    "en": "{} could not be opened ({})",
+    "pt": "{} não pôde ser aberto ({})",
+    "placeholders": [
+      "{}",
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 120,
+    "field": "no_room_for_the_actions",
+    "en": "no room for the actions",
+    "pt": "sem espaço para as ações",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 121,
+    "field": "screen_refused_the_surface",
+    "en": "the screen refused the translucent surface",
+    "pt": "o ecrã recusou a superfície translúcida",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 122,
+    "field": "brand_launcher",
+    "en": "rgxy",
+    "pt": "rgxy",
+    "placeholders": [],
+    "invariant": true
+  },
+  {
+    "idx": 123,
+    "field": "brand_index",
+    "en": "zen-rs",
+    "pt": "zen-rs",
+    "placeholders": [],
+    "invariant": true
+  },
+  {
+    "idx": 124,
+    "field": "clipboard_is_busy",
+    "en": "the clipboard is busy",
+    "pt": "a área de transferência está ocupada",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 125,
+    "field": "clipboard_is_empty",
+    "en": "the clipboard has no text",
+    "pt": "a área de transferência não tem texto",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 126,
+    "field": "clipboard_not_emptied",
+    "en": "the clipboard could not be emptied",
+    "pt": "a área de transferência não pôde ser esvaziada",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 127,
+    "field": "clipboard_not_reserved",
+    "en": "the clipboard memory could not be reserved",
+    "pt": "a memória da área de transferência não pôde ser reservada",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 128,
+    "field": "clipboard_not_locked",
+    "en": "the clipboard memory could not be locked",
+    "pt": "a memória da área de transferência não pôde ser bloqueada",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 129,
+    "field": "path_not_copied",
+    "en": "the path could not go to the clipboard",
+    "pt": "o caminho não pôde ir para a área de transferência",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 130,
+    "field": "nothing_to_paste",
+    "en": "nothing to paste",
+    "pt": "nada para colar",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 131,
+    "field": "path_copied",
+    "en": "path copied",
+    "pt": "caminho copiado",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 132,
+    "field": "name_copied",
+    "en": "name copied",
+    "pt": "nome copiado",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 133,
+    "field": "folder_copied",
+    "en": "folder path copied",
+    "pt": "caminho da pasta copiado",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 134,
+    "field": "content_copied",
+    "en": "content copied",
+    "pt": "conteúdo copiado",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 135,
+    "field": "marked_copied",
+    "en": "{count} paths copied",
+    "pt": "{count} caminhos copiados",
+    "placeholders": [
+      "{count}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 136,
+    "field": "tab_saved",
+    "en": "tab saved: {name}",
+    "pt": "aba salva: {name}",
+    "placeholders": [
+      "{name}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 137,
+    "field": "notice_tab_pinned",
+    "en": "pinned tab: {name}",
+    "pt": "aba fixada: {name}",
+    "placeholders": [
+      "{name}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 138,
+    "field": "notice_tab_unpinned",
+    "en": "unpinned tab: {name}",
+    "pt": "aba desafixada: {name}",
+    "placeholders": [
+      "{name}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 139,
+    "field": "notice_tab_reopened",
+    "en": "reopened tab: {name}",
+    "pt": "aba reaberta: {name}",
+    "placeholders": [
+      "{name}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 140,
+    "field": "notice_no_closed_tabs",
+    "en": "no recently closed tab to reopen",
+    "pt": "nenhuma aba fechada recente para reabrir",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 141,
+    "field": "notice_tab_pinned_no_close",
+    "en": "tab “{name}” is pinned (unpin before closing)",
+    "pt": "a aba “{name}” está fixada (desafixe antes de fechar)",
+    "placeholders": [
+      "{name}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 142,
+    "field": "notice_tab_duplicated",
+    "en": "duplicated tab: {name}",
+    "pt": "aba duplicada: {name}",
+    "placeholders": [
+      "{name}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 143,
+    "field": "notice_tab_updated",
+    "en": "updated tab: {name}",
+    "pt": "aba atualizada: {name}",
+    "placeholders": [
+      "{name}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 144,
+    "field": "editor_failed",
+    "en": "could not launch editor: {e}",
+    "pt": "não foi possível abrir o editor: {e}",
+    "placeholders": [
+      "{e}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 145,
+    "field": "terminal_opened",
+    "en": "terminal opened",
+    "pt": "terminal aberto",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 146,
+    "field": "text_copied",
+    "en": "selection copied",
+    "pt": "seleção copiada",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 147,
+    "field": "no_result",
+    "en": "no result",
+    "pt": "nenhum resultado",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 148,
+    "field": "no_result_selected",
+    "en": "no result selected",
+    "pt": "nenhum resultado selecionado",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 149,
+    "field": "history_not_read",
+    "en": "the history could not be read: {err}",
+    "pt": "o histórico não pôde ser lido: {err}",
+    "placeholders": [
+      "{err}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 150,
+    "field": "history_not_saved",
+    "en": "the history was not saved: {reason}",
+    "pt": "o histórico não foi gravado: {reason}",
+    "placeholders": [
+      "{reason}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 151,
+    "field": "settings_not_read",
+    "en": "the settings could not be read: {err}",
+    "pt": "as configurações não puderam ser lidas: {err}",
+    "placeholders": [
+      "{err}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 152,
+    "field": "hotkey_not_installed",
+    "en": "the global shortcut was not installed: {reason}",
+    "pt": "o atalho global não foi instalado: {reason}",
+    "placeholders": [
+      "{reason}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 153,
+    "field": "history",
+    "en": "history",
+    "pt": "histórico",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 154,
+    "field": "queries_not_read",
+    "en": "the query history could not be read: {err}",
+    "pt": "o histórico de consultas não pôde ser lido: {err}",
+    "placeholders": [
+      "{err}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 155,
+    "field": "queries_not_saved",
+    "en": "the query history was not saved: {reason}",
+    "pt": "o histórico de consultas não foi gravado: {reason}",
+    "placeholders": [
+      "{reason}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 156,
+    "field": "file_not_read",
+    "en": "the file could not be read: {e}",
+    "pt": "não foi possível ler o ficheiro: {e}",
+    "placeholders": [
+      "{e}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 157,
+    "field": "binary_file",
+    "en": "binary file · {}",
+    "pt": "ficheiro binário · {}",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 158,
+    "field": "bytes",
+    "en": "{} bytes",
+    "pt": "{} bytes",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 159,
+    "field": "byte",
+    "en": "{} byte",
+    "pt": "{} byte",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 160,
+    "field": "entries",
+    "en": "{} entries",
+    "pt": "{} entradas",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 161,
+    "field": "entry",
+    "en": "{} entry",
+    "pt": "{} entrada",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 162,
+    "field": "empty_file",
+    "en": "(empty file)",
+    "pt": "(ficheiro vazio)",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 163,
+    "field": "preview_lines_above",
+    "en": "… {} lines above",
+    "pt": "… {} linhas acima",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 164,
+    "field": "tray_tip",
+    "en": "rgxy — search files, apps or commands",
+    "pt": "rgxy — buscar arquivos, apps ou comandos",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 165,
+    "field": "tray_title",
+    "en": "rgy",
+    "pt": "rgy",
+    "placeholders": [],
+    "invariant": true
+  },
+  {
+    "idx": 166,
+    "field": "tray_search",
+    "en": "Search",
+    "pt": "Buscar",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 167,
+    "field": "tray_settings",
+    "en": "Settings",
+    "pt": "Configurações",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 168,
+    "field": "tray_edit_json",
+    "en": "Edit settings.json",
+    "pt": "Editar settings.json",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 169,
+    "field": "tray_quit",
+    "en": "Quit",
+    "pt": "Sair",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 170,
+    "field": "terminal_open",
+    "en": "print the path",
+    "pt": "imprime o caminho",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 171,
+    "field": "terminal_open_folder",
+    "en": "the folder that holds it",
+    "pt": "a pasta que o contém",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 172,
+    "field": "terminal_copy_path",
+    "en": "the path, to copy",
+    "pt": "o caminho, para copiar",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 173,
+    "field": "terminal_preview",
+    "en": "the first lines of the file",
+    "pt": "as primeiras linhas do ficheiro",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 174,
+    "field": "terminal_menu",
+    "en": "this list",
+    "pt": "esta lista",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 175,
+    "field": "terminal_settings",
+    "en": "the settings, in the file",
+    "pt": "as configurações, no ficheiro",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 176,
+    "field": "notice_daemon",
+    "en": "start the daemon with: rgy-autostart install",
+    "pt": "inicie o daemon com: rgy-autostart install",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 177,
+    "field": "terminal_settings_file",
+    "en": "the settings live in {}",
+    "pt": "as configurações vivem em {}",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 178,
+    "field": "notice_keys",
+    "en": "keys",
+    "pt": "teclas",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 179,
+    "field": "notice_quit",
+    "en": "asks whether to leave the session",
+    "pt": "pergunta se sai da sessão",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 180,
+    "field": "notice_close_panel",
+    "en": "closes the panel, then asks before the session ends",
+    "pt": "fecha o painel, depois pergunta antes de a sessão terminar",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 181,
+    "field": "notice_quit_title",
+    "en": "leave rgy?",
+    "pt": "sair do rgy?",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 182,
+    "field": "notice_quit_body",
+    "en": "the terminal will go back to the shell",
+    "pt": "o terminal volta para a shell",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 183,
+    "field": "notice_quit_hint",
+    "en": "← → · y leave · n stay · Esc stays",
+    "pt": "← → · y sai · n fica · Esc fica",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 184,
+    "field": "quit_leave",
+    "en": "leave",
+    "pt": "sair",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 185,
+    "field": "quit_stay",
+    "en": "stay",
+    "pt": "ficar",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 186,
+    "field": "command_palette_help",
+    "en": "↑ ↓ choose · Tab completes · Enter runs · Esc closes",
+    "pt": "↑ ↓ escolhe · Tab completa · Enter executa · Esc fecha",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 187,
+    "field": "notice_unknown_command",
+    "en": "unknown command",
+    "pt": "comando desconhecido",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 188,
+    "field": "notice_nothing",
+    "en": "nothing to act on",
+    "pt": "nada sobre o que agir",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 189,
+    "field": "notice_folder_title",
+    "en": "folder",
+    "pt": "pasta",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 190,
+    "field": "notice_folder",
+    "en": "the terminal cannot open a folder — this is the one that holds it:",
+    "pt": "o terminal não abre uma pasta — esta é a que a contém:",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 191,
+    "field": "notice_copy_title",
+    "en": "copy",
+    "pt": "copiar",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 192,
+    "field": "notice_copy",
+    "en": "the terminal has no clipboard — copy the path from here:",
+    "pt": "o terminal não tem área de transferência — copie o caminho daqui:",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 193,
+    "field": "notice_preview_title",
+    "en": "preview — {}",
+    "pt": "pré-visualização — {}",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 194,
+    "field": "notice_open_title",
+    "en": "opened",
+    "pt": "aberto",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 195,
+    "field": "notice_opened",
+    "en": "opened {} with its default program",
+    "pt": "abriu {} com o programa predefinido",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 196,
+    "field": "notice_open_failed",
+    "en": "could not open {}: {}",
+    "pt": "não pôde abrir {}: {}",
+    "placeholders": [
+      "{}",
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 197,
+    "field": "notice_folder_opened",
+    "en": "opened the folder that holds {}",
+    "pt": "abriu a pasta que contém {}",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 198,
+    "field": "notice_folder_failed",
+    "en": "could not open the folder of {}: {}",
+    "pt": "não pôde abrir a pasta de {}: {}",
+    "placeholders": [
+      "{}",
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 199,
+    "field": "notice_terminal_title",
+    "en": "open terminal",
+    "pt": "abrir terminal",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 200,
+    "field": "notice_terminal_opened",
+    "en": "opened a terminal for {}",
+    "pt": "abriu um terminal para {}",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 201,
+    "field": "notice_terminal_failed",
+    "en": "could not open a terminal for {}: {}",
+    "pt": "não pôde abrir um terminal para {}: {}",
+    "placeholders": [
+      "{}",
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 202,
+    "field": "notice_no_terminal",
+    "en": "the terminal cannot open a shell in this mode — folder: {}",
+    "pt": "o terminal não abre uma consola neste modo — pasta: {}",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 203,
+    "field": "notice_copied",
+    "en": "copied {} to the clipboard",
+    "pt": "copiou {} para a área de transferência",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 204,
+    "field": "notice_copied_terminal",
+    "en": "wrote {} to the terminal's clipboard",
+    "pt": "escreveu {} para a área de transferência do terminal",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 205,
+    "field": "notice_copy_failed",
+    "en": "could not copy {} to the clipboard: {}",
+    "pt": "não pôde copiar {} para a área de transferência: {}",
+    "placeholders": [
+      "{}",
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 206,
+    "field": "notice_paste_title",
+    "en": "paste",
+    "pt": "colar",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 207,
+    "field": "notice_paste_empty",
+    "en": "the clipboard has no text — paste with your terminal's shortcut",
+    "pt": "a área de transferência não tem texto — cole com o atalho do terminal",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 208,
+    "field": "notice_action_menu_title",
+    "en": "actions — {}",
+    "pt": "ações — {}",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 209,
+    "field": "notice_panel_help",
+    "en": "↑ ↓ move · Enter runs · Esc closes",
+    "pt": "↑ ↓ move · Enter executa · Esc fecha",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 210,
+    "field": "notice_settings_help",
+    "en": "← → change · ↑ ↓ move · Esc closes",
+    "pt": "← → altera · ↑ ↓ move · Esc fecha",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 211,
+    "field": "notice_settings_saved",
+    "en": "the settings were saved",
+    "pt": "as configurações foram gravadas",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 212,
+    "field": "notice_settings_failed",
+    "en": "the settings were not saved: {}",
+    "pt": "as configurações não foram gravadas: {}",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 213,
+    "field": "terminal_type_to_search",
+    "en": "type to search",
+    "pt": "escreva para procurar",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 214,
+    "field": "terminal_prose_search",
+    "en": "type to search · > commands · / palette · F1 keys",
+    "pt": "escreva para buscar · > comandos · / paleta · F1 teclas",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 215,
+    "field": "terminal_files_and_folders",
+    "en": "{} files and folders",
+    "pt": "{} ficheiros e pastas",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 216,
+    "field": "terminal_file_and_folder",
+    "en": "{} file or folder",
+    "pt": "{} ficheiro ou pasta",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 217,
+    "field": "terminal_count_unknown",
+    "en": "count not known",
+    "pt": "contagem desconhecida",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 218,
+    "field": "searching",
+    "en": "searching…",
+    "pt": "procurando…",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 219,
+    "field": "results",
+    "en": "{} results",
+    "pt": "{} resultados",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 220,
+    "field": "result",
+    "en": "{} result",
+    "pt": "{} resultado",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 221,
+    "field": "shown_more",
+    "en": "{} shown · there are more",
+    "pt": "{} mostrados · há mais",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 222,
+    "field": "shown_more_one",
+    "en": "{} shown · there are more",
+    "pt": "{} mostrado · há mais",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 223,
+    "field": "cloud_tag",
+    "en": "[cloud]",
+    "pt": "[nuvem]",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 224,
+    "field": "pack_store_mark",
+    "en": "TV",
+    "pt": "TV",
+    "placeholders": [],
+    "invariant": true
+  },
+  {
+    "idx": 225,
+    "field": "of_query",
+    "en": "of \"{query}\"",
+    "pt": "de \"{query}\"",
+    "placeholders": [
+      "{query}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 226,
+    "field": "layer_names",
+    "en": "names",
+    "pt": "nomes",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 227,
+    "field": "layer_content",
+    "en": "content",
+    "pt": "conteúdo",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 228,
+    "field": "reading",
+    "en": "reading…",
+    "pt": "a ler…",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 229,
+    "field": "worker_died",
+    "en": "the thread that asks the daemon died",
+    "pt": "a thread que pergunta ao daemon morreu",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 230,
+    "field": "rgx_ended_badly",
+    "en": "rgx ended badly: {e}",
+    "pt": "o rgx terminou mal: {e}",
+    "placeholders": [
+      "{e}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 231,
+    "field": "menu_has_the_keyboard",
+    "en": "the actions have the keyboard",
+    "pt": "as ações têm o teclado",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 232,
+    "field": "palette_has_the_keyboard",
+    "en": "↑ ↓ choose · Tab completes · Enter runs · Esc closes",
+    "pt": "↑ ↓ escolhe · Tab completa · Enter executa · Esc fecha",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 233,
+    "field": "action_stars",
+    "en": "Starred files",
+    "pt": "Ficheiros favoritos",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 234,
+    "field": "action_theme",
+    "en": "Theme",
+    "pt": "Tema",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 235,
+    "field": "action_ignore",
+    "en": "Ignore in .rgyignore",
+    "pt": "Ignorar no .rgyignore",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 236,
+    "field": "notice_ignored",
+    "en": "Added {pattern} to .rgyignore",
+    "pt": "Adicionado {pattern} ao .rgyignore",
+    "placeholders": [
+      "{pattern}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 237,
+    "field": "notice_ignore_failed",
+    "en": "Could not update .rgyignore: {e}",
+    "pt": "Não foi possível atualizar .rgyignore: {e}",
+    "placeholders": [
+      "{e}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 238,
+    "field": "terminal_theme",
+    "en": "choose theme",
+    "pt": "escolher tema",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 239,
+    "field": "theme_dark",
+    "en": "dark",
+    "pt": "escuro",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 240,
+    "field": "theme_light",
+    "en": "light",
+    "pt": "claro",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 241,
+    "field": "theme_picker_title",
+    "en": "Themes",
+    "pt": "Temas",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 242,
+    "field": "theme_picker_help",
+    "en": "↑ ↓ preview · Enter applies · Esc cancels",
+    "pt": "↑ ↓ pré-visualiza · Enter aplica · Esc cancela",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 243,
+    "field": "theme_applied",
+    "en": "theme set to {name}",
+    "pt": "tema definido para {name}",
+    "placeholders": [
+      "{name}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 244,
+    "field": "theme_unknown",
+    "en": "unknown theme: {name}",
+    "pt": "tema desconhecido: {name}",
+    "placeholders": [
+      "{name}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 245,
+    "field": "theme_needs_a_name",
+    "en": "--theme needs a theme name",
+    "pt": "--theme precisa de um nome de tema",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 246,
+    "field": "theme_held_by_json",
+    "en": "theme is set in settings.json",
+    "pt": "o tema está definido em settings.json",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 247,
+    "field": "latency_first",
+    "en": "first",
+    "pt": "primeiro",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 248,
+    "field": "latency_avg",
+    "en": "avg",
+    "pt": "méd",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 249,
+    "field": "latency_p50",
+    "en": "p50",
+    "pt": "p50",
+    "placeholders": [],
+    "invariant": true
+  },
+  {
+    "idx": 250,
+    "field": "latency_p90",
+    "en": "p90",
+    "pt": "p90",
+    "placeholders": [],
+    "invariant": true
+  },
+  {
+    "idx": 251,
+    "field": "write_a_command",
+    "en": "write a command: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore",
+    "pt": "escreva um comando: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 252,
+    "field": "unknown_command",
+    "en": "unknown command: >{name}",
+    "pt": "comando desconhecido: >{name}",
+    "placeholders": [
+      "{name}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 253,
+    "field": "settings",
+    "en": "Settings",
+    "pt": "Configurações",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 254,
+    "field": "settings_theme",
+    "en": "theme",
+    "pt": "tema",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 255,
+    "field": "settings_width",
+    "en": "width",
+    "pt": "largura",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 256,
+    "field": "settings_rows",
+    "en": "rows",
+    "pt": "linhas",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 257,
+    "field": "settings_position",
+    "en": "position",
+    "pt": "posição",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 258,
+    "field": "settings_alpha",
+    "en": "translucency",
+    "pt": "transparência",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 259,
+    "field": "settings_zoom",
+    "en": "zoom",
+    "pt": "zoom",
+    "placeholders": [],
+    "invariant": true
+  },
+  {
+    "idx": 260,
+    "field": "settings_tabs",
+    "en": "tabs",
+    "pt": "abas",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 261,
+    "field": "settings_plus",
+    "en": "the + of the tabs",
+    "pt": "o + das abas",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 262,
+    "field": "settings_tab_keep_query",
+    "en": "keep query per tab",
+    "pt": "manter busca por aba",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 263,
+    "field": "plus_left",
+    "en": "left",
+    "pt": "esquerda",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 264,
+    "field": "plus_right",
+    "en": "right",
+    "pt": "direita",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 265,
+    "field": "settings_tab_label",
+    "en": "tab name",
+    "pt": "nome da aba",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 266,
+    "field": "settings_tab_filters",
+    "en": "tab filters",
+    "pt": "filtros da aba",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 267,
+    "field": "settings_tab_langs",
+    "en": "tab languages",
+    "pt": "idiomas da aba",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 268,
+    "field": "settings_tab_sort",
+    "en": "tab order",
+    "pt": "ordem da aba",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 269,
+    "field": "settings_lang_default",
+    "en": "default languages",
+    "pt": "idiomas padrão",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 270,
+    "field": "tab_sort_inherit",
+    "en": "global",
+    "pt": "global",
+    "placeholders": [],
+    "invariant": true
+  },
+  {
+    "idx": 271,
+    "field": "lang_auto",
+    "en": "auto",
+    "pt": "automático",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 272,
+    "field": "settings_key_next_tab",
+    "en": "next tab",
+    "pt": "próxima aba",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 273,
+    "field": "settings_key_prev_tab",
+    "en": "previous tab",
+    "pt": "aba anterior",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 274,
+    "field": "settings_key_new_tab",
+    "en": "new tab",
+    "pt": "nova aba",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 275,
+    "field": "settings_key_close_tab",
+    "en": "close tab",
+    "pt": "fechar aba",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 276,
+    "field": "settings_key_star",
+    "en": "star",
+    "pt": "estrela",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 277,
+    "field": "help_next_tab",
+    "en": "next tab",
+    "pt": "próxima aba",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 278,
+    "field": "help_prev_tab",
+    "en": "previous tab",
+    "pt": "aba anterior",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 279,
+    "field": "help_new_tab",
+    "en": "new tab",
+    "pt": "nova aba",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 280,
+    "field": "help_close_tab",
+    "en": "closes the active tab",
+    "pt": "fecha a aba ativa",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 281,
+    "field": "help_star",
+    "en": "stars the selected file, or takes the star away",
+    "pt": "marca o ficheiro selecionado com estrela, ou tira-a",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 282,
+    "field": "notice_starred",
+    "en": "starred: {path}",
+    "pt": "com estrela: {path}",
+    "placeholders": [
+      "{path}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 283,
+    "field": "notice_unstarred",
+    "en": "the star was taken away: {path}",
+    "pt": "a estrela foi tirada: {path}",
+    "placeholders": [
+      "{path}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 284,
+    "field": "settings_key_delete_word",
+    "en": "delete word",
+    "pt": "apagar palavra",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 285,
+    "field": "settings_key_delete_word_forward",
+    "en": "delete word after",
+    "pt": "apagar palavra depois",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 286,
+    "field": "settings_key_clear",
+    "en": "clear",
+    "pt": "limpar",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 287,
+    "field": "settings_key_select_all",
+    "en": "select all",
+    "pt": "selecionar tudo",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 288,
+    "field": "settings_key_caret_start",
+    "en": "caret to start",
+    "pt": "cursor para o início",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 289,
+    "field": "settings_key_caret_end",
+    "en": "caret to end",
+    "pt": "cursor para o fim",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 290,
+    "field": "settings_key_word_left",
+    "en": "word left",
+    "pt": "palavra à esquerda",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 291,
+    "field": "settings_key_word_right",
+    "en": "word right",
+    "pt": "palavra à direita",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 292,
+    "field": "settings_key_history_older",
+    "en": "history back",
+    "pt": "histórico atrás",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 293,
+    "field": "settings_key_history_newer",
+    "en": "history forward",
+    "pt": "histórico à frente",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 294,
+    "field": "settings_key_press",
+    "en": "press a key…",
+    "pt": "prime uma tecla…",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 295,
+    "field": "settings_key_not_known",
+    "en": "that key is not one the launcher knows",
+    "pt": "essa tecla não é uma que o launcher conheça",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 296,
+    "field": "settings_hotkey",
+    "en": "open with",
+    "pt": "abrir com",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 297,
+    "field": "settings_hotkey_window",
+    "en": "double-tap window",
+    "pt": "janela do duplo-toque",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 298,
+    "field": "settings_tui",
+    "en": "terminal theme",
+    "pt": "tema do terminal",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 299,
+    "field": "settings_fzf",
+    "en": "picker theme",
+    "pt": "tema do seletor",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 300,
+    "field": "settings_fzf_args",
+    "en": "picker arguments",
+    "pt": "argumentos do seletor",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 301,
+    "field": "settings_theme_dark",
+    "en": "auto dark theme",
+    "pt": "tema escuro (auto)",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 302,
+    "field": "settings_theme_light",
+    "en": "auto light theme",
+    "pt": "tema claro (auto)",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 303,
+    "field": "settings_empty_view",
+    "en": "empty bar view",
+    "pt": "tela inicial vazia",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 304,
+    "field": "settings_preview_layout",
+    "en": "preview layout",
+    "pt": "layout da pré-visualização",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 305,
+    "field": "theme_auto",
+    "en": "auto",
+    "pt": "automático",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 306,
+    "field": "empty_hint_label",
+    "en": "hint",
+    "pt": "dicas",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 307,
+    "field": "empty_recent_label",
+    "en": "recent",
+    "pt": "recentes",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 308,
+    "field": "empty_stars_label",
+    "en": "stars",
+    "pt": "favoritos",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 309,
+    "field": "preview_overlay_label",
+    "en": "overlay",
+    "pt": "sobreposto",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 310,
+    "field": "preview_split_label",
+    "en": "split",
+    "pt": "dividido",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 311,
+    "field": "settings_scroll_fast",
+    "en": "fast scroll",
+    "pt": "scroll rápido",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 312,
+    "field": "settings_esc_clear",
+    "en": "Esc clears query first",
+    "pt": "Esc limpa a busca primeiro",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 313,
+    "field": "settings_newline_key",
+    "en": "multiline key",
+    "pt": "tecla multilinha",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 314,
+    "field": "newline_shift_enter",
+    "en": "Shift+Enter",
+    "pt": "Shift+Enter",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 315,
+    "field": "newline_ctrl_enter",
+    "en": "Ctrl+Enter",
+    "pt": "Ctrl+Enter",
+    "placeholders": [],
+    "invariant": true
+  },
+  {
+    "idx": 316,
+    "field": "newline_alt_enter",
+    "en": "Alt+Enter",
+    "pt": "Alt+Enter",
+    "placeholders": [],
+    "invariant": true
+  },
+  {
+    "idx": 317,
+    "field": "newline_enter",
+    "en": "Enter (Ctrl+Enter opens)",
+    "pt": "Enter (Ctrl+Enter abre)",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 318,
+    "field": "settings_symlinks",
+    "en": "symlinks",
+    "pt": "symlinks",
+    "placeholders": [],
+    "invariant": true
+  },
+  {
+    "idx": 319,
+    "field": "symlinks_show",
+    "en": "show all",
+    "pt": "mostrar todos",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 320,
+    "field": "symlinks_dedup",
+    "en": "hide duplicates",
+    "pt": "ocultar duplicados",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 321,
+    "field": "symlinks_hide",
+    "en": "hide all",
+    "pt": "ocultar todos",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 322,
+    "field": "settings_cloud",
+    "en": "cloud files",
+    "pt": "arquivos na nuvem",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 323,
+    "field": "cloud_show",
+    "en": "show all",
+    "pt": "mostrar todos",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 324,
+    "field": "cloud_hide",
+    "en": "hide cloud",
+    "pt": "ocultar nuvem",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 325,
+    "field": "cloud_only",
+    "en": "cloud only",
+    "pt": "apenas nuvem",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 326,
+    "field": "settings_defaults",
+    "en": "restore defaults",
+    "pt": "restaurar padrões",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 327,
+    "field": "settings_defaults_confirm",
+    "en": "press Enter or → again to restore defaults",
+    "pt": "pressione Enter ou → novamente para restaurar os padrões",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 328,
+    "field": "settings_open_json",
+    "en": "open settings.json",
+    "pt": "abrir settings.json",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 329,
+    "field": "settings_open_json_hint",
+    "en": "Ctrl+E",
+    "pt": "Ctrl+E",
+    "placeholders": [],
+    "invariant": true
+  },
+  {
+    "idx": 330,
+    "field": "settings_json_opened",
+    "en": "opened {path}",
+    "pt": "aberto {path}",
+    "placeholders": [
+      "{path}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 331,
+    "field": "settings_latency_display",
+    "en": "timing display",
+    "pt": "exibição de tempo",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 332,
+    "field": "latency_display_full",
+    "en": "graph + stats",
+    "pt": "gráfico + estatísticas",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 333,
+    "field": "latency_display_average",
+    "en": "last + average",
+    "pt": "iteração + média",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 334,
+    "field": "latency_display_last",
+    "en": "last only",
+    "pt": "somente iteração",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 335,
+    "field": "latency_display_stats",
+    "en": "stats only",
+    "pt": "estatísticas (sem gráfico)",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 336,
+    "field": "latency_display_off",
+    "en": "hidden",
+    "pt": "oculto",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 337,
+    "field": "settings_spark_style",
+    "en": "timing graph style",
+    "pt": "estilo do gráfico",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 338,
+    "field": "spark_style_bars",
+    "en": "vector bars",
+    "pt": "barras vetoriais",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 339,
+    "field": "spark_style_blocks",
+    "en": "unicode blocks",
+    "pt": "blocos unicode",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 340,
+    "field": "settings_corners",
+    "en": "window corners",
+    "pt": "cantos da janela",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 341,
+    "field": "corners_rounded",
+    "en": "rounded",
+    "pt": "arredondados",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 342,
+    "field": "corners_sharp",
+    "en": "sharp",
+    "pt": "retos",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 343,
+    "field": "settings_hover",
+    "en": "mouse hover highlight",
+    "pt": "destaque ao passar mouse",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 344,
+    "field": "settings_resize_hud",
+    "en": "resize edge guide",
+    "pt": "guia ao redimensionar",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 345,
+    "field": "resize_held_by_json",
+    "en": "width is locked in settings.json",
+    "pt": "largura travada em settings.json",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 346,
+    "field": "resize_reset_width",
+    "en": "width reset to default",
+    "pt": "largura restaurada para o padrão",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 347,
+    "field": "zoom_status",
+    "en": "zoom {pct}%",
+    "pt": "zoom {pct}%",
+    "placeholders": [
+      "{pct}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 348,
+    "field": "zoom_reset",
+    "en": "zoom reset to 100%",
+    "pt": "zoom restaurado para 100%",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 349,
+    "field": "zoom_held_by_json",
+    "en": "overlay.zoom is locked in settings.json",
+    "pt": "overlay.zoom está travado no settings.json",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 350,
+    "field": "settings_advanced",
+    "en": "advanced",
+    "pt": "avançado",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 351,
+    "field": "settings_stop_daemon",
+    "en": "stop the daemon and close every searchd",
+    "pt": "parar o daemon e fechar todos os searchd",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 352,
+    "field": "settings_index_info",
+    "en": "index",
+    "pt": "índice",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 353,
+    "field": "settings_index_delete",
+    "en": "delete the index and rebuild",
+    "pt": "apagar o índice e reconstruir",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 354,
+    "field": "settings_index_delete_confirm",
+    "en": "press Enter or → again to delete",
+    "pt": "pressione Enter ou → novamente para apagar",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 355,
+    "field": "settings_index_deleting",
+    "en": "deleting index…",
+    "pt": "apagando o índice…",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 356,
+    "field": "settings_index_sync",
+    "en": "sync the index now",
+    "pt": "sincronizar o índice agora",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 357,
+    "field": "index_synced",
+    "en": "index rebuilt: {}",
+    "pt": "índice reconstruído: {}",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 358,
+    "field": "index_sync_failed",
+    "en": "the index could not be rebuilt: {}",
+    "pt": "o índice não pôde ser reconstruído: {}",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 359,
+    "field": "index_sync_none",
+    "en": "there is no index to rebuild",
+    "pt": "não há índice para reconstruir",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 360,
+    "field": "index_sync_refused",
+    "en": "the terminal cannot rebuild an index it does not own",
+    "pt": "o terminal não pode reconstruir um índice que não possui",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 361,
+    "field": "settings_export",
+    "en": "export settings and stars",
+    "pt": "exportar configurações e estrelas",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 362,
+    "field": "settings_import",
+    "en": "import settings and stars",
+    "pt": "importar configurações e estrelas",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 363,
+    "field": "settings_import_confirm",
+    "en": "press Enter or → again to replace settings and stars",
+    "pt": "pressione Enter ou → novamente para substituir configurações e estrelas",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 364,
+    "field": "settings_exported",
+    "en": "settings and {} exported to {path}",
+    "pt": "configurações e {} exportadas para {path}",
+    "placeholders": [
+      "{}",
+      "{path}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 365,
+    "field": "settings_imported",
+    "en": "imported: the settings and the {} from {path} replaced what was here",
+    "pt": "importado: as configurações e as {} de {path} substituíram o que aqui estava",
+    "placeholders": [
+      "{}",
+      "{path}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 366,
+    "field": "settings_import_refused",
+    "en": "nothing was imported, and nothing was changed: {reason}",
+    "pt": "nada foi importado, e nada foi alterado: {reason}",
+    "placeholders": [
+      "{reason}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 367,
+    "field": "star_one",
+    "en": "1 star",
+    "pt": "1 estrela",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 368,
+    "field": "star_many",
+    "en": "{} stars",
+    "pt": "{} estrelas",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 369,
+    "field": "index_none",
+    "en": "there is no index",
+    "pt": "não há índice",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 370,
+    "field": "index_deleted",
+    "en": "deleted: {}",
+    "pt": "apagado: {}",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 371,
+    "field": "index_deleted_nothing",
+    "en": "nothing to delete: the index was already gone",
+    "pt": "nada para apagar: o índice já lá não estava",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 372,
+    "field": "index_delete_failed",
+    "en": "the index was not deleted: {}",
+    "pt": "o índice não foi apagado: {}",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 373,
+    "field": "index_file_one",
+    "en": "{} file",
+    "pt": "{} ficheiro",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 374,
+    "field": "index_files_many",
+    "en": "{} files",
+    "pt": "{} ficheiros",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 375,
+    "field": "elevation_refused",
+    "en": "the elevation was refused, so nothing was stopped:",
+    "pt": "a elevação foi recusada, por isso nada foi parado:",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 376,
+    "field": "elevation_run_by_hand",
+    "en": "as administrator, run:",
+    "pt": "como administrador, execute:",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 377,
+    "field": "elevation_everything_free",
+    "en": "the service is stopped and no searchd of this installation is running",
+    "pt": "o serviço está parado e nenhum searchd desta instalação está a correr",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 378,
+    "field": "elevation_service_free_only",
+    "en": "the service is stopped, but a searchd is still running:",
+    "pt": "o serviço está parado, mas um searchd ainda corre:",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 379,
+    "field": "elevation_images_free_only",
+    "en": "every searchd of this installation is gone, but the service is not stopped",
+    "pt": "todos os searchd desta instalação desapareceram, mas o serviço não está parado",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 380,
+    "field": "elevation_neither_free",
+    "en": "nothing was freed: the service is not stopped and a searchd is still running:",
+    "pt": "nada foi libertado: o serviço não está parado e um searchd ainda corre:",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 381,
+    "field": "elevation_service_not_free",
+    "en": "the service is not stopped",
+    "pt": "o serviço não está parado",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 382,
+    "field": "elevation_no_image_left",
+    "en": "no searchd is left",
+    "pt": "não sobra nenhum searchd",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 383,
+    "field": "elevation_still_running",
+    "en": "still running:",
+    "pt": "ainda a correr:",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 384,
+    "field": "state_on",
+    "en": "on",
+    "pt": "ligado",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 385,
+    "field": "state_off",
+    "en": "off",
+    "pt": "desligado",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 386,
+    "field": "settings_not_saved",
+    "en": "the settings were not saved: {reason}",
+    "pt": "as configurações não foram gravadas: {reason}",
+    "placeholders": [
+      "{reason}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 387,
+    "field": "hotkey_not_armed",
+    "en": "the hotkey could not be armed: {reason}",
+    "pt": "o atalho não pôde ser ativado: {reason}",
+    "placeholders": [
+      "{reason}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 388,
+    "field": "wayland_no_gdbus",
+    "en": "the Wayland hotkey portal needs gdbus, which is not installed; bind a key to `rgxy --toggle` in your compositor",
+    "pt": "o portal de atalhos do Wayland precisa do gdbus, que não está instalado; associe uma tecla a `rgxy --toggle` no seu compositor",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 389,
+    "field": "wayland_no_portal",
+    "en": "this Wayland session has no GlobalShortcuts portal; bind a key to `rgxy --toggle` in your compositor",
+    "pt": "esta sessão Wayland não tem o portal GlobalShortcuts; associe uma tecla a `rgxy --toggle` no seu compositor",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 390,
+    "field": "wayland_bind_refused",
+    "en": "the Wayland portal refused the hotkey; bind a key to `rgxy --toggle` in your compositor",
+    "pt": "o portal Wayland recusou o atalho; associe uma tecla a `rgxy --toggle` no seu compositor",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 391,
+    "field": "wayland_portal_lost",
+    "en": "the Wayland portal stopped answering, so the hotkey is off; bind a key to `rgxy --toggle` in your compositor",
+    "pt": "o portal Wayland deixou de responder, por isso o atalho está desligado; associe uma tecla a `rgxy --toggle` no seu compositor",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 392,
+    "field": "theme_override_hard_to_read",
+    "en": "colour overrides are hard to read: {reason}",
+    "pt": "as cores personalizadas são difíceis de ler: {reason}",
+    "placeholders": [
+      "{reason}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 393,
+    "field": "settings_held",
+    "en": "{key} is set in settings.json: edit it there",
+    "pt": "{key} está definido em settings.json: edite lá",
+    "placeholders": [
+      "{key}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 394,
+    "field": "settings_defaults_held",
+    "en": "defaults restored, except the keys set in settings.json",
+    "pt": "padrões restaurados, exceto as chaves definidas em settings.json",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 395,
+    "field": "new_tab_name",
+    "en": "name",
+    "pt": "nome",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 396,
+    "field": "new_tab_filters",
+    "en": "filters",
+    "pt": "filtros",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 397,
+    "field": "new_tab_langs",
+    "en": "languages",
+    "pt": "idiomas",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 398,
+    "field": "new_tab_hint",
+    "en": "Up/Down choose a filter · Enter takes it · Tab switches field · Esc cancels",
+    "pt": "Cima/Baixo escolhe um filtro · Enter aceita · Tab muda de campo · Esc cancela",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 399,
+    "field": "edit_tab_hint",
+    "en": "Enter saves tab · Tab switches field · Esc cancels",
+    "pt": "Enter salva a aba · Tab muda de campo · Esc cancela",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 400,
+    "field": "new_tab_full",
+    "en": "the strip is full: {count} tabs is the most it shows",
+    "pt": "a barra está cheia: {count} abas é o máximo que ela mostra",
+    "placeholders": [
+      "{count}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 401,
+    "field": "context_list_order",
+    "en": "list order",
+    "pt": "ordem da lista",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 402,
+    "field": "context_order_score",
+    "en": "best match",
+    "pt": "melhor resultado",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 403,
+    "field": "context_order_name",
+    "en": "name (A–Z)",
+    "pt": "nome (A–Z)",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 404,
+    "field": "context_order_modified",
+    "en": "modified (newest first)",
+    "pt": "modificado (mais recente primeiro)",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 405,
+    "field": "context_order_index",
+    "en": "index order",
+    "pt": "ordem do índice",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 406,
+    "field": "context_mark",
+    "en": "✓",
+    "pt": "✓",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 407,
+    "field": "pick_needs_a_query",
+    "en": "--pick needs --query: a picker filters the results of a search",
+    "pt": "--pick precisa de --query: um picker filtra os resultados de uma busca",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 408,
+    "field": "daemon_address_unknown",
+    "en": "the daemon's address is unknown: neither XDG_CACHE_HOME nor HOME is set",
+    "pt": "não se sabe onde o daemon escuta: nem XDG_CACHE_HOME nem HOME estão definidos",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 409,
+    "field": "fzf_binary_needs_a_path",
+    "en": "--fzf-binary needs a path",
+    "pt": "--fzf-binary precisa de um caminho",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 410,
+    "field": "fzf_arg_needs_an_argument",
+    "en": "--fzf-arg needs an argument",
+    "pt": "--fzf-arg precisa de um argumento",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 411,
+    "field": "query_needs_text",
+    "en": "--query needs some text",
+    "pt": "--query precisa de um texto",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 412,
+    "field": "limit_needs_a_number",
+    "en": "--limit needs a number",
+    "pt": "--limit precisa de um número",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 413,
+    "field": "limit_is_not_a_number",
+    "en": "--limit needs a number: {value}",
+    "pt": "--limit precisa de um número: {value}",
+    "placeholders": [
+      "{value}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 414,
+    "field": "endpoint_needs_an_address",
+    "en": "--endpoint needs an address",
+    "pt": "--endpoint precisa de um endereço",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 415,
+    "field": "unknown_option",
+    "en": "unknown option `{other}`",
+    "pt": "opção desconhecida `{other}`",
+    "placeholders": [
+      "{other}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 416,
+    "field": "unknown_endpoint",
+    "en": "unknown endpoint: {text} (use pipe:<name>, uds:<path> or stdio)",
+    "pt": "endpoint desconhecido: {text} (use pipe:<nome>, uds:<caminho> ou stdio)",
+    "placeholders": [
+      "{text}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 417,
+    "field": "the_write_failed",
+    "en": "the write failed: {err}",
+    "pt": "a escrita falhou: {err}",
+    "placeholders": [
+      "{err}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 418,
+    "field": "a_picker_needs_a_terminal",
+    "en": "a picker needs a terminal",
+    "pt": "um picker precisa de um terminal",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 419,
+    "field": "the_results_did_not_arrive",
+    "en": "the results did not reach the picker: {e}",
+    "pt": "os resultados não chegaram ao picker: {e}",
+    "placeholders": [
+      "{e}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 420,
+    "field": "no_graphical_screen",
+    "en": "no graphical screen; the terminal interface is the alternative",
+    "pt": "sem ecrã gráfico; a interface de terminal é a alternativa",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 421,
+    "field": "no_window_backend",
+    "en": "the floating window has a backend on Windows, Linux and FreeBSD; the terminal interface is the alternative here",
+    "pt": "a janela flutuante tem backend no Windows, no Linux e no FreeBSD; a interface de terminal é a alternativa aqui",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 422,
+    "field": "window_already_running",
+    "en": "rgxy: the launcher is already running; it was asked to come to the front",
+    "pt": "rgxy: o launcher já está a correr; pedi-lhe para vir para a frente",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 423,
+    "field": "window_already_running_unreachable",
+    "en": "rgxy: the launcher is already running, and it did not answer; use its hotkey or its icon",
+    "pt": "rgxy: o launcher já está a correr e não respondeu; use o atalho ou o ícone",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 424,
+    "field": "entry_one",
+    "en": "1 entry",
+    "pt": "1 entrada",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 425,
+    "field": "entry_many",
+    "en": "{} entries",
+    "pt": "{} entradas",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 426,
+    "field": "age_ago",
+    "en": "ago",
+    "pt": "atrás",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 427,
+    "field": "settings_language",
+    "en": "language",
+    "pt": "idioma",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 428,
+    "field": "settings_language_auto",
+    "en": "auto (system)",
+    "pt": "auto (sistema)",
+    "placeholders": [],
+    "invariant": false
+  },
+  {
+    "idx": 429,
+    "field": "language_status",
+    "en": "language: {}",
+    "pt": "idioma: {}",
+    "placeholders": [
+      "{}"
+    ],
+    "invariant": false
+  },
+  {
+    "idx": 430,
+    "field": "language_held_by_json",
+    "en": "language is locked in settings.json",
+    "pt": "idioma travado em settings.json",
+    "placeholders": [],
+    "invariant": false
+  }
+]

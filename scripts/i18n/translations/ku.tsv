@@ -1,0 +1,418 @@
+0	Vekirin
+1	Peldankê veke
+2	Di edîtorê de veke
+3	Terminalê li vir veke
+4	Rêyê kopî bike
+5	Navê kopî bike
+6	Rêya peldankê kopî bike
+7	Naveroka pêşdîtinê kopî bike
+8	Pêşdîtin
+9	Tabek nû
+10	Tabê biguhêre
+11	Tabê dubare bike
+12	Tabê girtî dîsa veke
+13	Tabê pin bike / unpin bike
+14	Tabê bigire
+15	Tabên din bigire
+16	Tabê bibe çepê
+17	Tabê bibe rastê
+18	Rengê tabê biguhêre
+19	Tabê tomar bike
+20	Moda lêgerînê biguhêre
+21	Pêşdîtina dabeşkirî veke/bigire
+22	Çalakî
+23	Daemonê bide destpêkirin
+24	{} pêşdîtina wê tune
+25	peldankek
+26	belgeyek
+27	wêneyek
+28	vîdyoyek
+29	file-eke deng
+30	bernameyek
+31	pelek
+32	adapter
+34	naverok tune
+35	bi daemon re têkilî tune
+36	daemon dest pê dike; îndeksa xwe ya yekem tê çêkirin
+37	daemon di wextê xwe de bersiv neda: {e}
+38	daemon bersivek xirab da: {e}
+39	di {} de daemon tune; {}
+40	navan bi cihî tê lêgerîn ({}); lêgerîna naverokê hewceyê daemon e; qada: {}
+41	îndeks ji dîskê hat xwendin, {} kevn, {}
+42	îndeks hat avakirin, {} kevn, {}
+43	di {} de hat avakirin
+44	cache di {} de hat xwendin
+45	Îndeksa cihî tê amadekirin…
+46	Îndeksa cihî tê avakirin…
+47	hîn nehatiye şopandin: lêgerîna yekem wê ava dike
+48	îndeks di paşplanê de dest pê dike
+49	îndeks di paşplanê de tê amadekirin
+50	îndeks di paşplanê de tê avakirin
+51	şopandin bi ser neket: {}
+52	dara êdî ji hêla daemon ve nayê şopandin
+53	daemon vê darê naşopîne: îndeks snapshot e
+54	lêgerîna navan bi ser neket
+55	lêgerîna naverokê bi ser neket
+56	nîvê navan tu encam neda; pelên ku werin xwendin tune
+57	rgx tenê li ser qada lêgerîna navan bersivê dide, û bêyî daemon tu lêgerîn çênebû
+58	qata naverokê hewceyê daemon (searchd) an jî rgx li ser PATH-ê ye
+59	ji bo rgx wext nema
+60	qada pir dereng amade bû: pencere {} e
+61	qada di {} de ne amade bû
+62	qada ne amade bû
+63	rgx bersiva pirsên sembolan nade
+64	rgx nehat xebitandin: {e}
+65	rgx tu bersiv neda
+66	rgx bi ser neket ({status})
+67	rgx di {} de bersiv neda
+68	rgx bêyî bersivdayînê bi dawî bû
+69	ji bo “{}” tu encam tune
+70	tab “{tab}” fîlterên {filters} · Ctrl+Tab ji bo guhertinê
+71	hîn tu pelên stêrkî tune · Ctrl+D li ser encamekê pê bixe da ku stêrkê lê bî
+72	ji bo lêgerînê binivîse · > ji bo fermanan · F1 ji bo kilîtan
+73	pencereyê vedike û digire
+74	hilbijartinê dikişîne
+75	alîkariyê, pêşdîtinê, pêşeka, dûv re pencereyê digire
+76	peyva berî kursorê jê dibe
+77	peyva piştî kursorê jê dibe
+78	hemû nivîsa di qadê de hilbijêre
+79	kursorê dibe destpêka qadê
+80	kursorê dibe dawiya qadê
+81	kursorê dibe destpêka peyva berê
+82	kursorê dibe dawiya peyva pêş
+83	pirsa ku berî vê hat bikaranîn
+84	pirsa ku piştî vê tê bikaranîn
+85	qadê vala dike
+86	nivîsa hilbijartî jê dike
+87	guhertina dawî betal dike an dubare dike
+88	hilbijartinê bi peyvan dirêj dike
+89	ji clipboardê paste dike
+90	li qadê rast-klîk bike: rêza lîsteyê · li ser rêzê rast-klîk bike: çalakî
+91	yek ji 9 encamên yekem vedike
+92	mîhengan vedike
+93	rêzek nû têxe (input.newline); dema kilîtek din newline be, peldankê vedike
+94	lîsteyê rûpel dike, an jî pêşdîtinê gava vekirî be
+95	karakterê li ser kursorê jê dibe
+96	rêzê nîşan dike û dikişîne: kopîkirina komî (Ctrl+C) û stêrk (Ctrl+D)
+97	derbasî tab 1–9 dibe
+98	taba çalak çep / rast dikişîne
+99	kursorê dikişîne: karakterek, destpêk û dawî, bi peyvan
+100	fermanek an peyva fîlterê diqedîne
+101	pirsên ku te berê bikar anîne, paş û pêş
+102	vê alîkariyê vedike û digire
+103	rêza li binê nîşankerê hilbijêre; di stûna çalakiyan de çalakiyekê dimeşîne
+104	vedike
+105	hilbijartinê sê rêz dikişîne; gava vekirî be pêşdîtinê dikişîne
+106	nêzîk bike / dûr bike / reset bike (an Ctrl+wheel)
+107	taba {n} tune
+108	encama {n} tune
+109	pêşdîtina dabeşkirî hewceyê herî kêm 100 stûn e
+110	paste kilîta terminalê bi xwe ye (bi gelemperî Ctrl+Shift+V)
+111	>daemon dest pê dike
+112	daemon dest pê dike…
+113	daemon dest pê dike; qad gava amade bû bersivê dide
+114	daemon nehat tomar kirin:
+115	rgy-autostart ne li cem launcher e, ji ber vê yekê daemon nikare ji vir were destpêkirin
+116	ketina login ya launcher nehat nivîsandin: {}
+117	kilît li vir hatine lîste kirin · Esc vedigere paş
+118	Li pelan, bernameyan an fermanan bigere…
+119	{} nehat vekirin ({})
+120	ji bo çalakiyan cîh tune
+121	dîmenderê rûyê şefaf red kir
+124	clipboard mijûl e
+125	clipboard tu nivîsê nahewîne
+126	clipboard nehat valakirin
+127	bîra clipboardê nehat veqetandin
+128	bîra clipboardê nehat kilîtkirin
+129	rê nehat şandin clipboardê
+130	tiştek ji bo paste-kirinê tune
+131	rê hat kopîkirin
+132	nav hat kopîkirin
+133	rêya peldankê hat kopîkirin
+134	naverok hat kopîkirin
+135	{count} rê hatin kopîkirin
+136	tab hat tomar kirin: {name}
+137	taba pinned: {name}
+138	taba unpinned: {name}
+139	taba nûvekirî: {name}
+140	taba ku vê dawiyê hatî girtin tune
+141	taba “{name}” pinned e (berî girtinê unpin bike)
+142	taba dubare: {name}
+143	taba nûvekirî: {name}
+144	edîtor nehat destpêkirin: {e}
+145	terminal hat vekirin
+146	hilbijartin hat kopîkirin
+147	tu encam tune
+148	tu encam nehatiye hilbijartin
+149	dîrok nehat xwendin: {err}
+150	dîrok nehat tomar kirin: {reason}
+151	mîheng nehatin xwendin: {err}
+152	kurteriya gerdûnî nehat sazkirin: {reason}
+153	dîrok
+154	dîroka pirsan nehat xwendin: {err}
+155	dîroka pirsan nehat tomar kirin: {reason}
+156	pel nehat xwendin: {e}
+157	pelê binary · {}
+158	{} byte
+159	{} byte
+160	{} têketin
+161	{} têketin
+162	(pelê vala)
+163	… {} rêzên jor
+164	rgxy — pelan, bernameyan an fermanan bigere
+166	Lêgerîn
+167	Mîheng
+168	settings.json biguhêre
+169	Derkeve
+170	rêyê çap bike
+171	peldanka ku wê dihewîne
+172	rê, ji bo kopîkirinê
+173	rêzên yekem ên pelê
+174	vê lîsteyê
+175	mîheng, di pelê de
+176	daemonê bi vê bide destpêkirin: rgy-autostart install
+177	mîheng di {} de ne
+178	kilît
+179	dipirse ka bila rûniştin were hiştin
+180	panelê digire, dûv re berî bidawîbûna rûniştinê dipirse
+181	rgy were hiştin?
+182	terminal wê vegere shellê
+183	← → · y bihêle · n bimîne · Esc dimîne
+184	bihêle
+185	bimîne
+186	↑ ↓ hilbijêre · Tab temam dike · Enter dimeşîne · Esc digire
+187	fermana nenas
+188	tiştek ji bo çalakiyê tune
+189	peldank
+190	terminal nikare peldankekê veke — ev ya ku wê dihewîne ev e:
+191	kopî bike
+192	terminal tu clipboardê nahewîne — rêyê ji vir kopî bike:
+193	pêşdîtin — {}
+194	hat vekirin
+195	{} bi bernameya xwe ya xwerû hat vekirin
+196	nehat vekirin {}: {}
+197	peldanka ku {} dihewîne hat vekirin
+198	nehat vekirin peldanka {}: {}
+199	terminal veke
+200	ji bo {} terminalek hat vekirin
+201	ji bo {} terminalek nehat vekirin: {}
+202	terminal nikare di vê modê de shell-ekê veke — peldank: {}
+203	{} hat kopîkirin clipboardê
+204	{} hat nivîsandin clipboarda terminalê
+205	{} nehat kopîkirin clipboardê: {}
+206	paste bike
+207	clipboard tu nivîsê nahewîne — bi kurteriya terminala xwe paste bike
+208	çalakî — {}
+209	↑ ↓ here · Enter dimeşîne · Esc digire
+210	← → biguhêre · ↑ ↓ here · Esc digire
+211	mîheng hatin tomar kirin
+212	mîheng nehatin tomar kirin: {}
+213	ji bo lêgerînê binivîse
+214	ji bo lêgerînê binivîse · > ferman · / palet · F1 kilît
+215	{} pel û peldank
+216	{} pel an peldank
+217	hejmar nayê zanîn
+218	lêgerîn tê kirin…
+219	{} encam
+220	{} encam
+221	{} hat nîşandan · hîn zêdetir hene
+222	{} hat nîşandan · hîn zêdetir hene
+223	[cloud]
+225	ji "{query}"
+226	navan
+227	naverok
+228	tê xwendin…
+229	têla ku ji daemonê dipirse mir
+230	rgx bi awayekî xirab bi dawî bû: {e}
+231	çalakî xwediyê klavyeyê ne
+232	↑ ↓ hilbijêre · Tab temam dike · Enter dimeşîne · Esc digire
+233	Pelên stêrkî
+234	Mijar
+235	Di .rgyignore de paşguh bike
+236	{pattern} li .rgyignore hat zêdekirin
+237	.rgyignore nehat nûvekirin: {e}
+238	mijarekê hilbijêre
+239	tarî
+240	ronahî
+241	Mijar
+242	↑ ↓ pêşdîtin · Enter çalak dike · Esc betal dike
+243	mijara wekî {name} hat danîn
+244	mijara nenas: {name}
+245	--theme hewceyê navê mijarekê ye
+246	mijara di settings.json de tê danîn
+247	yekem
+248	navîn
+251	fermanekê binivîse: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	fermana nenas: >{name}
+253	Mîheng
+254	mijara
+255	firehî
+256	rêz
+257	pozîsyon
+258	şefafî
+260	tab
+261	+ ya taban
+262	pirsê li gor tabê bihêle
+263	çep
+264	rast
+265	navê tabê
+266	fîlterên tabê
+267	zimanên tabê
+268	rêza tabê
+269	zimanên xwerû
+271	auto
+272	taba pêş
+273	taba berê
+274	taba nû
+275	tabê bigire
+276	stêrkê lê bî
+277	taba pêş
+278	taba berê
+279	taba nû
+280	taba çalak digire
+281	pelê hilbijartî stêrk dike, an stêrkê jê dike
+282	stêrkî: {path}
+283	stêrk hat jêbirin: {path}
+284	peyvê jê bibe
+285	peyva piştî jê bibe
+286	vala bike
+287	hemûyan hilbijêre
+288	kursorê dibe destpêkê
+289	kursorê dibe dawiyê
+290	peyv çepê
+291	peyv rastê
+292	dîrok paş
+293	dîrok pêş
+294	kilîtekê pê bixe…
+295	ew kilît ne ya ku launcher nas dike
+296	bi vê veke
+297	pencereyê duduyan lê bixe
+298	mijara terminalê
+299	mijara picker
+300	argumentên picker
+301	mijara tarî ya auto
+302	mijara ronahî ya auto
+303	dîtina bara vala
+304	layouta pêşdîtinê
+305	auto
+306	hint
+307	ya dawî
+308	stêrk
+309	overlay
+310	dabeşkirî
+311	dikişandina bilez
+312	Esc pêşî pirsê vala dike
+313	kilîta pirrêzî
+314	Shift+Enter
+317	Enter (Ctrl+Enter vedike)
+319	hemûyan nîşan bide
+320	dubareyan veşêre
+321	hemûyan veşêre
+322	pelên cloud
+323	hemûyan nîşan bide
+324	cloudê veşêre
+325	tenê cloud
+326	xwerûyan nûve bike
+327	ji bo nûvekirina xwerûyan dîsa Enter an → pê bixe
+328	settings.json veke
+330	hat vekirin {path}
+331	nîşandana wextê
+332	graf + stat
+333	ya dawî + navîn
+334	tenê ya dawî
+335	tenê stat
+336	veşartî
+337	şêwaza grafa wextê
+338	barên vector
+339	blokên unicode
+340	goşeyên pencereyê
+341	dor
+342	tûj
+343	ronîkirina li ser mouse
+344	rêberê goşeya mezinbûnê
+345	firehî di settings.json de kilît e
+346	firehî ji nû ve hat danîn
+347	nêzîk bike {pct}%
+348	nêzîk bike %100
+349	overlay.zoom di settings.json de kilît e
+350	pêşketî
+351	daemonê rawestîne û her searchdê bigire
+352	îndeks
+353	îndeksê jê bibe û ji nû ve ava bike
+354	ji bo jêbirinê dîsa Enter an → pê bixe
+355	îndeks tê jêbirin…
+356	îndeksê niha hevdeng bike
+357	îndeks ji nû ve hat avakirin: {}
+358	îndeks nehat avakirin: {}
+359	tu îndeks tune ku were avakirin
+360	terminal nikare îndeksa ku ne a wî ye ava bike
+361	mîheng û stêrkan export bike
+362	mîheng û stêrkan import bike
+363	ji bo guhertina mîheng û stêrkan dîsa Enter an → pê bixe
+364	mîheng û {} hatin export kirin bo {path}
+365	import hat kirin: mîheng û {} ji {path} yên li vir guhertin
+366	tiştek nehat import kirin, û tiştek nehat guhertin: {reason}
+367	1 stêrk
+368	{} stêrk
+369	tu îndeks tune
+370	hat jêbirin: {}
+371	tiştek tune ku were jêbirin: îndeks berê tune bû
+372	îndeks nehat jêbirin: {}
+373	{} pel
+374	{} pel
+375	bilindkirin hat red kirin, lewra tiştek nehat rawestandin:
+376	wekî rêveber, bimeşîne:
+377	xizmet tê rawestandin û tu searchd a vê sazkirinê naxebite
+378	xizmet tê rawestandin, lê searchd hîn dixebite:
+379	her searchd a vê sazkirinê çûye, lê xizmet nehatiye rawestandin
+380	tiştek nehat azad kirin: xizmet nehatiye rawestandin û searchd hîn dixebite:
+381	xizmet nehatiye rawestandin
+382	tu searchd nema
+383	hîn dixebite:
+384	vekirî
+385	girtî
+386	mîheng nehatin tomar kirin: {reason}
+387	kurterî nehat çekdar kirin: {reason}
+388	portala hotkey ya Wayland hewceyê gdbus e, ku nehatiye sazkirin; di compositorê xwe de kilîtekê bi `rgxy --toggle` ve girêde
+389	ev rûniştina Wayland tu portala GlobalShortcuts nahewîne; di compositorê xwe de kilîtekê bi `rgxy --toggle` ve girêde
+390	portala Wayland hotkey red kir; di compositorê xwe de kilîtekê bi `rgxy --toggle` ve girêde
+391	portala Wayland bersiv neda, lewra hotkey girtî ye; di compositorê xwe de kilîtekê bi `rgxy --toggle` ve girêde
+392	zêdegaviyên rengan dijwar in ku werin xwendin: {reason}
+393	{key} di settings.json de hatiye danîn: li wir biguhêre
+394	xwerû hatin nûvekirin, ji bilî kilîtên ku di settings.json de hatine danîn
+395	nav
+396	fîlter
+397	ziman
+398	Up/Down fîlterekê hilbijêre · Enter dipejirîne · Tab qadê diguhêre · Esc betal dike
+399	Enter tabê tomar dike · Tab qadê diguhêre · Esc betal dike
+400	banda tijî ye: {count} tab herî zêde nîşan dide
+401	rêza lîsteyê
+402	lihevhatina çêtirîn
+403	nav (A–Z)
+404	hat guhertin (pêşî ya herî nû)
+405	rêza îndeksê
+406	✓
+407	--pick hewceyê --query ye: picker encamên lêgerînê fîlter dike
+408	navnîşana daemon nayê zanîn: ne XDG_CACHE_HOME ne jî HOME hatiye danîn
+409	--fzf-binary hewceyê rêyekê ye
+410	--fzf-arg hewceyê argumanekê ye
+411	--query hewceyê hinek nivîsê ye
+412	--limit hewceyê hejmarekê ye
+413	--limit hewceyê hejmarekê ye: {value}
+414	--endpoint hewceyê navnîşanekê ye
+415	vebijarka nenas `{other}`
+416	endpoint nenas: {text} (pipe:<name>, uds:<path> an stdio bikar bîne)
+417	nivîsandin bi ser neket: {err}
+418	picker hewceyê terminalekê ye
+419	encam negihîştin pickerê: {e}
+420	tu dîmenderê grafîkî tune; navrûya terminalê alternatîf e
+421	pencereya ku li ser Windows, Linux û FreeBSD backend heye; navrûya terminalê li vir alternatîf e
+422	rgxy: launcher berê dixebite; hat xwestin ku were pêş
+423	rgxy: launcher berê dixebite, û bersiv neda; kurteriya wê an îkona wê bikar bîne
+424	1 têketin
+425	{} têketin
+426	berê
+427	ziman
+428	auto (sîstem)
+429	ziman: {}
+430	ziman di settings.json de kilît e

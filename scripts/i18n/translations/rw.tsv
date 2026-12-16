@@ -1,0 +1,418 @@
+0	Gufungura
+1	Gufungura ububiko
+2	Gufungura mu editeri
+3	Gufungura terminal hano
+4	Gukopera inzira
+5	Gukopera izina
+6	Gukopera inzira y'ububiko
+7	Gukopera ibirimo mbere
+8	Icyo kigaragara
+9	Itegi rishya
+10	Guhindura itegi
+11	Gukora itegi imwe
+12	Kongera gufungura itegi yafunzwe
+13	Gufunga / Gufungura itegi
+14	Gufunga itegi
+15	Gufunga ayandi mategi
+16	Kwimurira itegi ibumoso
+17	Kwimurira itegi iburyo
+18	Guhindura ibara ry'itegi
+19	Kubika itegi
+20	Guhindura uburyo bwo gushakisha
+21	Guhindura icyo kigaragara
+22	Ibikorwa
+23	Gutangiza serivisi (daemon)
+24	{} nta byo kugaragaza
+25	ububiko
+26	inyandiko
+27	ishusho
+28	video
+29	idosiye y'amajwi
+30	porogaramu
+31	idosiye
+32	adapters
+34	nta birimo
+35	nta guhuza na serivisi (daemon)
+36	serivisi (daemon) iratangiye; ibirimo birubakwa
+37	serivisi (daemon) ntiyashubije ku gihe: {e}
+38	serivisi (daemon) yashubije nabi: {e}
+39	nta serivisi (daemon) muri {}; {}
+40	amazina arashakishwa hano ({}); gushakisha ibirimo bikeneye serivisi (daemon); intera: {}
+41	ibimenyetso byasomwe kuri disiki, {} bishaje, {}
+42	ibimenyetso byubatswe, {} bishaje, {}
+43	byubatswe muri {}
+44	ububiko bwasomwe muri {}
+45	Gutegura ibimenyetso byaho...
+46	Kubaka ibimenyetso byaho...
+47	ntibirasakuzwa: gushakisha kwa mbere kubibaka
+48	ibimenyetso biratangiye inyuma
+49	gutegura ibimenyetso inyuma
+50	kubaka ibimenyetso inyuma
+51	isakuzwa ryapfuye: {}
+52	igiti ntigikurikiranwa na serivisi (daemon)
+53	serivisi (daemon) ntikurikira iki giti: ibimenyetso ni ifoto
+54	gushakisha amazina byapfuye
+55	gushakisha ibirimo byapfuye
+56	igice cy'amazina nticyatanze umusaruro; nta dosiye yo gusoma
+57	rgx isubiza gusa mu ntera yo gushakisha amazina, kandi nta serivisi (daemon) nta gushakisha
+58	gushakisha ibirimo bikeneye serivisi (daemon) (searchd) cyangwa rgx kuri PATH
+59	nta mwanya usigaye kuri rgx
+60	intera yiteguye bitinze: idirishya ni {}
+61	intera ntiyari yiteguye muri {}
+62	intera ntiyari yiteguye
+63	rgx ntisubiza ibibazo by'ikimenyetso
+64	rgx ntiyashoboye gukora: {e}
+65	rgx ntacyo yagaruye
+66	rgx yapfuye ({status})
+67	rgx ntiyashubije muri {}
+68	rgx yarangiye itashubije
+69	nta musaruro kuri “{}”
+70	itegi “{tab}” ayungurura {filters} · Ctrl+Tab kugira ngo uhindure
+71	nta dosiye zikunzwe - kanda Ctrl+D ku musaruro kugira ngo uyikunde
+72	wandike kugira ngo ushakishe · > kuri command · F1 ku mfunguzo
+73	ifungura kandi igafunga idirishya
+74	yimura guhitamo
+75	ifunga ubufasha, icyo kigaragara, menu, hanyuma idirishya
+76	isiba ijambo mbere y'akamenyetso
+77	isiba ijambo nyuma y'akamenyetso
+78	ihitamo inyandiko zose mu kibuga
+79	yimura akamenyetso ku ntangiriro y'ikibuga
+80	yimura akamenyetso ku iherezo ry'ikibuga
+81	yimura akamenyetso ku ntangiriro y'ijambo ryaryo
+82	yimura akamenyetso ku iherezo ry'ijambo nyuma yaryo
+83	gushakisha byakoreshejwe mbere y'ibi
+84	gushakisha byakoreshejwe nyuma y'ibi
+85	irangura ikibuga
+86	ica inyandiko yahiswemo
+87	ikuraho cyangwa igasubizaho ibyahinduwe bwa nyuma
+88	yongera guhitamo amagambo
+89	ikopora mu kibaho (clipboard)
+90	kanda iburyo ku kibuga: itondekanya · kanda iburyo ku murongo: ibikorwa
+91	ifungura imwe mu misaruro 9 ya mbere
+92	ifungura izindi igenamiterere
+93	yinjiza umurongo mushya (input.newline); ifungura ububiko igihe indi mfunguzo ari yo nshya
+94	irimo urutonde, cyangwa icyo kigaragara iyo kimwe gifunguye
+95	isiba inyuguti ku kamenyetso
+96	ishushanya umurongo kandi ikimuka: gukopora ibyiciro (Ctrl+C) no gukunda (Ctrl+D)
+97	ihindura kuri itegi 1–9
+98	yimura itegi ikora ibumoso / iburyo
+99	yimura akamenyetso: inyuguti imwe, intangiriro n'iherezo, ku magambo
+100	irangiza command cyangwa ijambo ry'ayungurura
+101	gushakisha wakoresheje mbere, inyuma n'imbere
+102	ifungura kandi igafunga ubu bufasha
+103	ihitamo umurongo munsi ya pointer; ikora igikorwa mu nkingi y'ibikorwa
+104	irayifungura
+105	yimura guhitamo imirongo itatu; isunika icyo kigaragara iyo kimwe gifunguye
+106	gukomeza / kugabanya / guhindura (cyangwa Ctrl+wheel)
+107	nta itegi {n}
+108	nta musaruro {n}
+109	icyo kigaragara gicukuye gikeneye nibura inkingi 100
+110	gushyiramo ni mfunguzo y'iterminal (incuro nyinshi Ctrl+Shift+V)
+111	>daemon irayitangiza
+112	gutangiza serivisi (daemon)...
+113	serivisi (daemon) iratangiye; ikibuga gisubiza vuba vuba iyo igiye hejuru
+114	serivisi (daemon) ntiyashoboye kwiyandikisha:
+115	rgy-autostart niri kumwe na launcher, serivisi (daemon) ntishobora gutangirira hano
+116	iyinjira rya launcher ntiryashoboye kwandikwa: {}
+117	imfunguzo zashyizwe ku rutonde hano · Esc isubira inyuma
+118	Shakisha dosiye, porogaramu cyangwa commands...
+119	{} ntishoboye gufungurwa ({})
+120	nta mwanya w'ibikorwa
+121	screen yanze ubuso bucengerwa
+124	ikibaho (clipboard) kirahugiye
+125	ikibaho (clipboard) nta nyandiko
+126	ikibaho (clipboard) ntigishoboye gukorwa
+127	ububiko bw'ikibaho (clipboard) ntibushoboye guhunikwa
+128	ububiko bw'ikibaho (clipboard) ntibushoboye gufungwa
+129	inzira ntishobora kujya ku kibaho (clipboard)
+130	nta cyo gushyiramo
+131	inzira yakopowe
+132	izina ryakopowe
+133	inzira y'ububiko yakopowe
+134	ibirimo byakopowe
+135	{count} inzira zakopowe
+136	itegi yabitse: {name}
+137	itegi yafashwe: {name}
+138	itegi yarekuwe: {name}
+139	itegi yongeye gufungurwa: {name}
+140	nta itegi yafunzwe vuba ishobora kongera gufungurwa
+141	itegi “{name}” yafashwe (rekuura mbere yo gufunga)
+142	itegi yishwe: {name}
+143	itegi yavuguruwe: {name}
+144	ntishoboye gutangiza editeri: {e}
+145	terminal yafunguwe
+146	guhitamo kwakopowe
+147	nta musaruro
+148	nta musaruro wahiswemo
+149	amateka ntashoboye gusomwa: {err}
+150	amateka ntiyabitswe: {reason}
+151	igenamiterere ntishoboye gusomwa: {err}
+152	imfunguzo y'isi yose ntiyashyizweho: {reason}
+153	amateka
+154	amateka y'gushakisha ntashoboye gusomwa: {err}
+155	amateka y'gushakisha ntiyabitswe: {reason}
+156	idosiye ntishoboye gusomwa: {e}
+157	idosiye y'imibare · {}
+158	{} bytes
+159	{} byte
+160	{} ibyinjijwe
+161	{} icyinjijwe
+162	(idosiye irimo ubusa)
+163	… {} imirongo hejuru
+164	rgxy — shakisha dosiye, porogaramu cyangwa commands
+166	Shakisha
+167	Igenamiterere
+168	Guhindura settings.json
+169	Gusezera
+170	andika inzira
+171	ububiko buyifite
+172	inzira, yo gukopera
+173	imirongo ya mbere y'idosiye
+174	uru rutonde
+175	igenamiterere, mu idosiye
+176	tangiza serivisi (daemon) na: rgy-autostart install
+177	igenamiterere rituye muri {}
+178	imfunguzo
+179	ibaza niba ushaka gusezera ku session
+180	ifunga panel, hanyuma ibaza mbere y'uko session irangira
+181	gusezera rgy?
+182	terminal izasubira kuri shell
+183	← → · y gusezera · n kuguma · Esc igumaho
+184	gusezera
+185	kuguma
+186	↑ ↓ hitamo · Tab irangiza · Enter irakora · Esc ifunga
+187	command itazwi
+188	nta cyo gukora
+189	ububiko
+190	terminal ntishobora gufungura ububiko — iyi ni yo iyifite:
+191	gukopera
+192	terminal nta kibaho (clipboard) ifite — kora kopi y'inzira hano:
+193	icyo kigaragara — {}
+194	byafunguwe
+195	byafunguye {} na porogaramu yayo y'ibanze
+196	ntishoboye gufungura {}: {}
+197	byafunguye ububiko bufite {}
+198	ntishoboye gufungura ububiko bwa {}: {}
+199	gufungura terminal
+200	byafunguye terminal kuri {}
+201	ntishoboye gufungura terminal kuri {}: {}
+202	terminal ntishobora gufungura shell muri ubu buryo — ububiko: {}
+203	yakopeye {} ku kibaho (clipboard)
+204	yanditse {} ku kibaho (clipboard) cya terminal
+205	ntishoboye gukopera {} ku kibaho (clipboard): {}
+206	gushyiramo
+207	ikibaho (clipboard) nta nyandiko ifite — shyiramo na mfunguzo ya terminal yawe
+208	ibikorwa — {}
+209	↑ ↓ yimura · Enter irakora · Esc ifunga
+210	← → hindura · ↑ ↓ yimura · Esc ifunga
+211	igenamiterere ryabitswe
+212	igenamiterere ntiryabitswe: {}
+213	wandike kugira ngo ushakishe
+214	wandike kugira ngo ushakishe · > commands · / palette · F1 mfunguzo
+215	{} dosiye n'ububiko
+216	{} dosiye cyangwa ububiko
+217	umubare utazwi
+218	irashakisha...
+219	{} imisaruro
+220	{} umusaruro
+221	{} yeretswe · hariho ibindi
+222	{} yeretswe · hariho ibindi
+223	[cloud]
+225	ya "{query}"
+226	amazina
+227	ibirimo
+228	irasoma...
+229	urudodo rubaza serivisi (daemon) rwapfuye
+230	rgx irangije nabi: {e}
+231	ibikorwa bifite mfunguzo
+232	↑ ↓ hitamo · Tab irangiza · Enter irakora · Esc ifunga
+233	Dosiye zikunzwe
+234	Insanganyamatsiko
+235	Irengagize muri .rgyignore
+236	Yongereye {pattern} kuri .rgyignore
+237	ntishoboye kuvugurura .rgyignore: {e}
+238	hitamo insanganyamatsiko
+239	umwijima
+240	urumuri
+241	Insanganyamatsiko
+242	↑ ↓ icyo kigaragara · Enter irakoresha · Esc irahagarika
+243	insanganyamatsiko yashyizwe kuri {name}
+244	insanganyamatsiko itazwi: {name}
+245	--theme ikeneye izina ry'insanganyamatsiko
+246	insanganyamatsiko yashyizwe muri settings.json
+247	iya mbere
+248	impuzandengo
+251	andika command: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	command itazwi: >{name}
+253	Igenamiterere
+254	insanganyamatsiko
+255	ubugari
+256	imirongo
+257	aho iherereye
+258	gucengerwa
+260	amategi
+261	+ y'amategi
+262	gufata gushakisha kuri itegi
+263	ibumoso
+264	iburyo
+265	izina ry'itegi
+266	ayungurura y'itegi
+267	indimi z'itegi
+268	itondekanya ry'itegi
+269	indimi z'ibanze
+271	auto
+272	itegi ikurikira
+273	itegi ibanza
+274	itegi nshya
+275	gufunga itegi
+276	gukunda
+277	itegi ikurikira
+278	itegi ibanza
+279	itegi nshya
+280	ifunga itegi ikora
+281	ikunda dosiye yahiswemo, cyangwa ikavanaho gukunda
+282	ikunzwe: {path}
+283	gukunda kwavanweho: {path}
+284	isiba ijambo
+285	isiba ijambo nyuma
+286	rangura
+287	hitamo byose
+288	akamenyetso ku ntangiriro
+289	akamenyetso ku iherezo
+290	ijambo ibumoso
+291	ijambo iburyo
+292	amateka inyuma
+293	amateka imbere
+294	kanda mfunguzo...
+295	iyo mfunguzo si iyo launcher izi
+296	funga na
+297	kanda kabiri idirishya
+298	insanganyamatsiko ya terminal
+299	insanganyamatsiko ya picker
+300	impaka za picker
+301	insanganyamatsiko y'umwijima yikora
+302	insanganyamatsiko y'urumuri yikora
+303	kugaragara kw'akabari k'ubusa
+304	imiterere y'icyo kigaragara
+305	auto
+306	hint
+307	vuba
+308	gukunda
+309	gupfundikira
+310	gucukura
+311	kuzamuka vuba
+312	Esc isiba gushakisha mbere
+313	imfunguzo y'imirongo myinshi
+314	Shift+Enter
+317	Enter (Ctrl+Enter ifungura)
+319	erekana byose
+320	guhisha ibyishwe
+321	guhisha byose
+322	dosiye z'igicu
+323	erekana byose
+324	guhisha igicu
+325	igicu gusa
+326	gusubiza iby'ibanze
+327	kanda Enter cyangwa → nanone kugira ngo usubize iby'ibanze
+328	funga settings.json
+330	byafunguye {path}
+331	kugaragaza igihe
+332	graph + imibare
+333	iya nyuma + impuzandengo
+334	iya nyuma gusa
+335	imibare gusa
+336	bihishe
+337	imiterere ya graph y'igihe
+338	imyari ya vector
+339	imyanya ya unicode
+340	inguni z'idirishya
+341	bizengurutse
+342	byinshi
+343	kugaragaza aho imbeba iri
+344	kuyobora ku nkombe zo guhindura
+345	ubugari bufunze muri settings.json
+346	ubugari bwasubijwe ku bwisanzuye
+347	gukomeza {pct}%
+348	gukomeza kuri 100%
+349	overlay.zoom ifunze muri settings.json
+350	ibigezweho
+351	hagarika serivisi (daemon) hanyuma ufunge searchd yose
+352	ibimenyetso
+353	isiba ibimenyetso hanyuma wubake
+354	kanda Enter cyangwa → nanone kugira ngo usibe
+355	irasiba ibimenyetso...
+356	huzanya ibimenyetso ubu
+357	ibimenyetso byubatswe: {}
+358	ibimenyetso ntibishoboye kubakwa: {}
+359	nta bimenyetso byo kubaka
+360	terminal ntishobora kubaka ibimenyetso itifitiye uburenganzira
+361	kohereza igenamiterere n'ibyikunzwe
+362	injiza igenamiterere n'ibyikunzwe
+363	kanda Enter cyangwa → nanone kugira ngo usimbure igenamiterere n'ibyikunzwe
+364	igenamiterere n'{} byoherejwe kuri {path}
+365	byinjijwe: igenamiterere n'{} biva kuri {path} bisimbuye ibyo byari hano
+366	nta cyinjijwe, kandi nta cyahindutse: {reason}
+367	1 gukunda
+368	{} gukunda
+369	nta bimenyetso
+370	byasibwe: {}
+371	nta cyo gusiba: ibimenyetso byari byaragiye
+372	ibimenyetso ntibyasibwe: {}
+373	{} dosiye
+374	{} dosiye
+375	uburenganzira bwanze, bityo nta cyahagaritswe:
+376	nka administrator, kora:
+377	serivisi ihagaze kandi nta searchd y'iyi nshingiro ikora
+378	serivisi ihagaze, ariko searchd iracyakora:
+379	searchd yose y'iyi nshingiro yagiye, ariko serivisi ntiyahagaze
+380	nta cyarekuwe: serivisi ntiyahagaze kandi searchd iracyakora:
+381	serivisi ntiyahagaze
+382	nta searchd isigaye
+383	iracyakora:
+384	ku
+385	kuzima
+386	igenamiterere ntiryabitswe: {reason}
+387	imfunguzo ntiyashoboye gushyirwaho: {reason}
+388	imfunguzo ya Wayland ikeneye gdbus, idashyizweho; shyira mfunguzo kuri `rgxy --toggle` muri compositor yawe
+389	iyi session ya Wayland nta portal ya GlobalShortcuts ifite; shyira mfunguzo kuri `rgxy --toggle` muri compositor yawe
+390	portal ya Wayland yanze mfunguzo; shyira mfunguzo kuri `rgxy --toggle` muri compositor yawe
+391	portal ya Wayland yaretse gusubiza, bityo mfunguzo irazimye; shyira mfunguzo kuri `rgxy --toggle` muri compositor yawe
+392	gusubiramo ibara biragoye gusoma: {reason}
+393	{key} yashyizwe muri settings.json: ihindurireyo
+394	iby'ibanze byasubijwe, uretse imfunguzo zashyizwe muri settings.json
+395	izina
+396	ayungurura
+397	indimi
+398	Hejuru/Hasi hitamo ayungurura · Enter iyifata · Tab ihindura ikibuga · Esc irahagarika
+399	Enter ibika itegi · Tab ihindura ikibuga · Esc irahagarika
+400	umuringa wuzuye: {count} amategi ni yo nyinshi yerekanwa
+401	itondekanya ry'urutonde
+402	bihuje neza
+403	izina (A–Z)
+404	byahinduwe (ibyavuba mbere)
+405	itondekanya ry'ibimenyetso
+406	✓
+407	--pick ikeneye --query: picker ayungurura imisaruro yo gushakisha
+408	aderesi ya serivisi (daemon) itazwi: nta XDG_CACHE_HOME cyangwa HOME yashyizweho
+409	--fzf-binary ikeneye inzira
+410	--fzf-arg ikeneye impaka
+411	--query ikeneye inyandiko
+412	--limit ikeneye imibare
+413	--limit ikeneye imibare: {value}
+414	--endpoint ikeneye aderesi
+415	impaka itazwi `{other}`
+416	endpoint itazwi: {text} (koresha pipe:<name>, uds:<path> cyangwa stdio)
+417	kwandika kwapfuye: {err}
+418	picker ikeneye terminal
+419	imisaruro ntiyageze kuri picker: {e}
+420	nta screen y'ibishushanyo; terminal ni yo mpamvu yindi
+421	idirishya ryo hejuru rifite backend kuri Windows, Linux na FreeBSD; terminal ni yo mpamvu yindi hano
+422	rgxy: launcher iracyakora; yasabwe kuza imbere
+423	rgxy: launcher iracyakora, kandi ntiyashubije; koresha mfunguzo yayo cyangwa ikirango cyayo
+424	1 icyinjijwe
+425	{} ibyinjijwe
+426	hashize
+427	ururimi
+428	auto (system)
+429	ururimi: {}
+430	ururimi rufunze muri settings.json

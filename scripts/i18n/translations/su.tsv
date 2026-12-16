@@ -1,0 +1,418 @@
+0	Buka
+1	Buka folder
+2	Buka dina éditor
+3	Buka terminal di dieu
+4	Salin jalur
+5	Salin nami
+6	Salin jalur folder
+7	Salin eusi sawangan
+8	Sawangan
+9	Tab anyar
+10	Edit tab
+11	Duplikat tab
+12	Buka deui tab nu ditutup
+13	Pin / unpin tab
+14	Tutup tab
+15	Tutup tab séjén
+16	Pindahkeun tab ka kénca
+17	Pindahkeun tab ka katuhu
+18	Ganti warna tab
+19	Simpen tab
+20	Ganti mode pilarian
+21	Aktifkeun sawangan belah
+22	Tindakan
+23	Jalankeun daemon
+24	{} teu boga sawangan
+25	hiji folder
+26	hiji dokumen
+27	hiji gambar
+28	hiji video
+29	hiji file audio
+30	hiji program
+31	hiji file
+32	adapter
+34	euweuh eusi
+35	euweuh sambungan ka daemon
+36	daemon nuju ngamimitian; indéks kahijina nuju didamel
+37	daemon teu ngajawab tepat waktu: {e}
+38	daemon ngajawab goreng: {e}
+39	euweuh daemon di {}; {}
+40	nami ditéang sacara lokal ({}); pilarian eusi peryogi daemon; lingkup: {}
+41	indéks dibaca tina disk, {} lami, {}
+42	indéks didamel, {} lami, {}
+43	didamel dina {}
+44	cache dibaca dina {}
+45	Nyiapkeun indéks lokal…
+46	Ngadamel indéks lokal…
+47	acan di-scan: pilarian kahiji ngadamelna
+48	indéks nuju ngamimitian di latar
+49	nyiapkeun indéks di latar
+50	ngadamel indéks di latar
+51	scan gagal: {}
+52	tangkal teu dituturkeun deui ku daemon
+53	daemon teu nuturkeun tangkal ieu: indéks mangrupa snapshot
+54	pilarian nami gagal
+55	pilarian eusi gagal
+56	pilarian nami teu masihan hasil; euweuh file nu tiasa dibaca
+57	rgx ngan ngajawab dina lingkup pilarian nami, sareng tanpa daemon teu aya pilarian pisan
+58	lapisan eusi peryogi daemon (searchd) atanapi rgx dina PATH
+59	teu aya waktos kanggo rgx
+60	lingkup janten siap telat: jandéla nyaéta {}
+61	lingkup teu siap dina {}
+62	lingkup teu siap
+63	rgx teu ngajawab pamundut simbol
+64	rgx teu tiasa dijalankeun: {e}
+65	rgx teu ngabalikeun nanaon
+66	rgx gagal ({status})
+67	rgx teu ngajawab dina {}
+68	rgx réngsé tanpa ngajawab
+69	euweuh hasil kanggo “{}”
+70	tab “{tab}” nyaring {filters} · Ctrl+Tab pikeun ngaganti
+71	euweuh file nu dibéntangan · pencét Ctrl+D dina hasil pikeun ngabéntangan
+72	ketik pikeun néangan · > pikeun paréntah · F1 pikeun tombol
+73	ngabuka sareng nutup jandéla
+74	ngagerakkeun pilihan
+75	nutup pitulung, sawangan, ménu, teras jandéla
+76	mupus kecap sateuacan caret
+77	mupus kecap saatos caret
+78	milih sadaya téks dina widang
+79	ngagerakkeun caret ka awal widang
+80	ngagerakkeun caret ka ahir widang
+81	ngagerakkeun caret ka awal kecap sateuacanna
+82	ngagerakkeun caret ka ahir kecap saatosna
+83	pilarian nu dianggo sateuacan ieu
+84	pilarian nu dianggo saatos ieu
+85	ngosongkeun widang
+86	motong téks nu dipilih
+87	undo atanapi redo éditan panungtung
+88	ngalegaan pilihan ku kecap
+89	témpél tina clipboard
+90	klik-katuhu widang: daptar urutan · klik-katuhu baris: tindakan
+91	ngabuka salah sahiji ti 9 hasil kahiji
+92	ngabuka setélan
+93	nyelapkeun baris anyar (input.newline); ngabuka folder nalika tombol séjén nyaéta newline
+94	ngabuka kaca daptar, atanapi sawangan nalika dibuka
+95	mupus karakter dina caret
+96	nandaan baris sareng gerak: batch copy (Ctrl+C) sareng béntang (Ctrl+D)
+97	ngaganti ka tab 1–9
+98	ngagerakkeun tab aktif ka kénca / katuhu
+99	ngagerakkeun caret: hiji karakter, awal jeung ahir, ku kecap
+100	ngaréngsékeun paréntah atanapi kecap saringan
+101	pilarian nu dianggo sateuacanna, mundur jeung maju
+102	ngabuka jeung nutup pitulung ieu
+103	milih baris dina pointer; ngajalankeun tindakan dina kolom tindakan
+104	ngabukana
+105	ngagerakkeun pilihan tilu baris; ngagulung sawangan nalika dibuka
+106	zoom in / out / reset (atanapi Ctrl+wheel)
+107	euweuh tab {n}
+108	euweuh hasil {n}
+109	sawangan belah peryogi sahenteuna 100 kolom
+110	témpél nyaéta tombol terminal sorangan (sering Ctrl+Shift+V)
+111	>daemon ngamimitianana
+112	nuju ngamimitian daemon…
+113	daemon nuju ngamimitian; widang ngajawab pas tos aktif
+114	daemon teu tiasa didaptarkeun:
+115	rgy-autostart teu aya di gigireun launcher, janten daemon teu tiasa dimimitian ti dieu
+116	éntri login launcher teu tiasa ditulis: {}
+117	tombol didaptarkeun di dieu · Esc mundur
+118	Néangan file, aplikasi atanapi paréntah…
+119	{} teu tiasa dibuka ({})
+120	euweuh rohangan pikeun tindakan
+121	layar nolak permukaan transparan
+124	clipboard nuju sibuk
+125	clipboard euweuh téks
+126	clipboard teu tiasa dikosongkeun
+127	memori clipboard teu tiasa dicadangkeun
+128	memori clipboard teu tiasa dikonci
+129	jalur teu tiasa kana clipboard
+130	euweuh nu tiasa ditempel
+131	jalur disalin
+132	nami disalin
+133	jalur folder disalin
+134	eusi disalin
+135	{count} jalur disalin
+136	tab disimpen: {name}
+137	tab dibéntangan: {name}
+138	tab teu dibéntangan: {name}
+139	tab dibuka deui: {name}
+140	euweuh tab nu nembé ditutup pikeun dibuka deui
+141	tab “{name}” dibéntangan (unpin sateuacan nutup)
+142	tab diduplikasi: {name}
+143	tab diropéa: {name}
+144	teu tiasa ngajalankeun éditor: {e}
+145	terminal dibuka
+146	pilihan disalin
+147	euweuh hasil
+148	euweuh hasil nu dipilih
+149	riwayat teu tiasa dibaca: {err}
+150	riwayat teu disimpen: {reason}
+151	setélan teu tiasa dibaca: {err}
+152	potong jalan global teu dipasang: {reason}
+153	riwayat
+154	riwayat pilarian teu tiasa dibaca: {err}
+155	riwayat pilarian teu disimpen: {reason}
+156	file teu tiasa dibaca: {e}
+157	file binér · {}
+158	{} bait
+159	{} bait
+160	{} éntri
+161	{} éntri
+162	(file kosong)
+163	… {} baris di luhur
+164	rgxy — néangan file, aplikasi atanapi paréntah
+166	Néangan
+167	Setélan
+168	Edit settings.json
+169	Kaluar
+170	citak jalur
+171	folder nu nahanana
+172	jalur, pikeun disalin
+173	baris kahiji file
+174	daptar ieu
+175	setélan, dina file
+176	jalankeun daemon sareng: rgy-autostart install
+177	setélan aya di {}
+178	tombol
+179	nanya naha badé ninggalkeun sési
+180	nutup panel, teras nanya sateuacan sési réngsé
+181	ninggalkeun rgy?
+182	terminal bakal balik deui ka shell
+183	← → · y ninggalkeun · n cicing · Esc cicing
+184	ninggalkeun
+185	cicing
+186	↑ ↓ milih · Tab ngalengkepan · Enter ngajalankeun · Esc nutup
+187	paréntah teu kanyahoan
+188	euweuh tindakan
+189	folder
+190	terminal teu tiasa muka folder — ieu folder nu nahanana:
+191	salin
+192	terminal euweuh clipboard — salin jalur ti dieu:
+193	sawangan — {}
+194	dibuka
+195	dibuka {} nganggo program standar
+196	teu tiasa muka {}: {}
+197	dibuka folder nu nahan {}
+198	teu tiasa muka folder tina {}: {}
+199	buka terminal
+200	dibuka terminal kanggo {}
+201	teu tiasa muka terminal kanggo {}: {}
+202	terminal teu tiasa muka shell dina mode ieu — folder: {}
+203	disalin {} kana clipboard
+204	ditulis {} kana clipboard terminal
+205	teu tiasa nyalin {} kana clipboard: {}
+206	témpél
+207	clipboard euweuh téks — témpél nganggo potong jalan terminal anjeun
+208	tindakan — {}
+209	↑ ↓ pindah · Enter ngajalankeun · Esc nutup
+210	← → ganti · ↑ ↓ pindah · Esc nutup
+211	setélan parantos disimpen
+212	setélan teu disimpen: {}
+213	ketik pikeun néangan
+214	ketik pikeun néangan · > paréntah · / palét · F1 tombol
+215	{} file sareng folder
+216	{} file atanapi folder
+217	cacah teu kanyahoan
+218	nuju néangan…
+219	{} hasil
+220	{} hasil
+221	{} ditembongkeun · aya deui
+222	{} ditembongkeun · aya deui
+223	[awan]
+225	tina "{query}"
+226	nami
+227	eusi
+228	nuju maca…
+229	thread nu nanya ka daemon maot
+230	rgx réngsé goreng: {e}
+231	tindakan nyekel keyboard
+232	↑ ↓ milih · Tab ngalengkepan · Enter ngajalankeun · Esc nutup
+233	File dibéntangan
+234	Téma
+235	Abaikan dina .rgyignore
+236	Nambahkeun {pattern} kana .rgyignore
+237	Teu tiasa ngaropéa .rgyignore: {e}
+238	pilih téma
+239	gelap
+240	caang
+241	Téma
+242	↑ ↓ sawangan · Enter nerapkeun · Esc ngabatalkeun
+243	téma diset ka {name}
+244	téma teu kanyahoan: {name}
+245	--theme peryogi nami téma
+246	téma diset dina settings.json
+247	kahiji
+248	rata-rata
+251	tulis paréntah: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	paréntah teu kanyahoan: >{name}
+253	Setélan
+254	téma
+255	lébar
+256	baris
+257	posisi
+258	transparansi
+260	tab
+261	+ tina tab
+262	tetep pilarian per tab
+263	kénca
+264	katuhu
+265	nami tab
+266	saringan tab
+267	basa tab
+268	urutan tab
+269	basa standar
+271	otomatis
+272	tab salajengna
+273	tab sateuacanna
+274	tab anyar
+275	tutup tab
+276	béntang
+277	tab salajengna
+278	tab sateuacanna
+279	tab anyar
+280	nutup tab aktif
+281	ngabéntangan file nu dipilih, atanapi ngaleungitkeun béntangna
+282	dibéntangan: {path}
+283	béntang geus dileungitkeun: {path}
+284	mupus kecap
+285	mupus kecap saatosna
+286	kosongkeun
+287	pilih sadaya
+288	caret ka awal
+289	caret ka ahir
+290	kecap kénca
+291	kecap katuhu
+292	riwayat mundur
+293	riwayat maju
+294	pencét tombol…
+295	tombol éta teu kanyahoan ku launcher
+296	buka nganggo
+297	double-tap jandéla
+298	téma terminal
+299	téma pamilih
+300	argumén pamilih
+301	téma poék otomatis
+302	téma caang otomatis
+303	tampilan bar kosong
+304	tata perenah sawangan
+305	otomatis
+306	hint
+307	nembé
+308	béntang
+309	overlay
+310	belah
+311	gulung gancang
+312	Esc mupus pilarian heula
+313	tombol multiline
+314	Shift+Enter
+317	Enter (Ctrl+Enter ngabuka)
+319	témbongkeun sadaya
+320	sumputkeun duplikat
+321	sumputkeun sadaya
+322	file awan
+323	témbongkeun sadaya
+324	sumputkeun awan
+325	awan wungkul
+326	balikeun standar
+327	pencét Enter atanapi → deui pikeun balikeun standar
+328	buka settings.json
+330	dibuka {path}
+331	tampilan timing
+332	grafik + statistik
+333	panungtung + rata-rata
+334	panungtung wungkul
+335	statistik wungkul
+336	disumputkeun
+337	gaya grafik timing
+338	batang véktor
+339	blok unicode
+340	pojok jandéla
+341	buleud
+342	seukeut
+343	highlight hover mouse
+344	panungtun sisi robah ukuran
+345	lébar dikonci dina settings.json
+346	lébar dibalikkeun ka standar
+347	zoom {pct}%
+348	zoom dibalikkeun ka 100%
+349	overlay.zoom dikonci dina settings.json
+350	canggih
+351	eureunkeun daemon sareng tutup sadaya searchd
+352	indéks
+353	mupus indéks sareng ngadamel deui
+354	pencét Enter atanapi → deui pikeun mupus
+355	nuju mupus indéks…
+356	singkronkeun indéks ayeuna
+357	indéks didamel deui: {}
+358	indéks teu tiasa didamel deui: {}
+359	euweuh indéks nu badé didamel deui
+360	terminal teu tiasa ngadamel deui indéks nu lain bogana
+361	ékspor setélan sareng béntang
+362	impor setélan sareng béntang
+363	pencét Enter atanapi → deui pikeun ngaganti setélan sareng béntang
+364	setélan sareng {} diékspor kana {path}
+365	diimpor: setélan sareng {} tina {path} ngaganti nu aya di dieu
+366	euweuh nu diimpor, sareng euweuh nu robah: {reason}
+367	1 béntang
+368	{} béntang
+369	euweuh indéks
+370	dipupus: {}
+371	euweuh nu dipupus: indéks geus euweuh
+372	indéks teu dipupus: {}
+373	{} file
+374	{} file
+375	élévasi ditolak, janten euweuh nu eureun:
+376	salaku administrator, jalankeun:
+377	layanan eureun sareng euweuh searchd tina instalasi ieu nu nuju jalan
+378	layanan eureun, tapi searchd nuju jalan:
+379	unggal searchd tina instalasi ieu tos teu aya, tapi layanan teu eureun
+380	euweuh nu dibébaskeun: layanan teu eureun sareng searchd nuju jalan:
+381	layanan teu eureun
+382	euweuh searchd nu nyesa
+383	nuju jalan:
+384	on
+385	off
+386	setélan teu disimpen: {reason}
+387	potong jalan teu tiasa diaktipkeun: {reason}
+388	portal potong jalan Wayland peryogi gdbus, nu teu dipasang; beungkeut tombol kana `rgxy --toggle` dina kompositor anjeun
+389	sési Wayland ieu euweuh portal GlobalShortcuts; beungkeut tombol kana `rgxy --toggle` dina kompositor anjeun
+390	portal Wayland nolak potong jalan; beungkeut tombol kana `rgxy --toggle` dina kompositor anjeun
+391	portal Wayland eureun ngajawab, janten potong jalan pareum; beungkeut tombol kana `rgxy --toggle` dina kompositor anjeun
+392	warna overrides hésé dibaca: {reason}
+393	{key} diset dina settings.json: edit di dinya
+394	standar dibalikkeun, iwal tombol nu diset dina settings.json
+395	nami
+396	saringan
+397	basa
+398	Up/Down milih saringan · Enter milih · Tab pindah widang · Esc ngabatalkeun
+399	Enter simpen tab · Tab pindah widang · Esc ngabatalkeun
+400	strip pinuh: {count} tab nu paling loba ditembongkeun
+401	daptar urutan
+402	cocog pangalusna
+403	nami (A–Z)
+404	diropéa (panganyarna kahiji)
+405	urutan indéks
+406	✓
+407	--pick peryogi --query: pamilih nyaring hasil pilarian
+408	alamat daemon teu kanyahoan: XDG_CACHE_HOME atanapi HOME teu diset
+409	--fzf-binary peryogi jalur
+410	--fzf-arg peryogi argumén
+411	--query peryogi téks
+412	--limit peryogi nomer
+413	--limit peryogi nomer: {value}
+414	--endpoint peryogi alamat
+415	opsi teu kanyahoan `{other}`
+416	endpoint teu kanyahoan: {text} (anggo pipe:<name>, uds:<path> atanapi stdio)
+417	tulisan gagal: {err}
+418	pamilih peryogi terminal
+419	hasil teu nepi ka pamilih: {e}
+420	euweuh layar grafis; antarmuka terminal nyaéta alternatifna
+421	jandéla ngambang boga backend dina Windows, Linux sareng FreeBSD; antarmuka terminal nyaéta alternatifna di dieu
+422	rgxy: launcher tos jalan; dipénta pikeun ka hareup
+423	rgxy: launcher tos jalan, sareng teu ngajawab; anggo potong jalan atanapi ikon na
+424	1 éntri
+425	{} éntri
+426	kaluwat
+427	basa
+428	otomatis (sistém)
+429	basa: {}
+430	basa dikonci dina settings.json

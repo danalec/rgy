@@ -1,0 +1,418 @@
+0	Kichay
+1	Carpeta kichay
+2	Editorpi kichay
+3	Terminalpi kaypi kichay
+4	Ñan copia
+5	Suti copia
+6	Carpeta ñan copia
+7	Qhawarimuy qillqakunata copia
+8	Qhawarimuy
+9	Musuq tab
+10	Tab allichay
+11	Tab iskaychay
+12	T'inkisqa tab kichay
+13	Tab chinkachiy / amachay
+14	Tab wichqay
+15	Wakin tabkunata wichqay
+16	Tab lloq'eman apay
+17	Tab pañaman apay
+18	Tab llimp'iyta tikray
+19	Tab waqaychay
+20	Maskay kamachiy tikray
+21	Qhawarimuy t'aqay
+22	Ruwaykuna
+23	Daemon qallarichiy
+24	{} manan qhawarimuy kanchu
+25	carpeta
+26	qillqasqa
+27	ila
+28	vidio
+29	uyay qillqa
+30	programa
+31	qillqa
+32	adaptadorkuna
+34	manan kanchu qillqasqa
+35	daemonwan mana t'inkisqa
+36	daemon qallarichkan; ñawpaq indeks qillqachkan
+37	daemon manan pacha jina kutichinchu: {e}
+38	daemon mana allin kutichin: {e}
+39	manan kanchu daemon kaypi: {}; {}
+40	uti maskay kaypi ruwakun ({}); qillqasqa maskay daemonwan; chaskiy: {}
+41	indeks diskopi, {} ñawpa, {}
+42	indeks ruwasqa, {} ñawpa, {}
+43	ruwasqa {}
+44	kache qillqasqa {}
+45	Indeks qallariy…
+46	Indeks ruway…
+47	manan qhawasqachu: ñawpaq maskaymi ruwan
+48	indeks qallarichkan
+49	indeks qallarichkan
+50	indeks ruwachkan
+51	maskay mana atinchu: {}
+52	daemon manan kay k'ulluta qatiñchu
+53	daemon manan kay k'ulluta qatiñchu: indeksqa qhawarimuylla
+54	suti maskay mana atinchu
+55	qillqasqa maskay mana atinchu
+56	suti maskay manan imatapas tarinchu; manan kanchu qillqakuna qhawananpaq
+57	rgx suti maskayllapi kutichin, daemon mana kashaqtinqa manan kashanchu
+58	qillqasqa maskay daemon (searchd) o rgx PATH-pi kashananku
+59	rgx-paq manan pacha kanchu
+60	chaskiyqa qhepalla: t'inkiyqa {}
+61	chaskiy manan {} kashanchu
+62	chaskiy manan kashanchu
+63	rgx manan suti maskaykunata kutichinchu
+64	rgx manan ruwayta atinchu: {e}
+65	rgx manan imatapas tarinchu
+66	rgx mana atinchu ({status})
+67	rgx manan {} kutichinchu
+68	rgx mana kutichispa tukunchu
+69	manan kanchu “{}”
+70	tab “{tab}” maskay {filters} · Ctrl+Tab tikranapaq
+71	manan kanchu qillqakuna markasqa · Ctrl+D resultadopi markanapaq
+72	maskananpaq qillqay · > kamachiykunapaq · F1 lliykunapaq
+73	t'inkiy kichaypas wichqaypas
+74	maskay tikray
+75	liykuna wichqay, qhawarimuy, ruwaykuna, t'inkiy
+76	qillqata qhipamanta pichay
+77	qillqata ñawpamanta pichay
+78	llapa qillqata akllay
+79	qillqata qallariyman apay
+80	qillqata tukuyman apay
+81	qillqata ñawpa rimay qallariyman apay
+82	qillqata qhipa rimay tukuyman apay
+83	ñawpaq maskay
+84	qhipaq maskay
+85	qillqata pichay
+86	akllasqa qillqata kuchuy
+87	ñawpaq allichayta kutichiy o yapay
+88	akllayta rimaykunawan yapay
+89	qillqata t'inkiy
+90	paña k'uyuy: listay tikray · row: ruwaykuna
+91	9 resultadokunata kichay
+92	allichay kichay
+93	musuq liyi (input.newline); carpeta kichay
+94	listay t'aqay
+95	qillqata pichay
+96	row markay: copia (Ctrl+C) o marka (Ctrl+D)
+97	tab 1–9 tikray
+98	tab lloq'eman / pañaman apay
+99	qillqata apay: liyi, qallariy, tukuy, rimaykuna
+100	kamachiy tukuy
+101	ñawpa maskaykuna
+102	liykuna kichay
+103	row akllay
+104	kichay
+105	3 row tikray
+106	zoom tikray (o Ctrl+wheel)
+107	manan kanchu tab {n}
+108	manan kanchu resultado {n}
+109	t'aqasqa qhawarimuy 100 columnakuna munashan
+110	t'inkiy terminalpa lliynin (Ctrl+Shift+V)
+111	>daemon qallarichiy
+112	daemon qallarichkan…
+113	daemon qallarichkan; t'inkiy maskashan
+114	daemon mana qillqachinchu:
+115	rgy-autostart manan kashanchu
+116	manan qillqayta atinchu: {}
+117	liykuna kaypi · Esc kutiy
+118	Qillqakuna, programakuna maskay…
+119	mana atinchu {} ({})
+120	manan kanchu ruwaykunapaq
+121	t'inkiy mana atinchu
+124	t'inkiy occupado
+125	t'inkiy manan qillqayuq
+126	mana pichay atinchu
+127	mana waqaychay atinchu
+128	mana wichqay atinchu
+129	mana ñanta atinchu
+130	manan kanchu imatapas t'inkiy
+131	ñan copia
+132	suti copia
+133	carpeta ñan copia
+134	qillqasqa copia
+135	{count} ñankuna copia
+136	tab waqaychasqa: {name}
+137	tab amachasqa: {name}
+138	tab kacharichisqa: {name}
+139	tab kichay: {name}
+140	manan kanchu t'inkisqa tab
+141	tab “{name}” amachasqa
+142	tab iskaychay: {name}
+143	tab tikray: {name}
+144	mana atinchu editor: {e}
+145	terminal kichay
+146	akllay copia
+147	manan resultado
+148	manan resultado akllasqa
+149	manan ñawpaq maskayta atinchu: {err}
+150	manan ñawpaq maskayta waqaychanchu: {reason}
+151	manan allichayta atinchu: {err}
+152	manan drecera allichaychu: {reason}
+153	ñawpaq maskay
+154	manan ñawpaq maskaykuna: {err}
+155	manan ñawpaq maskaykuna waqaychanchu: {reason}
+156	manan liyiyta atinchu: {e}
+157	qillqa binari · {}
+158	{} bytes
+159	{} byte
+160	{} ruraq
+161	{} ruraq
+162	(qillqa ch'usaq)
+163	… {} liyikuna ñawpaqpi
+164	rgxy — maskay
+166	Maskay
+167	Allichay
+168	allichay settings.json
+169	Lloqsiy
+170	ñan qillqay
+171	carpeta
+172	ñan copia
+173	ñawpaq liyikuna
+174	kay lista
+175	allichaykuna
+176	daemon: rgy-autostart install
+177	allichaykuna kaypi {}
+178	liykuna
+179	lluqsiy
+180	wichqay
+181	rgy-manta lluqsiy?
+182	terminal shellman kutin
+183	← → · y lluqsiy · n kashay · Esc kashay
+184	lluqsiy
+185	kashay
+186	↑ ↓ akllay · Tab tukuy · Enter ruway · Esc wichqay
+187	kamachiy mana riqsisqa
+188	manan kanchu imatapas
+189	carpeta
+190	terminal manan atinchu carpeta kichay
+191	copia
+192	terminal manan kanchu t'inkiy
+193	qhawarimuy — {}
+194	kichasqa
+195	kichasqa {}
+196	mana kichay {}: {}
+197	kichasqa carpeta
+198	mana kichay carpeta {}: {}
+199	kichay terminal
+200	kichasqa terminal {}
+201	mana kichay terminal {}: {}
+202	terminal mana atinchu
+203	copia {}
+204	qillqasqa {}
+205	mana copia {}: {}
+206	t'inkiy
+207	terminal manan t'inkiychu
+208	ruwaykuna — {}
+209	↑ ↓ tikray · Enter ruway · Esc wichqay
+210	← → tikray · ↑ ↓ tikray · Esc wichqay
+211	allichaykuna waqaychasqa
+212	allichaykuna mana waqaychasqa: {}
+213	maskay
+214	maskay · > kamachiykuna · / paleta · F1 lliykuna
+215	{} qillqakuna carpetakunapas
+216	{} qillqa o carpeta
+217	manan yachanchu
+218	maskashan…
+219	{} resultadokuna
+220	{} resultado
+221	{} rikhurimun
+222	{} rikhurimun
+223	[cloud]
+225	"{query}"-manta
+226	sutikuna
+227	qillqasqa
+228	liyishasqa…
+229	daemon t'inkiy wañusqa
+230	rgx mana allin: {e}
+231	ruwaykuna t'inkiy kashan
+232	↑ ↓ akllay · Tab tukuy · Enter ruway · Esc wichqay
+233	Qillqakuna markasqa
+234	Llimp'iy
+235	.rgyignore-pi ch'usaqyachiy
+236	{pattern} yapasqa .rgyignore-man
+237	mana tikray atinchu .rgyignore: {e}
+238	llimp'iy akllay
+239	yana
+240	killachasqa
+241	Llimp'iykuna
+242	↑ ↓ qhawarimuy · Enter ruway · Esc cancelay
+243	llimp'iy {name}
+244	llimp'iy mana riqsisqa: {name}
+245	--theme llimp'iyta munashan
+246	llimp'iy settings.json-pi
+247	ñawpaq
+248	avg
+251	kamachiy: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	kamachiy mana riqsisqa: >{name}
+253	Allichaykuna
+254	llimp'iy
+255	rakun
+256	rowkuna
+257	kaynin
+258	translucencia
+260	tabkuna
+261	tabkuna +
+262	tab-paq maskay
+263	lloq'e
+264	paña
+265	tab suti
+266	tab filtroukuna
+267	tab rimaykuna
+268	tab liyiy
+269	rimaykuna
+271	auto
+272	tab qhipaq
+273	tab ñawpaq
+274	musuq tab
+275	tab wichqay
+276	markay
+277	tab qhipaq
+278	tab ñawpaq
+279	musuq tab
+280	tab wichqay
+281	markay
+282	markasqa: {path}
+283	marka chinkasqa: {path}
+284	rimay pichay
+285	rimay pichay
+286	pichay
+287	akllay
+288	qallariy
+289	tukuy
+290	rimay lloq'e
+291	rimay paña
+292	ñawpaq
+293	qhipaq
+294	liyi…
+295	liyi mana riqsisqa
+296	kichay
+297	t'inkiy
+298	terminal llimp'iy
+299	selector llimp'iy
+300	selector kamachiykuna
+301	auto yana llimp'iy
+302	auto killachasqa llimp'iy
+303	barra ch'usaq
+304	qhawarimuy
+305	auto
+306	hint
+307	recente
+308	markasqa
+309	overlay
+310	t'aqay
+311	fast
+312	Esc pichay
+313	liyi
+314	Shift+Enter
+317	Enter
+319	llapa
+320	duplicadokuna pakay
+321	llapa pakay
+322	cloud
+323	llapa rikuchiy
+324	cloud pakay
+325	cloudllapa
+326	defaults
+327	Enter o →
+328	kichay settings.json
+330	kichasqa {path}
+331	tiempo
+332	gráfico
+333	último
+334	último
+335	estadística
+336	pakay
+337	tiempo estiloy
+338	vector
+339	unicode
+340	ventana
+341	redondo
+342	kirku
+343	mouse
+344	resize
+345	settings.json
+346	default
+347	zoom {pct}%
+348	zoom 100%
+349	overlay.zoom
+350	avanzado
+351	daemon
+352	indeks
+353	indeks pichay
+354	Enter o →
+355	pichashan…
+356	indeks sync
+357	indeks ruwasqa: {}
+358	mana indeks: {}
+359	manan indeks
+360	terminal
+361	exportar
+362	importar
+363	Enter o →
+364	settings, {} {path}-man
+365	importado: {path}
+366	mana importado: {reason}
+367	1 marka
+368	{} markakuna
+369	manan indeks
+370	pichasqa: {}
+371	manan kanchu
+372	indeks mana pichasqa: {}
+373	{} qillqa
+374	{} qillqakuna
+375	mana atinchu:
+376	administrador:
+377	daemon
+378	daemon kashan
+379	daemon manan
+380	mana kacharichinchu:
+381	daemon
+382	daemon manan
+383	kashan:
+384	on
+385	off
+386	mana waqaychasqa: {reason}
+387	mana atinchu: {reason}
+388	Wayland hotkey portalqa gdbus nisqata necesitan, manataq churasqachu kachkan; compositorniykipi huk llaveta `rgxy --toggle` nisqaman t'inkiy
+389	kay Wayland sesiónqa manam GlobalShortcuts portalniyuqchu; compositorniykipi huk llaveta `rgxy --toggle` nisqaman t'inkiy
+390	Wayland portalqa hotkey nisqata mana chaskirqanchu; compositorniykipi huk llaveta `rgxy --toggle` nisqaman t'inkiy
+391	Wayland portalqa manaña kutichinchu, chayrayku hotkey wañuchisqa kachkan; compositorniykipi huk llaveta `rgxy --toggle` nisqaman t'inkiy
+392	llimp'iy: {reason}
+393	{key} settings.json
+394	defaults
+395	suti
+396	maskaykuna
+397	rimaykuna
+398	↑ ↓ akllay · Enter ruway · Tab tikray · Esc cancelay
+399	Enter waqaychay · Tab tikray · Esc cancelay
+400	full: {count}
+401	lista
+402	millay
+403	suti (A–Z)
+404	tikrasqa (ñawpaq)
+405	indeks
+406	✓
+407	--pick --query
+408	daemon
+409	--fzf-binary
+410	--fzf-arg
+411	--query
+412	--limit
+413	--limit: {value}
+414	--endpoint
+415	{other}
+416	endpoint: {text}
+417	mana: {err}
+418	terminal
+419	resultadokuna: {e}
+420	terminal
+421	terminal
+422	rgxy: qallarichiqqa ñam purichkanña; ñawpaqman hamunanpaq mañasqa karqan
+423	rgxy: qallarichiqqa ñam purichkanña, manataq kutichirqanchu; hotkeyninwan utaq icononwan llamk'achiy
+424	1 ruraq
+425	{} ruraq
+426	ñawpaq
+427	rimay
+428	auto (sistema)
+429	rimay: {}
+430	rimay settings.json

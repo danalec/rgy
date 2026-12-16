@@ -1,0 +1,418 @@
+0	Deschide
+1	Deschide dosar
+2	Deschide în editor
+3	Deschide terminalul aici
+4	Copiază calea
+5	Copiază numele
+6	Copiază calea dosarului
+7	Copiază conținutul previzualizării
+8	Previzualizare
+9	Tab nou
+10	Editează tab
+11	Duplică tab
+12	Redeschide tabul închis
+13	Fixează / anulează fixarea tabului
+14	Închide tabul
+15	Închide celelalte taburi
+16	Mută tabul la stânga
+17	Mută tabul la dreapta
+18	Comută culoarea tabului
+19	Salvează tabul
+20	Comută modul de căutare
+21	Comută previzualizarea separată
+22	Acțiuni
+23	Pornește daemonul
+24	{} nu are previzualizare
+25	un dosar
+26	un document
+27	o imagine
+28	un video
+29	un fișier audio
+30	un program
+31	un fișier
+32	adaptoare
+34	fără conținut
+35	fără conexiune la daemon
+36	daemonul pornește; prima sa indexare este în curs de construire
+37	daemonul nu a răspuns la timp: {e}
+38	daemonul a răspuns greșit: {e}
+39	nu există daemon în {}; {}
+40	numele sunt căutate local ({}); căutarea în conținut are nevoie de daemon; domeniu: {}
+41	index citit de pe disc, {} vechi, {}
+42	index construit, {} vechi, {}
+43	construit în {}
+44	cache citit în {}
+45	Se pregătește indexul local…
+46	Se construiește indexul local…
+47	încă nu a fost scanat: prima căutare îl construiește
+48	indexul pornește în fundal
+49	pregătirea indexului în fundal
+50	construirea indexului în fundal
+51	scanarea a eșuat: {}
+52	arborele nu mai este urmărit de daemon
+53	daemonul nu urmărește acest arbore: indexul este un instantaneu
+54	căutarea numelui a eșuat
+55	căutarea conținutului a eșuat
+56	jumătatea numelui nu a dat niciun rezultat; nu există fișiere de citit
+57	rgx răspunde doar în domeniul unei căutări de nume, și fără daemon nu a existat nicio căutare
+58	stratului de conținut îi trebuie daemonul (searchd) sau rgx pe PATH
+59	nu a mai rămas timp pentru rgx
+60	domeniul a devenit gata prea târziu: fereastra este {}
+61	domeniul nu a fost gata în {}
+62	domeniul nu a fost gata
+63	rgx nu răspunde la interogările de simboluri
+64	rgx nu a putut fi rulat: {e}
+65	rgx nu a returnat nimic
+66	rgx a eșuat ({status})
+67	rgx nu a răspuns în {}
+68	rgx s-a încheiat fără răspuns
+69	fără rezultate pentru “{}”
+70	tab “{tab}” filtrează {filters} · Ctrl+Tab pentru a comuta
+71	încă nu există fișiere marcate · apasă Ctrl+D pe un rezultat pentru a-l marca
+72	tastează pentru a căuta · > pentru comenzi · F1 pentru taste
+73	deschide și închide fereastra
+74	mută selecția
+75	închide ajutorul, previzualizarea, meniul, apoi fereastra
+76	șterge cuvântul dinaintea cursorului
+77	șterge cuvântul de după cursor
+78	selectează tot textul din câmp
+79	mută cursorul la începutul câmpului
+80	mută cursorul la sfârșitul câmpului
+81	mută cursorul la începutul cuvântului de dinainte
+82	mută cursorul la sfârșitul cuvântului de după
+83	interogarea folosită înaintea acesteia
+84	interogarea folosită după aceasta
+85	golește câmpul
+86	taie textul selectat
+87	anulează sau reface ultima editare
+88	extinde selecția pe cuvinte
+89	lipește din clipboard
+90	clic dreapta câmp: ordinea listei · clic dreapta rând: acțiuni
+91	deschide unul dintre primele 9 rezultate
+92	deschide setările
+93	inserează o linie nouă (input.newline); deschide dosarul când o altă tastă este linia nouă
+94	paginează lista, sau previzualizarea când una este deschisă
+95	șterge caracterul de la cursor
+96	marchează rândul și mută: copiere în lot (Ctrl+C) și marcare (Ctrl+D)
+97	comută la tabul 1–9
+98	mută tabul activ la stânga / dreapta
+99	mută cursorul: un caracter, începutul și sfârșitul, pe cuvinte
+100	finalizează o comandă sau un cuvânt de filtrare
+101	interogările pe care le-ai folosit înainte, înapoi și înainte
+102	deschide și închide acest ajutor
+103	selectează rândul de sub pointer; execută o acțiune în coloana de acțiuni
+104	îl deschide
+105	mută selecția trei rânduri; derulează previzualizarea când una este deschisă
+106	zoom in / out / resetare (sau Ctrl+roată)
+107	fără tab {n}
+108	fără rezultat {n}
+109	previzualizarea separată are nevoie de cel puțin 100 de coloane
+110	lipirea este propria tastă a terminalului (adesea Ctrl+Shift+V)
+111	>daemon îl pornește
+112	se pornește daemonul…
+113	daemonul pornește; câmpul răspunde imediat ce este sus
+114	daemonul nu a putut fi înregistrat:
+115	rgy-autostart nu este lângă lansator, deci daemonul nu poate fi pornit de aici
+116	intrarea de autentificare a lansatorului nu a putut fi scrisă: {}
+117	tastele sunt listate aici · Esc merge înapoi
+118	Caută fișiere, aplicații sau comenzi…
+119	{} nu a putut fi deschis ({})
+120	nu este loc pentru acțiuni
+121	ecranul a refuzat suprafața translucidă
+124	clipboard-ul este ocupat
+125	clipboard-ul nu are text
+126	clipboard-ul nu a putut fi golit
+127	memoria clipboard-ului nu a putut fi rezervată
+128	memoria clipboard-ului nu a putut fi blocată
+129	calea nu a putut merge la clipboard
+130	nimic de lipit
+131	cale copiată
+132	nume copiat
+133	calea dosarului copiată
+134	conținut copiat
+135	{count} căi copiate
+136	tab salvat: {name}
+137	tab fixat: {name}
+138	tab nefixat: {name}
+139	tab redeschis: {name}
+140	nu există un tab recent închis pentru redeschidere
+141	tabul “{name}” este fixat (anulează fixarea înainte de închidere)
+142	tab duplicat: {name}
+143	tab actualizat: {name}
+144	nu a putut lansa editorul: {e}
+145	terminal deschis
+146	selecție copiată
+147	fără rezultat
+148	niciun rezultat selectat
+149	istoricul nu a putut fi citit: {err}
+150	istoricul nu a fost salvat: {reason}
+151	setările nu au putut fi citite: {err}
+152	scurtătura globală nu a fost instalată: {reason}
+153	istoric
+154	istoricul interogărilor nu a putut fi citit: {err}
+155	istoricul interogărilor nu a fost salvat: {reason}
+156	fișierul nu a putut fi citit: {e}
+157	fișier binar · {}
+158	{} bytes
+159	{} byte
+160	{} intrări
+161	{} intrare
+162	(fișier gol)
+163	… {} linii deasupra
+164	rgxy — caută fișiere, aplicații sau comenzi
+166	Caută
+167	Setări
+168	Editează settings.json
+169	Ieșire
+170	imprimă calea
+171	dosarul care îl conține
+172	calea, pentru copiere
+173	primele linii ale fișierului
+174	această listă
+175	setările, în fișier
+176	pornește daemonul cu: rgy-autostart install
+177	setările se află în {}
+178	taste
+179	întreabă dacă să părăsească sesiunea
+180	închide panoul, apoi întreabă înainte ca sesiunea să se termine
+181	părăsești rgy?
+182	terminalul se va întoarce la shell
+183	← → · y părăsește · n rămâi · Esc rămâne
+184	părăsește
+185	rămâi
+186	↑ ↓ alege · Tab completează · Enter execută · Esc închide
+187	comandă necunoscută
+188	nimic asupra căruia să acționezi
+189	dosar
+190	terminalul nu poate deschide un dosar — acesta este cel care îl conține:
+191	copiază
+192	terminalul nu are clipboard — copiază calea de aici:
+193	previzualizare — {}
+194	deschis
+195	a deschis {} cu programul său implicit
+196	nu a putut deschide {}: {}
+197	a deschis dosarul care conține {}
+198	nu a putut deschide dosarul lui {}: {}
+199	deschide terminal
+200	a deschis un terminal pentru {}
+201	nu a putut deschide un terminal pentru {}: {}
+202	terminalul nu poate deschide un shell în acest mod — dosar: {}
+203	a copiat {} în clipboard
+204	a scris {} în clipboard-ul terminalului
+205	nu a putut copia {} în clipboard: {}
+206	lipește
+207	clipboard-ul nu are text — lipește cu scurtătura terminalului tău
+208	acțiuni — {}
+209	↑ ↓ mută · Enter execută · Esc închide
+210	← → schimbă · ↑ ↓ mută · Esc închide
+211	setările au fost salvate
+212	setările nu au fost salvate: {}
+213	tastează pentru a căuta
+214	tastează pentru a căuta · > comenzi · / paletă · F1 taste
+215	{} fișiere și dosare
+216	{} fișier sau dosar
+217	număr necunoscut
+218	se caută…
+219	{} rezultate
+220	{} rezultat
+221	{} afișate · sunt mai multe
+222	{} afișate · sunt mai multe
+223	[cloud]
+225	a "{query}"
+226	nume
+227	conținut
+228	se citește…
+229	firul care întreabă daemonul a murit
+230	rgx s-a încheiat prost: {e}
+231	acțiunile au tastatura
+232	↑ ↓ alege · Tab completează · Enter execută · Esc închide
+233	Fișiere marcate
+234	Temă
+235	Ignoră în .rgyignore
+236	{pattern} adăugat la .rgyignore
+237	Nu s-a putut actualiza .rgyignore: {e}
+238	alege tema
+239	întunecată
+240	luminoasă
+241	Teme
+242	↑ ↓ previzualizare · Enter aplică · Esc anulează
+243	temă setată la {name}
+244	temă necunoscută: {name}
+245	--theme are nevoie de un nume de temă
+246	tema este setată în settings.json
+247	primul
+248	med
+251	scrie o comandă: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	comandă necunoscută: >{name}
+253	Setări
+254	temă
+255	lățime
+256	rânduri
+257	poziție
+258	transluciditate
+260	taburi
+261	+ taburilor
+262	păstrează interogarea per tab
+263	stânga
+264	dreapta
+265	nume tab
+266	filtre tab
+267	limbi tab
+268	ordine taburi
+269	limbi implicite
+271	auto
+272	tabul următor
+273	tabul anterior
+274	tab nou
+275	închide tab
+276	marchează
+277	tabul următor
+278	tabul anterior
+279	tab nou
+280	închide tabul activ
+281	marchează fișierul selectat, sau anulează marcarea
+282	marcat: {path}
+283	marcarea a fost anulată: {path}
+284	șterge cuvânt
+285	șterge cuvânt după
+286	golește
+287	selectează tot
+288	cursor la început
+289	cursor la sfârșit
+290	cuvânt la stânga
+291	cuvânt la dreapta
+292	istoric înapoi
+293	istoric înainte
+294	apasă o tastă…
+295	această tastă nu este una pe care o știe lansatorul
+296	deschide cu
+297	dublu-tap fereastră
+298	temă terminal
+299	temă selector
+300	argumente selector
+301	temă întunecată auto
+302	temă luminoasă auto
+303	vizualizare bară goală
+304	layout previzualizare
+305	auto
+306	indiciu
+307	recent
+308	marcate
+309	suprapunere
+310	separat
+311	derulare rapidă
+312	Esc golește mai întâi interogarea
+313	tastă multilinie
+314	Shift+Enter
+317	Enter (Ctrl+Enter deschide)
+319	arată tot
+320	ascunde duplicatele
+321	ascunde tot
+322	fișiere cloud
+323	arată tot
+324	ascunde cloud
+325	doar cloud
+326	restabilește setările implicite
+327	apasă Enter sau → din nou pentru a restabili setările implicite
+328	deschide settings.json
+330	a deschis {path}
+331	afișare sincronizare
+332	grafic + statistici
+333	ultimul + mediu
+334	doar ultimul
+335	doar statistici
+336	ascuns
+337	stil grafic sincronizare
+338	bare vectoriale
+339	blocuri unicode
+340	colțuri fereastră
+341	rotunjite
+342	ascuțite
+343	evidențiere la trecerea mouse-ului
+344	ghid de redimensionare margine
+345	lățimea este blocată în settings.json
+346	lățime resetată la implicit
+347	zoom {pct}%
+348	zoom resetat la 100%
+349	overlay.zoom este blocat în settings.json
+350	avansat
+351	oprește daemonul și închide fiecare searchd
+352	index
+353	șterge indexul și reconstruiește-l
+354	apasă Enter sau → din nou pentru a șterge
+355	se șterge indexul…
+356	sincronizează indexul acum
+357	index reconstruit: {}
+358	indexul nu a putut fi reconstruit: {}
+359	nu există niciun index de reconstruit
+360	terminalul nu poate reconstrui un index pe care nu îl deține
+361	exportă setări și fișiere marcate
+362	importă setări și fișiere marcate
+363	apasă Enter sau → din nou pentru a înlocui setările și fișierele marcate
+364	setări și {} exportate în {path}
+365	importat: setările și {} din {path} au înlocuit ce era aici
+366	nimic nu a fost importat, și nimic nu a fost schimbat: {reason}
+367	1 marcare
+368	{} marcări
+369	nu există index
+370	șters: {}
+371	nimic de șters: indexul era deja dus
+372	indexul nu a fost șters: {}
+373	{} fișier
+374	{} fișiere
+375	elevarea a fost refuzată, deci nu s-a oprit nimic:
+376	ca administrator, execută:
+377	serviciul este oprit și niciun searchd al acestei instalări nu rulează
+378	serviciul este oprit, dar un searchd rulează încă:
+379	fiecare searchd al acestei instalări este dus, dar serviciul nu este oprit
+380	nimic nu a fost eliberat: serviciul nu este oprit și un searchd rulează încă:
+381	serviciul nu este oprit
+382	nu a rămas niciun searchd
+383	rulează încă:
+384	pornit
+385	oprit
+386	setările nu au fost salvate: {reason}
+387	scurtătura nu a putut fi armată: {reason}
+388	portalul de scurtături Wayland are nevoie de gdbus, care nu este instalat; leagă o tastă la `rgxy --toggle` în compositor-ul tău
+389	această sesiune Wayland nu are portal de GlobalShortcuts; leagă o tastă la `rgxy --toggle` în compositor-ul tău
+390	portalul Wayland a refuzat scurtătura; leagă o tastă la `rgxy --toggle` în compositor-ul tău
+391	portalul Wayland a încetat să răspundă, deci scurtătura este oprită; leagă o tastă la `rgxy --toggle` în compositor-ul tău
+392	suprascrierile de culoare sunt greu de citit: {reason}
+393	{key} este setată în settings.json: editeaz-o acolo
+394	setări implicite restabilite, cu excepția tastelor setate în settings.json
+395	nume
+396	filtre
+397	limbi
+398	Sus/Jos alege un filtru · Enter îl ia · Tab schimbă câmpul · Esc anulează
+399	Enter salvează tabul · Tab schimbă câmpul · Esc anulează
+400	banda este plină: {count} taburi este maximum ce arată
+401	ordinea listei
+402	cea mai bună potrivire
+403	nume (A–Z)
+404	modificat (cel mai nou primul)
+405	ordine index
+406	✓
+407	--pick are nevoie de --query: un selector filtrează rezultatele unei căutări
+408	adresa daemonului este necunoscută: nici XDG_CACHE_HOME nici HOME nu sunt setate
+409	--fzf-binary are nevoie de o cale
+410	--fzf-arg are nevoie de un argument
+411	--query are nevoie de puțin text
+412	--limit are nevoie de un număr
+413	--limit are nevoie de un număr: {value}
+414	--endpoint are nevoie de o adresă
+415	opțiune necunoscută `{other}`
+416	endpoint necunoscut: {text} (folosește pipe:<name>, uds:<path> sau stdio)
+417	scrierea a eșuat: {err}
+418	un selector are nevoie de un terminal
+419	rezultatele nu au ajuns la selector: {e}
+420	fără ecran grafic; interfața terminalului este alternativa
+421	fereastra plutitoare are un backend pe Windows, Linux și FreeBSD; interfața terminalului este alternativa aici
+422	rgxy: lansatorul rulează deja; i s-a cerut să vină în față
+423	rgxy: lansatorul rulează deja, și nu a răspuns; folosește scurtătura sa sau iconița sa
+424	1 intrare
+425	{} intrări
+426	în urmă
+427	limbă
+428	auto (sistem)
+429	limbă: {}
+430	limba este blocată în settings.json
