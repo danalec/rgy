@@ -1,0 +1,418 @@
+0	Mepee
+1	Mepee folda
+2	Mepee na ihe ndozi
+3	Mepee terminal ebe a
+4	Depụta ụzọ
+5	Depụta aha
+6	Depụta ụzọ folda
+7	Depụta ọdịnaya nlele
+8	Nlele
+9	Taabụ ọhụrụ
+10	Dezie taabụ
+11	Megharịa taabụ
+12	Mepee taabụ emechiri
+13	Pin / unpin taabụ
+14	Mechie taabụ
+15	Mechie taabụ ndị ọzọ
+16	Bugharịa taabụ aka ekpe
+17	Bugharịa taabụ aka nri
+18	Gbanwee agba taabụ
+19	Chekwaa taabụ
+20	Gbanwee ọnọdụ ọchụchọ
+21	Gbanwee nlele kewara
+22	Omume
+23	Malite daemon
+24	{} enweghị nlele
+25	folda
+26	akwụkwọ
+27	onyonyo
+28	vidiyo
+29	faịlụ ọdịyo
+30	mmemme
+31	faịlụ
+32	adapters
+34	enweghị ọdịnaya
+35	enweghị njikọ na daemon
+36	daemon na-amalite; a na-ewu ndeksi ya nke mbụ
+37	daemon azaghị n'oge: {e}
+38	daemon zara n'ụzọ ọjọọ: {e}
+39	enweghị daemon na {}; {}
+40	a na-achọ aha n'ime obodo ({}); ọchụchọ ọdịnaya chọrọ daemon; scope: {}
+41	ndeksi agụrụ site na diski, {} ochie, {}
+42	ewubere ndeksi, {} ochie, {}
+43	ewubere na {}
+44	cache agụrụ na {}
+45	Na-akwadebe ndeksi mpaghara…
+46	Na-ewu ndeksi mpaghara…
+47	a nyochaabeghị: ọchụchọ mbụ na-ewu ya
+48	ndeksi na-amalite n'azụ
+49	na-akwadebe ndeksi n'azụ
+50	na-ewu ndeksi n'azụ
+51	nyocha dara: {}
+52	daemon anaghịzi agbaso osisi ahụ
+53	daemon anaghị agbaso osisi a: ndeksi bụ snapshot
+54	ọchụchọ aha dara
+55	ọchụchọ ọdịnaya dara
+56	ọkara aha enweghị nsonaazụ; enweghị faịlụ a ga-agụ
+57	rgx na-aza naanị n'ime oke ọchụchọ aha, na n'enweghị daemon enweghị ọchụchọ ma ọlị
+58	ọkwa ọdịnaya chọrọ daemon (searchd) ma ọ bụ rgx na PATH
+59	enweghị oge fọdụrụ maka rgx
+60	oke ahụ dị njikere n'oge na-adịghị anya: windo bụ {}
+61	oke ahụ adịghị njikere na {}
+62	oke ahụ adịghị njikere
+63	rgx anaghị aza ajụjụ akara
+64	enweghị ike ịgba ọsọ rgx: {e}
+65	rgx alaghachighị ihe ọ bụla
+66	rgx dara ({status})
+67	rgx azaghị na {}
+68	rgx kwụsịrị n'enweghị azịza
+69	enweghị nsonaazụ maka “{}”
+70	taabụ “{tab}” filters {filters} · Ctrl+Tab ka ịgbanwee
+71	enweghị faịlụ kpakpandobe · pịa Ctrl+D na nsonaazụ ka ọ bụrụ kpakpando
+72	pịnye ka ịchọọ · > maka iwu · F1 maka igodo
+73	na-emepe ma na-emechi windo
+74	na-ebugharị nhọrọ ahụ
+75	na-emechi enyemaka, nlele, menu, wee windo
+76	na-ehichapụ okwu tupu caret
+77	na-ehichapụ okwu mgbe caret gasịrị
+78	na-ahọrọ ederede niile n'ọhịa
+79	na-ebugharị caret na mmalite nke ubi
+80	na-ebugharị caret na njedebe nke ubi
+81	na-ebugharị caret na mmalite nke okwu tupu ya
+82	na-ebugharị caret na njedebe nke okwu mgbe ya
+83	ajụjụ a na-eji tupu nke a
+84	ajụjụ a na-eji mgbe nke a gasịrị
+85	na-emegharị ubi ahụ
+86	na-egbutu ederede ahọpụtara
+87	na-emegharị ma ọ bụ na-emegharị edezi ikpeazụ
+88	na-agbatị nhọrọ site na okwu
+89	na-atụkwasị site na clipboard
+90	right-click ubi: usoro ndepụta · right-click ahịrị: omume
+91	na-emepe otu n'ime nsonaazụ 9 mbụ
+92	na-emepe ntọala
+93	na-etinye akara ọhụrụ (input.newline); na-emepe folda mgbe igodo ọzọ bụ ahịrị ọhụrụ
+94	na-emepe ndepụta ahụ, ma ọ bụ nlele mgbe emepere ya
+95	na-ehichapụ agwa na caret
+96	na-aka ahịrị ma na-ebugharị: batch copy (Ctrl+C) na kpakpando (Ctrl+D)
+97	na-agbanwe na taabụ 1–9
+98	na-ebugharị taabụ arụ ọrụ aka ekpe / aka nri
+99	na-ebugharị caret: otu agwa, mmalite na njedebe, site na okwu
+100	na-emecha iwu ma ọ bụ okwu nzacha
+101	ajụjụ ndị ị jiri na mbụ, azụ na n'ihu
+102	na-emepe ma na-emechi enyemaka a
+103	na-ahọrọ ahịrị n'okpuru pointer; na-agba ọsọ omume na kọlụm omume
+104	na-emepe ya
+105	na-ebugharị nhọrọ atọ n'ahịrị; na-agagharị nlele mgbe emepere ya
+106	zoom in / out / reset (ma ọ bụ Ctrl+wheel)
+107	enweghị taabụ {n}
+108	enweghị nsonaazụ {n}
+109	nlele kewara chọrọ ma ọ dịkarịa ala kọlụm 100
+110	paste bụ igodo nke terminal (ọ na-abụkarị Ctrl+Shift+V)
+111	>daemon na-amalite ya
+112	na-amalite daemon…
+113	daemon na-amalite; ubi na-aza ozugbo ọ rịgooro
+114	enweghị ike ịdebanye aha daemon:
+115	rgy-autostart adịghị n'akụkụ launcher, yabụ enweghị ike ịmalite daemon site ebe a
+116	enweghị ike ide ntinye nbanye launcher: {}
+117	igodo ndị ahụ edepụtara ebe a · Esc na-alaghachi
+118	Chọọ faịlụ, ngwa ma ọ bụ iwu…
+119	enweghị ike imepe {} ({})
+120	enweghị ohere maka omume
+121	ihuenyo ahụ jụrụ elu translucent
+124	clipboard na-arụ ọrụ
+125	clipboard enweghị ederede
+126	enweghị ike iwepụ clipboard
+127	enweghị ike idobe ebe nchekwa clipboard
+128	enweghị ike igbachi ebe nchekwa clipboard
+129	enweghị ike ịga ụzọ ahụ na clipboard
+130	ihe ọ bụla ị ga-atụkwasị
+131	depụtara ụzọ
+132	depụtara aha
+133	depụtara ụzọ folda
+134	depụtara ọdịnaya
+135	{count} ụzọ depụtara
+136	taabụ echekwara: {name}
+137	taabụ pinned: {name}
+138	taabụ unpinned: {name}
+139	taabụ emepereghị: {name}
+140	enweghị taabụ emechiri nso nso a ga-emepe
+141	taabụ “{name}” bụ pinned (unpin tupu imechi)
+142	taabụ megharịrị: {name}
+143	taabụ emelitere: {name}
+144	enweghị ike ịmalite onye ndezi: {e}
+145	terminal emepere
+146	nhọrọ depụtara
+147	enweghị nsonaazụ
+148	enweghị nsonaazụ ahọpụtara
+149	enweghị ike ịgụ akụkọ ihe mere eme: {err}
+150	echekwabeghị akụkọ ihe mere eme: {reason}
+151	enweghị ike ịgụ ntọala: {err}
+152	ụzọ mkpirisi zuru ụwa ọnụ etinyeghị: {reason}
+153	akụkọ ihe mere eme
+154	enweghị ike ịgụ akụkọ ihe mere eme nke ajụjụ: {err}
+155	echekwabeghị akụkọ ihe mere eme nke ajụjụ: {reason}
+156	enweghị ike ịgụ faịlụ: {e}
+157	faịlụ binary · {}
+158	{} bytes
+159	{} byte
+160	{} ntinye
+161	{} ntinye
+162	(faịlụ efu)
+163	… {} ahịrị n'elu
+164	rgxy — chọọ faịlụ, ngwa ma ọ bụ iwu
+166	Chọọ
+167	Ntọala
+168	Dezie settings.json
+169	Kwụsị
+170	bipụta ụzọ ahụ
+171	folda nwere ya
+172	ụzọ ahụ, ka idepụta
+173	ahịrị mbụ nke faịlụ ahụ
+174	ndepụta a
+175	ntọala, na faịlụ ahụ
+176	malite daemon na: rgy-autostart install
+177	ntọala dị na {}
+178	igodo
+179	na-ajụ ma ọ ga-ahapụ nnọkọ ahụ
+180	na-emechi panel, wee na-ajụ tupu nnọkọ ahụ agwụ
+181	hapụ rgy?
+182	terminal ga-alaghachi na shell
+183	← → · y hapụ · n nọrọ · Esc nọrọ
+184	hapụ
+185	nọrọ
+186	↑ ↓ họrọ · Tab na-emecha · Enter na-agba ọsọ · Esc na-emechi
+187	iwu a na-amaghị
+188	ihe ọ bụla ime ihe
+189	folda
+190	terminal enweghị ike imepe folda — nke a bụ nke nwere ya:
+191	depụta
+192	terminal enweghị clipboard — depụta ụzọ site ebe a:
+193	nlele — {}
+194	emepere
+195	emepere {} na mmemme ndabara ya
+196	enweghị ike imepe {}: {}
+197	emepere folda nwere {}
+198	enweghị ike imepe folda nke {}: {}
+199	mepee terminal
+200	emepere terminal maka {}
+201	enweghị ike imepe terminal maka {}: {}
+202	terminal enweghị ike imepe shell n'ụdị a — folda: {}
+203	depụtara {} na clipboard
+204	dere {} na clipboard terminal
+205	enweghị ike idepụta {} na clipboard: {}
+206	paste
+207	clipboard enweghị ederede — paste na ụzọ mkpirisi terminal gị
+208	omume — {}
+209	↑ ↓ bugharịa · Enter na-agba ọsọ · Esc na-emechi
+210	← → gbanwee · ↑ ↓ bugharịa · Esc na-emechi
+211	echekwala ntọala ahụ
+212	echekwabeghị ntọala ahụ: {}
+213	pịnye ka ịchọọ
+214	pịnye ka ịchọọ · > iwu · / palette · F1 igodo
+215	{} faịlụ na folda
+216	{} faịlụ ma ọ bụ folda
+217	ọnụọgụ amaghị
+218	na-achọ…
+219	{} nsonaazụ
+220	{} nsonaazụ
+221	{} gosipụtara · enwere ndị ọzọ
+222	{} gosipụtara · enwere ndị ọzọ
+223	[cloud]
+225	nke "{query}"
+226	aha
+227	ọdịnaya
+228	na-agụ…
+229	eriri na-ajụ daemon nwụrụ
+230	rgx kwụsịrị n'ụzọ ọjọọ: {e}
+231	omume ndị ahụ nwere keyboard
+232	↑ ↓ họrọ · Tab na-emecha · Enter na-agba ọsọ · Esc na-emechi
+233	Faịlụ kpakpando
+234	Isiokwu
+235	Leghara anya na .rgyignore
+236	Agbakwunyere {pattern} na .rgyignore
+237	Enweghị ike imelite .rgyignore: {e}
+238	họrọ isiokwu
+239	ọchịchịrị
+240	ìhè
+241	Isiokwu
+242	↑ ↓ nlele · Enter na-etinye · Esc na-akagbu
+243	isiokwu edobere na {name}
+244	isiokwu amaghị: {name}
+245	--theme chọrọ aha isiokwu
+246	isiokwu edobere na settings.json
+247	mbụ
+248	avg
+251	dee iwu: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	iwu a na-amaghị: >{name}
+253	Ntọala
+254	isiokwu
+255	obosara
+256	ahịrị
+257	ọnọdụ
+258	translucency
+260	taabụ
+261	+ nke taabụ
+262	na-edebe ajụjụ kwa taabụ
+263	aka ekpe
+264	aka nri
+265	aha taabụ
+266	filters taabụ
+267	asụsụ taabụ
+268	usoro taabụ
+269	asụsụ ndabara
+271	auto
+272	taabụ na-esote
+273	taabụ gara aga
+274	taabụ ọhụrụ
+275	mechie taabụ
+276	kpakpando
+277	taabụ na-esote
+278	taabụ gara aga
+279	taabụ ọhụrụ
+280	na-emechi taabụ arụ ọrụ
+281	kpakpando faịlụ ahọpụtara, ma ọ bụ wepụ kpakpando ahụ
+282	kpakpando: {path}
+283	ewepụrụ kpakpando: {path}
+284	ehichapụ okwu
+285	ehichapụ okwu mgbe
+286	emegharị
+287	họrọ niile
+288	caret na mmalite
+289	caret na njedebe
+290	okwu aka ekpe
+291	okwu aka nri
+292	akụkọ ihe mere eme azụ
+293	akụkọ ihe mere eme n'ihu
+294	pịa igodo…
+295	igodo ahụ abụghị nke launcher maara
+296	mepee na
+297	double-tap windo
+298	isiokwu terminal
+299	isiokwu picker
+300	arụmụka picker
+301	auto isiokwu ọchịchịrị
+302	auto isiokwu ìhè
+303	ele ihe anya na-efu
+304	nhazi nlele
+305	auto
+306	ndụmọdụ
+307	nso nso a
+308	kpakpando
+309	nke kacha elu
+310	kewaa
+311	agagharị ngwa ngwa
+312	Esc na-ehichapụ ajụjụ mbụ
+313	igodo multiline
+314	Shift+Enter
+317	Enter (Ctrl+Enter na-emepe)
+319	gosipụta niile
+320	zobe oyiri
+321	zobe niile
+322	faịlụ igwe ojii
+323	gosipụta niile
+324	zobe igwe ojii
+325	igwe ojii naanị
+326	weghachi ndabara
+327	pịa Enter ma ọ bụ → ọzọ iji weghachi ndabara
+328	mepee settings.json
+330	emepere {path}
+331	ngosi oge
+332	eserese + ọnụ ọgụgụ
+333	ikpeazụ + nkezi
+334	ikpeazụ naanị
+335	ọnụ ọgụgụ naanị
+336	ezoro ezo
+337	ụdị eserese oge
+338	mmanya vector
+339	mgbochi unicode
+340	akụkụ windo
+341	gburugburu
+342	dị nkọ
+343	oke hover pụta ìhè
+344	resize edge ndu
+345	obosara akpọchiri na settings.json
+346	obosara tọgharịrị na ndabara
+347	zoom {pct}%
+348	zoom tọgharịrị na 100%
+349	overlay.zoom akpọchiri na settings.json
+350	dị elu
+351	kwụsị daemon ma mechie searchd ọ bụla
+352	ndeksi
+353	ehichapụ ndeksi ma wuo ọzọ
+354	pịa Enter ma ọ bụ → ọzọ iji hichapụ
+355	na-ehichapụ ndeksi…
+356	mekọrịta ndeksi ugbu a
+357	ndeksi ewughachiri: {}
+358	enweghị ike iwughachi ndeksi: {}
+359	enweghị ndeksi iji wuo ọzọ
+360	terminal enweghị ike iwughachi ndeksi ọ na-enweghị
+361	mbupụ ntọala na kpakpando
+362	mbubata ntọala na kpakpando
+363	pịa Enter ma ọ bụ → ọzọ iji dochie ntọala na kpakpando
+364	ntọala na {} ebupụrụ na {path}
+365	ebubata: ntọala na {} site na {path} dochiri ihe dị ebe a
+366	ebubataghị ihe ọ bụla, na ọ dịghị ihe gbanwere: {reason}
+367	1 kpakpando
+368	{} kpakpando
+369	enweghị ndeksi
+370	ehichapụrụ: {}
+371	enweghị ihe ọ bụla ị ga-ehichapụ: ndeksi ahụ anọghịzi
+372	ehichapụghị ndeksi: {}
+373	{} faịlụ
+374	{} faịlụ
+375	jụrụ ịrị elu ahụ, yabụ ọ dịghị ihe kwụsịrị:
+376	dị ka onye nchịkwa, gbaa ọsọ:
+377	ọrụ ahụ kwụsịrị na enweghị searchd nke nrụnye a na-agba ọsọ
+378	ọrụ ahụ kwụsịrị, mana searchd ka na-agba ọsọ:
+379	searchd ọ bụla nke nrụnye a apụọla, mana ọrụ ahụ akwụsịbeghị
+380	enweghị ihe tọhapụrụ: ọrụ ahụ akwụsịbeghị na searchd ka na-agba ọsọ:
+381	ọrụ ahụ akwụsịbeghị
+382	enweghị searchd fọdụrụ
+383	ka na-agba ọsọ:
+384	na
+385	gbanyụọ
+386	echekwabeghị ntọala ahụ: {reason}
+387	enweghị ike ijikwa igodo ọkụ: {reason}
+388	portal hotkey Wayland chọrọ gdbus, nke etinyeghị; kee igodo na `rgxy --toggle` na compositor gị
+389	nnọkọ Wayland a enweghị portal GlobalShortcuts; kee igodo na `rgxy --toggle` na compositor gị
+390	portal Wayland jụrụ igodo ọkụ ahụ; kee igodo na `rgxy --toggle` na compositor gị
+391	portal Wayland kwụsịrị ịza, yabụ igodo ọkụ adịghị; kee igodo na `rgxy --toggle` na compositor gị
+392	ihe mkpuchi agba siri ike ịgụ: {reason}
+393	{key} edobere na settings.json: dezie ya ebe ahụ
+394	ndabara weghachiri, ewezuga igodo ndị edobere na settings.json
+395	aha
+396	filters
+397	asụsụ
+398	Up/Down họrọ nzacha · Enter na-ewere ya · Tab na-agbanwe ubi · Esc na-akagbu
+399	Enter na-echekwa taabụ · Tab na-agbanwe ubi · Esc na-akagbu
+400	ibe ahụ jupụtara: {count} taabụ bụ ihe kacha ọhụrụ ọ na-egosi
+401	usoro ndepụta
+402	egwuregwu kacha mma
+403	aha (A–Z)
+404	gbanwere (nke kacha ọhụrụ mbụ)
+405	usoro ndeksi
+406	✓
+407	--pick chọrọ --query: picker na-enyocha nsonaazụ nke ọchụchọ
+408	adreesị daemon amaghị: XDG_CACHE_HOME ma ọ bụ HOME edobereghị
+409	--fzf-binary chọrọ ụzọ
+410	--fzf-arg chọrọ arụmụka
+411	--query chọrọ ederede
+412	--limit chọrọ nọmba
+413	--limit chọrọ nọmba: {value}
+414	--endpoint chọrọ adreesị
+415	nhọrọ amaghị `{other}`
+416	endpoint amaghị: {text} (ojiji pipe:<name>, uds:<path> ma ọ bụ stdio)
+417	edezi dara: {err}
+418	picker chọrọ terminal
+419	nsonaazụ ahụ eruteghị picker: {e}
+420	enweghị ihuenyo eserese; interface terminal bụ ihe ọzọ
+421	windo na-ese n'elu mmiri nwere backend na Windows, Linux na FreeBSD; interface terminal bụ ihe ọzọ ebe a
+422	rgxy: launcher na-agba ọsọ; a jụrụ ya ka ọ bịa n'ihu
+423	rgxy: launcher na-agba ọsọ, ọ azaghị; jiri igodo ọkụ ya ma ọ bụ akara ngosi ya
+424	1 ntinye
+425	{} ntinye
+426	gara aga
+427	asụsụ
+428	auto (usoro)
+429	asụsụ: {}
+430	asụsụ akpọchiri na settings.json

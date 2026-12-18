@@ -1,0 +1,418 @@
+0	Ṣí
+1	Ṣí foldà
+2	Ṣí ninu olootu
+3	Ṣí tẹ́mínà níhìn-ín
+4	Ṣàdàkọ ọ̀nà
+5	Ṣàdàkọ orúkọ
+6	Ṣàdàkọ ọ̀nà foldà
+7	Ṣàdàkọ àkóónú àyẹ̀wò
+8	Àyẹ̀wò
+9	Tábì tuntun
+10	Ṣàtúnṣe tábì
+11	Ẹlẹ́yà tábì
+12	Ṣí tábì tí ó ti di
+13	Pin / unpin tábì
+14	Pa tábì
+15	Pa àwọn tábì míràn
+16	Gbé tábì sí òsì
+17	Gbé tábì sí ọ̀tún
+18	Yí àwọ̀ tábì
+19	Pamọ́ tábì
+20	Yí ìlànà wíwá
+21	Toggle split preview
+22	Àwọn ìgbésẹ̀
+23	Bẹ̀rẹ̀ >daemon
+24	{} kò ní àyẹ̀wò
+25	foldà kan
+26	ìwé kan
+27	àwòrán kan
+28	fídíò kan
+29	ìwé àwọn ohùn kan
+30	ètò kan
+31	fáìlì kan
+32	àwọn adapters
+34	kò sí àkóónú
+35	kò sí ìsopọ̀ mọ́ >daemon
+36	>daemon ń bẹ̀rẹ̀; fìhírísà rẹ̀ àkọ́kọ́ ni a ń kọ́
+37	>daemon kò dáhùn ní àkókò: {e}
+38	>daemon dáhùn lọ́nà tí kò tọ́: {e}
+39	kò sí >daemon nínú {}; {}
+40	wíwá ń wáyé ní àdúgbò ({}); wíwá àkóónú nílò >daemon; ìbú: {}
+41	fìhírísà tí a kà láti inú disk, {} láti àtijọ́, {}
+42	fìhírísà tí a kọ́, {} láti àtijọ́, {}
+43	í a kọ́ ní {}
+44	cache tí a kà ní {}
+45	N ń pèsè fìhírísà àdúgbò…
+46	N ń kọ́ fìhírísà àdúgbò…
+47	kò tíì ṣààyẹ̀wò: wíwá àkọ́kọ́ ni ó ń kọ́ ọ
+48	fìhírísà ń bẹ̀rẹ̀ ní àbẹ́lẹ̀
+49	ń pèsè fìhírísà ní àbẹ́lẹ̀
+50	ń kọ́ fìhírísà ní àbẹ́lẹ̀
+51	wíwá kò ṣàṣeyọrí: {}
+52	igi náà kò tẹ̀lé >daemon mọ́
+53	>daemon kò tẹ̀lé igi yìí: fìhírísà jẹ́ àwòrán
+54	wíwá orúkọ kò ṣàṣeyọrí
+55	wíwá àkóónú kò ṣàṣeyọrí
+56	ìdajì orúkọ kò fún wa ní àbájáde; kò sí fáìlì kankan láti kà
+57	rgx dáhùn nìkan lórí ìwọ̀n wíwá orúkọ, àti láìsí >daemon kò sí wíwá kankan
+58	òkè àkóónú nílò >daemon (searchd) tàbí rgx lórí PATH
+59	kò sí àkókò kankan fún rgx
+60	ìwọ̀n náà ṣetán pẹ́ jù: tẹ́mínà ni {}
+61	ìwọ̀n náà kò ṣetán ní {}
+62	ìwọ̀n náà kò ṣetán
+63	rgx kò dáhùn sí àwọn ìbéèrè àmì
+64	rgx kò le ṣiṣẹ́: {e}
+65	rgx kò padà wá pẹ̀lú ohunkóhun
+66	rgx kò ṣàṣeyọrí ({status})
+67	rgx kò dáhùn ní {}
+68	rgx parí láìdáhùn
+69	kò sí àbájáde fún "{}"
+70	tábì "{tab}" àwọn tace {filters} · Ctrl+Tab láti yí
+71	kò sí fáìlì tí a ti fún ní àmì (starred) · tẹ Ctrl+D lórí àbájáde láti fún ní àmì
+72	tẹ láti wá · > fún àwọn àṣẹ · F1 fún àwọn bọ́tìnnì
+73	ṣí àti pa tẹ́mínà
+74	yí yíyàn
+75	pa ìrànlọ́wọ́, àyẹ̀wò, àkojọ, lẹ́yìn náà tẹ́mínà
+76	pa ọ̀rọ̀ ṣáájú caret
+77	pa ọ̀rọ̀ lẹ́yìn caret
+78	yàn gbogbo ọ̀rọ̀ nínú pápá
+79	yí caret sí ìbẹ̀rẹ̀ pápá
+80	yí caret sí òpin pápá
+81	yí caret sí ìbẹ̀rẹ̀ ọ̀rọ̀ ṣáájú rẹ̀
+82	yí caret sí òpin ọ̀rọ̀ lẹ́yìn rẹ̀
+83	ìbéèrè tí a lò ṣáájú èyí
+84	ìbéèrè tí a lò lẹ́yìn èyí
+85	pa pápá
+86	ge ọ̀rọ̀ tí a yàn
+87	undo tàbí redo àtúnṣe tó kẹ́yìn
+88	fa yíyàn gùn nípasẹ̀ àwọn ọ̀rọ̀
+89	fi ọ̀rọ̀ láti clipboard
+90	right-click pápá: ìtọ̀lésẹẹsẹ · right-click ìlà: àwọn ìgbésẹ̀
+91	ṣí ọ̀kan nínú àwọn àbájáde 9 àkọ́kọ́
+92	ṣí settings.json
+93	fi ìlà tuntun sí (input.newline); ṣí foldà nígbà tí bọ́tìnnì míràn bá jẹ́ newline
+94	ṣí àwọn ojú-ìwé ìtọ̀lésẹẹsẹ, tàbí àyẹ̀wò nígbà tí ó bá ṣí
+95	pa ohùn ní caret
+96	fún ìlà ní àmì kí o sì gbé: àkójọ kwafi (Ctrl+C) àti àmì (Ctrl+D)
+97	yí sí tábì 1–9
+98	yí tábì tí ó ń ṣiṣẹ́ sí òsì / ọ̀tún
+99	yí caret: ohùn kan, ìbẹ̀rẹ̀ àti òpin, nípasẹ̀ àwọn ọ̀rọ̀
+100	parí àṣẹ tàbí ọ̀rọ̀ tace
+101	tàwọn ìbéèrè tí o lò ṣáájú, sẹ́yìn àti síwájú
+102	ṣí àti pa ìrànlọ́wọ́ yìí
+103	yàn ìlà lábẹ́ pointer; ṣe ìgbésẹ̀ nínú ọwọ̀n àwọn ìgbésẹ̀
+104	ṣí i
+105	yí yíyàn sí àwọn ìlà mẹ́ta; gungura àyẹ̀wò nígbà tí ó bá ṣí
+106	zoom in / out / reset (tàbí Ctrl+wheel)
+107	kò sí tábì {n}
+108	kò sí àbájáde {n}
+109	split preview nílò o kéré tán àwọn ọwọ̀n 100
+110	paste ni bọ́tìnnì ti tẹ́mínà (lọ́pọ̀ ìgbà Ctrl+Shift+V)
+111	>daemon bẹ̀rẹ̀ i
+112	ń bẹ̀rẹ̀ >daemon…
+113	>daemon ń bẹ̀rẹ̀; pápá dáhùn ní kété tí ó bá wá
+114	kò le forúkọ sílẹ̀ >daemon:
+115	rgy-autostart kò sí lẹ́gbẹ̀ẹ́ launcher, nítorí náà >daemon kò le bẹ̀rẹ̀ láti ibi
+116	kò le kọ ìwọlé launcher: {}
+117	tàwọn bọ́tìnnì wà níhìn-ín · Esc padà sẹ́yìn
+118	Wá àwọn fáìlì, àwọn apps tàbí àwọn àṣẹ…
+119	kò le ṣí {} ({})
+120	kò sí ààyè fún àwọn ìgbésẹ̀
+121	ìbòmọ́lẹ̀ kò gba ẹlẹ́yà translucent
+124	clipboard ń ṣiṣẹ́
+125	clipboard kò ní ọ̀rọ̀
+126	kò le pa clipboard
+127	kò le pamọ́ ìrántí clipboard
+128	kò le tì ìrántí clipboard
+129	kò le fi ọ̀nà sí clipboard
+130	kò sí ohun láti manna
+131	ọ̀nà ti ṣàdàkọ
+132	orúkọ ti ṣàdàkọ
+133	ọ̀nà foldà ti ṣàdàkọ
+134	àkóónú ti ṣàdàkọ
+135	{count} àwọn ọ̀nà ti ṣàdàkọ
+136	tábì tí a pamọ́: {name}
+137	tábì tí a pin: {name}
+138	tábì tí a yọ pin: {name}
+139	tábì tí a tún ṣí: {name}
+140	kò sí tábì tí a pa láìpẹ́ láti tún ṣí
+141	tábì "{name}" ti pin (yọ pin ṣáájú kí o tó pa)
+142	tábì tí a ṣe ẹlẹ́yà: {name}
+143	tábì tí a ṣe àtúnṣe: {name}
+144	kò le ṣí olootu: {e}
+145	tẹ́mínà tí a ṣí
+146	yíyàn tí a ṣàdàkọ
+147	kò sí àbájáde
+148	kò sí àbájáde tí a yàn
+149	kò le kà ìtàn: {err}
+150	kò pamọ́ ìtàn: {reason}
+151	kò le kà settings.json: {err}
+152	kò fi ìgékúrú agbáyé: {reason}
+153	ìtàn
+154	kò le kà ìtàn ìbéèrè: {err}
+155	kò pamọ́ ìtàn ìbéèrè: {reason}
+156	kò le kà fáìlì: {e}
+157	fáìlì binary · {}
+158	{} bytes
+159	{} byte
+160	{} àwọn ìwọlé
+161	{} ìwọlé
+162	(fáìlì òfìfo)
+163	… {} àwọn ìlà lókè
+164	rgxy — wá àwọn fáìlì, àwọn apps tàbí àwọn àṣẹ
+166	Wá
+167	Settings
+168	Ṣàtúnṣe settings.json
+169	Jáde
+170	tẹ ọ̀nà
+171	foldà tí ó gbé e
+172	ọ̀nà, láti ṣàdàkọ
+173	tàwọn ìlà àkọ́kọ́ ti fáìlì náà
+174	ìtọ̀lésẹẹsẹ yìí
+175	settings.json, nínú fáìlì náà
+176	bẹ̀rẹ̀ >daemon pẹ̀lú: rgy-autostart install
+177	settings.json ń gbé ní {}
+178	tàwọn bọ́tìnnì
+179	béèrè bóyá láti fi ìgbàná sílẹ̀
+180	pa ìgbìmọ̀, lẹ́yìn náà béèrè ṣáájú kí ìgbàná tó parí
+181	fi rgy sílẹ̀?
+182	tẹ́mínà yóò padà sí shell
+183	← → · y fi sílẹ̀ · n dúró · Esc dúró
+184	fi sílẹ̀
+185	dúró
+186	↑ ↓ yàn · Tab parí · Enter ṣiṣẹ́ · Esc pa
+187	tàṣẹ tí a kò mọ̀
+188	kò sí ohun láti ṣe
+189	foldà
+190	tẹ́mínà kò le ṣí foldà — èyí ni èyí tí ó gbé e:
+191	ṣàdàkọ
+192	tẹ́mínà kò ní clipboard — ṣàdàkọ ọ̀nà láti ibi:
+193	àyẹ̀wò — {}
+194	tí a ṣí
+195	ṣí {} pẹ̀lú ètò rẹ̀ ti àdánidá
+196	kò le ṣí {}: {}
+197	ṣí foldà tí ó gbé {}
+198	kò le ṣí foldà ti {}: {}
+199	ṣí tẹ́mínà
+200	ṣí tẹ́mínà fún {}
+201	kò le ṣí tẹ́mínà fún {}: {}
+202	tẹ́mínà kò le ṣí shell ní ìlànà yìí — foldà: {}
+203	ṣàdàkọ {} sí clipboard
+204	kọ {} sí clipboard ti tẹ́mínà
+205	kò le ṣàdàkọ {} sí clipboard: {}
+206	manna
+207	clipboard kò ní ọ̀rọ̀ — manna pẹ̀lú ìgékúrú tẹ́mínà rẹ
+208	tàwọn ìgbésẹ̀ — {}
+209	↑ ↓ gbé · Enter ṣiṣẹ́ · Esc pa
+210	← → yí · ↑ ↓ gbé · Esc pa
+211	settings.json ti pamọ́
+212	kò pamọ́ settings.json: {}
+213	tẹ láti wá
+214	tẹ láti wá · > àwọn àṣẹ · / palette · F1 ìgékúrú
+215	{} àwọn fáìlì àti foldà
+216	{} fáìlì tàbí foldà
+217	kò mọ̀ iye
+218	ń wá…
+219	{} àbájáde
+220	{} àbájáde
+221	{} tí a fi hàn · àwọn míràn tún wà
+222	{} tí a fi hàn · àwọn míràn tún wà
+223	[gajimare]
+225	ti "{query}"
+226	tàwọn orúkọ
+227	tàkóónú
+228	ń kà…
+229	zaren tí ó béèrè >daemon ti kú
+230	rgx parí lọ́nà tí kò tọ́: {e}
+231	tàwọn ìgbésẹ̀ ní bọ́tìnnì
+232	↑ ↓ yàn · Tab parí · Enter ṣiṣẹ́ · Esc pa
+233	Àwọn fáìlì tí a fún ní àmì
+234	Jíjọ
+235	Àìkà sí nínú .rgyignore
+236	Fi {pattern} sí .rgyignore
+237	kò le ṣe àtúnṣe .rgyignore: {e}
+238	yàn jíjọ
+239	òkùnkùn
+240	 ìmọ́lẹ̀
+241	Jíjọ
+242	↑ ↓ àyẹ̀wò · Enter lo · Esc pa
+243	jíjọ tí a ṣètò sí {name}
+244	jíjọ tí a kò mọ̀: {name}
+245	--theme nílò orúkọ jíjọ
+246	jíjọ tí a ṣètò nínú settings.json
+247	ìbẹ̀rẹ̀
+248	avg
+251	kọ àṣẹ: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	tàṣẹ tí a kò mọ̀: >{name}
+253	Settings
+254	jíjọ
+255	ìbú
+256	tàwọn ìlà
+257	ìpò
+258	translucency
+260	tàwọn tábì
+261	+ ti àwọn tábì
+262	ṣọ́ ìbéèrè fún tábì kọ̀ọ̀kan
+263	òsì
+264	ọ̀tún
+265	orúkọ tábì
+266	tàwọn tace tábì
+267	tàwọn èdè tábì
+268	ìtọ̀lésẹẹsẹ tábì
+269	tàwọn èdè ti àdánidá
+271	auto
+272	tábì tẹ̀lé
+273	tábì ṣáájú
+274	tábì tuntun
+275	pa tábì
+276	àmì (star)
+277	tábì tẹ̀lé
+278	tábì ṣáájú
+279	tábì tuntun
+280	pa tábì tí ó ń ṣiṣẹ́
+281	fún fáìlì tí a yàn ní àmì, tàbí yọ àmì
+282	tí a fún ní àmì: {path}
+283	àmì tí a yọ: {path}
+284	pa ọ̀rọ̀
+285	pa ọ̀rọ̀ lẹ́yìn
+286	pa
+287	yàn gbogbo
+288	yí caret sí ìbẹ̀rẹ̀
+289	yí caret sí òpin
+290	ọ̀rọ̀ sí òsì
+291	ọ̀rọ̀ sí ọ̀tún
+292	ìtàn sẹ́yìn
+293	ìtàn síwájú
+294	tẹ bọ́tìnnì kan…
+295	bọ́tìnnì náà kì í ṣe èyí tí launcher mọ̀
+296	ṣí pẹ̀lú
+297	yí tẹ́mínà ní ìlọ́po méjì
+298	jíjọ tẹ́mínà
+299	jíjọ picker
+300	tàwọn argument picker
+301	jíjọ òkùnkùn ti atomatik
+302	jíjọ ìmọ́lẹ̀ ti atomatik
+303	wíwò ààyè òfìfo
+304	ìtọ̀lésẹẹsẹ àyẹ̀wò
+305	auto
+306	ìtọ́ka
+307	ìtọ́ka àwọn àìpẹ́
+308	tàwọn àmì (stars)
+309	overlay
+310	split
+311	gungura ní kíákíá
+312	Esc pa ìbéèrè ṣáájú
+313	bọ́tìnnì multiline
+314	Shift+Enter
+317	Enter (Ctrl+Enter ṣí i)
+319	fi gbogbo hàn
+320	pa àwọn ẹlẹ́yà
+321	pa gbogbo
+322	tàwọn fáìlì gajimare
+323	fi gbogbo hàn
+324	pa gajimare
+325	gajimare nìkan
+326	padà sí àwọn ṣètò ti àdánidá
+327	tẹ Enter tàbí → lẹ́ẹ̀kan síi láti padà sí àwọn ṣètò ti àdánidá
+328	ṣí settings.json
+330	ṣí {path}
+331	ìfihàn àkókò
+332	ìwọ̀n àwòrán + stats
+333	ìkẹ́yìn + àpápọ̀
+334	ìkẹ́yìn nìkan
+335	stats nìkan
+336	pa
+337	jíjọ àwòrán àkókò
+338	vector bars
+339	unicode blocks
+340	tàwọn kọ́ńà tẹ́mínà
+341	rounded
+342	sharp
+343	ìtọ́ka àyẹ̀wò mouse
+344	ìtọ́ka ìlà resize
+345	ìbú ti pamọ́ nínú settings.json
+346	ìbú padà sí ti àdánidá
+347	zoom {pct}%
+348	zoom padà sí 100%
+349	overlay.zoom ti pamọ́ nínú settings.json
+350	ìlọsíwájú
+351	pa >daemon kí o sì pa gbogbo searchd
+352	fìhírísà
+353	pa fìhírísà kí o sì tún kọ́ ọ
+354	tẹ Enter tàbí → lẹ́ẹ̀kan síi láti pa
+355	ń pa fìhírísà…
+356	sync fìhírísà nísinsìnyí
+357	fìhírísà tí a tún kọ́: {}
+358	kò le tún kọ́ fìhírísà: {}
+359	kò sí fìhírísà láti tún kọ́
+360	tẹ́mínà kò le tún kọ́ fìhírísà tí kò ni
+361	fi settings.json àti àwọn àmì jáde
+362	fi settings.json àti àwọn àmì wọlé
+363	tẹ Enter tàbí → lẹ́ẹ̀kan síi láti rọ́pò settings.json àti àwọn àmì
+364	settings.json àti {} tí a fi jáde sí {path}
+365	tí a fi wọlé: settings.json àti {} láti {path} rọ́pò ohun tí ó wà níhìn-ín
+366	kò sí ohun tí a fi wọlé, àti kò sí ohun tí a yípadà: {reason}
+367	1 àmì (star)
+368	{} àmì (stars)
+369	kò sí fìhírísà
+370	tí a pa: {}
+371	kò sí ohun láti pa: fìhírísà ti kúrò
+372	kò pa fìhírísà: {}
+373	{} fáìlì
+374	{} fáìlì
+375	kò gba ẹlẹ́yà ìgbékò, nítorí náà kò sí ohun tí a pa:
+376	lórí administrator, ṣiṣẹ́:
+377	service ti pa àti kò sí searchd ti ìgbékò yìí tí ó ń ṣiṣẹ́
+378	service ti pa, ṣùgbọ́n searchd kan ṣì ń ṣiṣẹ́:
+379	kọ̀ọ̀kan searchd ti ìgbékò yìí ti kúrò, ṣùgbọ́n service kò pa
+380	kò sí ohun tí a tú sílẹ̀: service kò pa àti searchd kan ṣì ń ṣiṣẹ́:
+381	service kò pa
+382	kò sí searchd mọ́
+383	ń ṣiṣẹ́ síwájú:
+384	lórí
+385	kúrò
+386	kò pamọ́ settings.json: {reason}
+387	kò le mú hotkey: {reason}
+388	Wayland hotkey portal nílò gdbus, tí kò sí; fi bọ́tìnnì kànṣo `rgxy --toggle` nínú compositor rẹ
+389	ìgbàná Wayland yìí kò ní GlobalShortcuts portal; fi bọ́tìnnì kànṣo `rgxy --toggle` nínú compositor rẹ
+390	Wayland portal kò gba hotkey; fi bọ́tìnnì kànṣo `rgxy --toggle` nínú compositor rẹ
+391	Wayland portal dún mọ́ ìdáhùn, nítorí náà hotkey kúrò; fi bọ́tìnnì kànṣo `rgxy --toggle` nínú compositor rẹ
+392	tàwọn àtúnṣe àwọ̀ ṣòro láti kà: {reason}
+393	{key} tí a ṣètò nínú settings.json: ṣàtúnṣe rẹ̀ níbẹ̀
+394	padà sí ti àdánidá, yàtọ̀ sí àwọn bọ́tìnnì tí a ṣètò nínú settings.json
+395	orúkọ
+396	tàwọn tace
+397	tàwọn èdè
+398	Up/Down yàn tace · Enter gba · Tab yí pápá · Esc pa
+399	Enter pamọ́ tábì · Tab yí pápá · Esc pa
+400	ìlà náà kún: {count} tábì ni ó pọ̀ jùlọ
+401	ìtọ̀lésẹẹsẹ
+402	ìbáramu tó dára jùlọ
+403	orúkọ (A–Z)
+404	modified (tuntun kọ́kọ́)
+405	ìtọ̀lésẹẹsẹ fìhírísà
+406	✓
+407	--pick nílò --query: picker tace àwọn àbájáde wíwá
+408	ọ̀nà >daemon kò mọ̀: kò sí XDG_CACHE_HOME tàbí HOME
+409	--fzf-binary nílò ọ̀nà
+410	--fzf-arg nílò argument
+411	--query nílò ọ̀rọ̀ kan
+412	--limit nílò nọ́mbà kan
+413	--limit nílò nọ́mbà kan: {value}
+414	--endpoint nílò ọ̀nà
+415	yíyàn tí a kò mọ̀ `{other}`
+416	endpoint tí a kò mọ̀: {text} (lo pipe:<name>, uds:<path> tàbí stdio)
+417	ọ̀rọ̀ kọ kò ṣàṣeyọrí: {err}
+418	picker nílò tẹ́mínà
+419	tàwọn àbájáde kò de picker: {e}
+420	kò sí ojú-ìwé àwòrán; tẹ́mínà jẹ́ yíyàn míràn
+421	tẹ́mínà tí ń léfòó ní backend lórí Windows, Linux àti FreeBSD; tẹ́mínà ni yíyàn míràn níhìn-ín
+422	rgxy: launcher ti ń ṣiṣẹ́; a béèrè kí ó wá síwájú
+423	rgxy: launcher ti ń ṣiṣẹ́, kò sì dáhùn; lo ìgékúrú tàbí àwòrán rẹ̀
+424	1 ìwọlé
+425	{} ìwọlé
+426	ṣáájú
+427	èdè
+428	auto (ètò)
+429	èdè: {}
+430	èdè ti pamọ́ nínú settings.json

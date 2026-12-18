@@ -1,0 +1,418 @@
+0	Mở
+1	Mở thư mục
+2	Mở trong trình chỉnh sửa
+3	Mở terminal tại đây
+4	Sao chép đường dẫn
+5	Sao chép tên
+6	Sao chép đường dẫn thư mục
+7	Sao chép nội dung xem trước
+8	Xem trước
+9	Tab mới
+10	Chỉnh sửa tab
+11	Nhân bản tab
+12	Mở lại tab đã đóng
+13	Ghim / bỏ ghim tab
+14	Đóng tab
+15	Đóng các tab khác
+16	Di chuyển tab sang trái
+17	Di chuyển tab sang phải
+18	Đổi màu tab
+19	Lưu tab
+20	Chuyển chế độ tìm kiếm
+21	Bật/tắt xem trước chia đôi
+22	Hành động
+23	Khởi chạy daemon
+24	{} không có xem trước
+25	thư mục
+26	tài liệu
+27	hình ảnh
+28	video
+29	tệp âm thanh
+30	chương trình
+31	tệp
+32	bộ điều hợp
+34	không có nội dung
+35	không có kết nối tới daemon
+36	daemon đang khởi chạy; chỉ mục đầu tiên đang được xây dựng
+37	daemon không phản hồi kịp thời: {e}
+38	daemon phản hồi lỗi: {e}
+39	không có daemon ở {}; {}
+40	tên được tìm kiếm cục bộ ({}); tìm kiếm nội dung cần daemon; phạm vi: {}
+41	chỉ mục đọc từ đĩa, {} cũ, {}
+42	chỉ mục đã xây dựng, {} cũ, {}
+43	đã xây dựng trong {}
+44	cache đã đọc trong {}
+45	Đang chuẩn bị chỉ mục cục bộ…
+46	Đang xây dựng chỉ mục cục bộ…
+47	chưa quét: tìm kiếm đầu tiên sẽ xây dựng nó
+48	chỉ mục đang khởi chạy ở nền
+49	đang chuẩn bị chỉ mục ở nền
+50	đang xây dựng chỉ mục ở nền
+51	quét thất bại: {}
+52	cây thư mục không còn được daemon theo dõi
+53	daemon không theo dõi cây thư mục này: chỉ mục là một bản snapshot
+54	tìm kiếm tên thất bại
+55	tìm kiếm nội dung thất bại
+56	tìm kiếm tên không có kết quả; không có tệp để đọc
+57	rgx chỉ phản hồi trong phạm vi tìm kiếm tên, và không có daemon thì không có tìm kiếm nào cả
+58	lớp nội dung cần daemon (searchd) hoặc rgx trong PATH
+59	không còn thời gian cho rgx
+60	phạm vi trở nên sẵn sàng quá muộn: cửa sổ là {}
+61	phạm vi không sẵn sàng trong {}
+62	phạm vi không sẵn sàng
+63	rgx không phản hồi các truy vấn ký hiệu
+64	rgx không thể chạy: {e}
+65	rgx không trả về gì
+66	rgx thất bại ({status})
+67	rgx không phản hồi trong {}
+68	rgx kết thúc mà không phản hồi
+69	không có kết quả cho “{}”
+70	tab “{tab}” bộ lọc {filters} · Ctrl+Tab để chuyển
+71	chưa có tệp gắn sao · nhấn Ctrl+D trên một kết quả để gắn sao
+72	gõ để tìm kiếm · > cho lệnh · F1 cho các phím
+73	mở và đóng cửa sổ
+74	di chuyển lựa chọn
+75	đóng trợ giúp, xem trước, menu, rồi cửa sổ
+76	xóa từ trước con trỏ
+77	xóa từ sau con trỏ
+78	chọn tất cả văn bản trong trường
+79	di chuyển con trỏ tới đầu trường
+80	di chuyển con trỏ tới cuối trường
+81	di chuyển con trỏ tới đầu từ trước đó
+82	di chuyển con trỏ tới cuối từ tiếp theo
+83	truy vấn đã dùng trước đó
+84	truy vấn đã dùng sau đó
+85	xóa trắng trường
+86	cắt văn bản đã chọn
+87	hoàn tác hoặc làm lại chỉnh sửa cuối
+88	mở rộng lựa chọn theo từ
+89	dán từ clipboard
+90	chuột phải trường: thứ tự danh sách · chuột phải hàng: hành động
+91	mở một trong 9 kết quả đầu tiên
+92	mở cài đặt
+93	chèn một dòng mới (input.newline); mở thư mục khi một phím khác là newline
+94	phân trang danh sách, hoặc xem trước khi mở
+95	xóa ký tự tại con trỏ
+96	đánh dấu hàng và di chuyển: sao chép hàng loạt (Ctrl+C) và gắn sao (Ctrl+D)
+97	chuyển sang tab 1–9
+98	di chuyển tab đang hoạt động sang trái / phải
+99	di chuyển con trỏ: một ký tự, đầu và cuối, theo từ
+100	hoàn thành một lệnh hoặc từ lọc
+101	các truy vấn bạn đã dùng trước đó, lùi và tiến
+102	mở và đóng trợ giúp này
+103	chọn hàng dưới con trỏ; chạy hành động trong cột hành động
+104	mở nó
+105	di chuyển lựa chọn ba hàng một lần; cuộn xem trước khi mở
+106	phóng to / thu nhỏ / đặt lại (hoặc Ctrl+con lăn)
+107	không có tab {n}
+108	không có kết quả {n}
+109	xem trước chia đôi cần ít nhất 100 cột
+110	dán là phím của chính terminal (thường là Ctrl+Shift+V)
+111	>daemon khởi chạy nó
+112	đang khởi chạy daemon…
+113	daemon đang khởi chạy; trường phản hồi ngay khi nó hoạt động
+114	daemon không thể đăng ký:
+115	rgy-autostart không nằm cạnh trình khởi chạy, nên daemon không thể khởi chạy từ đây
+116	mục đăng nhập của trình khởi chạy không thể ghi: {}
+117	các phím được liệt kê ở đây · Esc để quay lại
+118	Tìm kiếm tệp, ứng dụng hoặc lệnh…
+119	{} không thể mở ({})
+120	không có chỗ cho các hành động
+121	màn hình từ chối bề mặt trong suốt
+124	clipboard đang bận
+125	clipboard không có văn bản
+126	clipboard không thể xóa trắng
+127	bộ nhớ clipboard không thể dự phòng
+128	bộ nhớ clipboard không thể khóa
+129	đường dẫn không thể vào clipboard
+130	không có gì để dán
+131	đã sao chép đường dẫn
+132	đã sao chép tên
+133	đã sao chép đường dẫn thư mục
+134	đã sao chép nội dung
+135	{count} đường dẫn đã sao chép
+136	tab đã lưu: {name}
+137	tab đã ghim: {name}
+138	tab đã bỏ ghim: {name}
+139	tab đã mở lại: {name}
+140	không có tab vừa đóng để mở lại
+141	tab “{name}” đã ghim (bỏ ghim trước khi đóng)
+142	tab đã nhân bản: {name}
+143	tab đã cập nhật: {name}
+144	không thể khởi chạy trình chỉnh sửa: {e}
+145	terminal đã mở
+146	đã sao chép lựa chọn
+147	không có kết quả
+148	không có kết quả nào được chọn
+149	lịch sử không thể đọc: {err}
+150	lịch sử không được lưu: {reason}
+151	cài đặt không thể đọc: {err}
+152	phím tắt toàn cục không được cài đặt: {reason}
+153	lịch sử
+154	lịch sử truy vấn không thể đọc: {err}
+155	lịch sử truy vấn không được lưu: {reason}
+156	tệp không thể đọc: {e}
+157	tệp nhị phân · {}
+158	{} byte
+159	{} byte
+160	{} mục
+161	{} mục
+162	(tệp rỗng)
+163	… {} dòng ở trên
+164	rgxy — tìm kiếm tệp, ứng dụng hoặc lệnh
+166	Tìm kiếm
+167	Cài đặt
+168	Chỉnh sửa settings.json
+169	Thoát
+170	in đường dẫn
+171	thư mục chứa nó
+172	đường dẫn, để sao chép
+173	những dòng đầu tiên của tệp
+174	danh sách này
+175	cài đặt, trong tệp
+176	khởi chạy daemon với: rgy-autostart install
+177	cài đặt nằm trong {}
+178	phím
+179	hỏi xem có muốn rời phiên
+180	đóng bảng, rồi hỏi trước khi phiên kết thúc
+181	rời khỏi rgy?
+182	terminal sẽ quay lại shell
+183	← → · y rời · n ở lại · Esc ở lại
+184	rời
+185	ở lại
+186	↑ ↓ chọn · Tab hoàn thành · Enter chạy · Esc đóng
+187	lệnh không xác định
+188	không có gì để hành động
+189	thư mục
+190	terminal không thể mở thư mục — đây là thư mục chứa nó:
+191	sao chép
+192	terminal không có clipboard — sao chép đường dẫn từ đây:
+193	xem trước — {}
+194	đã mở
+195	đã mở {} với chương trình mặc định
+196	không thể mở {}: {}
+197	đã mở thư mục chứa {}
+198	không thể mở thư mục của {}: {}
+199	mở terminal
+200	đã mở terminal cho {}
+201	không thể mở terminal cho {}: {}
+202	terminal không thể mở shell ở chế độ này — thư mục: {}
+203	đã sao chép {} vào clipboard
+204	đã ghi {} vào clipboard của terminal
+205	không thể sao chép {} vào clipboard: {}
+206	dán
+207	clipboard không có văn bản — dán bằng phím tắt terminal của bạn
+208	hành động — {}
+209	↑ ↓ di chuyển · Enter chạy · Esc đóng
+210	← → thay đổi · ↑ ↓ di chuyển · Esc đóng
+211	cài đặt đã lưu
+212	cài đặt không lưu được: {}
+213	gõ để tìm kiếm
+214	gõ để tìm kiếm · > lệnh · / bảng màu · F1 phím
+215	{} tệp và thư mục
+216	{} tệp hoặc thư mục
+217	không rõ số lượng
+218	đang tìm kiếm…
+219	{} kết quả
+220	{} kết quả
+221	{} hiển thị · còn nữa
+222	{} hiển thị · còn nữa
+223	[đám mây]
+225	của "{query}"
+226	tên
+227	nội dung
+228	đang đọc…
+229	luồng hỏi daemon đã chết
+230	rgx kết thúc lỗi: {e}
+231	hành động đang giữ bàn phím
+232	↑ ↓ chọn · Tab hoàn thành · Enter chạy · Esc đóng
+233	Các tệp đã gắn sao
+234	Chủ đề
+235	Bỏ qua trong .rgyignore
+236	Đã thêm {pattern} vào .rgyignore
+237	Không thể cập nhật .rgyignore: {e}
+238	chọn chủ đề
+239	tối
+240	sáng
+241	Các chủ đề
+242	↑ ↓ xem trước · Enter áp dụng · Esc hủy
+243	chủ đề đặt thành {name}
+244	chủ đề không xác định: {name}
+245	--theme cần tên chủ đề
+246	chủ đề được đặt trong settings.json
+247	đầu tiên
+248	trung bình
+251	viết lệnh: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	lệnh không xác định: >{name}
+253	Cài đặt
+254	chủ đề
+255	độ rộng
+256	hàng
+257	vị trí
+258	độ trong suốt
+260	tab
+261	dấu + của tab
+262	giữ truy vấn cho mỗi tab
+263	trái
+264	phải
+265	tên tab
+266	bộ lọc tab
+267	ngôn ngữ tab
+268	thứ tự tab
+269	ngôn ngữ mặc định
+271	tự động
+272	tab tiếp theo
+273	tab trước
+274	tab mới
+275	đóng tab
+276	gắn sao
+277	tab tiếp theo
+278	tab trước
+279	tab mới
+280	đóng tab đang hoạt động
+281	gắn sao tệp đã chọn, hoặc bỏ gắn sao
+282	đã gắn sao: {path}
+283	đã bỏ gắn sao: {path}
+284	xóa từ
+285	xóa từ sau
+286	xóa trắng
+287	chọn tất cả
+288	con trỏ về đầu
+289	con trỏ về cuối
+290	từ bên trái
+291	từ bên phải
+292	lịch sử lùi
+293	lịch sử tiến
+294	nhấn một phím…
+295	phím đó không được trình khởi chạy biết đến
+296	mở bằng
+297	nhấn đúp cửa sổ
+298	chủ đề terminal
+299	chủ đề bộ chọn
+300	đối số bộ chọn
+301	chủ đề tối tự động
+302	chủ đề sáng tự động
+303	xem thanh trống
+304	bố cục xem trước
+305	tự động
+306	gợi ý
+307	gần đây
+308	các tệp gắn sao
+309	lớp phủ
+310	chia đôi
+311	cuộn nhanh
+312	Esc xóa truy vấn trước
+313	phím đa dòng
+314	Shift+Enter
+317	Enter (Ctrl+Enter để mở)
+319	hiển thị tất cả
+320	ẩn các tệp trùng
+321	ẩn tất cả
+322	tệp đám mây
+323	hiển thị tất cả
+324	ẩn đám mây
+325	chỉ đám mây
+326	khôi phục mặc định
+327	nhấn Enter hoặc → lần nữa để khôi phục mặc định
+328	mở settings.json
+330	đã mở {path}
+331	hiển thị thời gian
+332	biểu đồ + thống kê
+333	cuối + trung bình
+334	chỉ cuối cùng
+335	chỉ thống kê
+336	ẩn
+337	phong cách biểu đồ thời gian
+338	thanh vectơ
+339	khối unicode
+340	góc cửa sổ
+341	tròn
+342	sắc
+343	làm nổi bật khi di chuột
+344	hướng dẫn cạnh thay đổi kích thước
+345	độ rộng bị khóa trong settings.json
+346	độ rộng khôi phục mặc định
+347	thu phóng {pct}%
+348	thu phóng đặt lại 100%
+349	overlay.zoom bị khóa trong settings.json
+350	nâng cao
+351	dừng daemon và đóng mọi searchd
+352	chỉ mục
+353	xóa chỉ mục và xây dựng lại
+354	nhấn Enter hoặc → lần nữa để xóa
+355	đang xóa chỉ mục…
+356	đồng bộ hóa chỉ mục ngay
+357	chỉ mục đã xây dựng lại: {}
+358	chỉ mục không thể xây dựng lại: {}
+359	không có chỉ mục để xây dựng lại
+360	terminal không thể xây dựng lại chỉ mục mà nó không sở hữu
+361	xuất cài đặt và các tệp gắn sao
+362	nhập cài đặt và các tệp gắn sao
+363	nhấn Enter hoặc → lần nữa để thay thế cài đặt và các tệp gắn sao
+364	cài đặt và {} đã xuất sang {path}
+365	đã nhập: cài đặt và {} từ {path} đã thay thế những gì ở đây
+366	không có gì được nhập, và không có gì thay đổi: {reason}
+367	1 gắn sao
+368	{} gắn sao
+369	không có chỉ mục
+370	đã xóa: {}
+371	không có gì để xóa: chỉ mục đã mất
+372	chỉ mục không xóa được: {}
+373	{} tệp
+374	{} tệp
+375	từ chối quyền nâng cao, nên không có gì bị dừng:
+376	với tư cách quản trị viên, chạy:
+377	dịch vụ đã dừng và không có searchd nào của cài đặt này đang chạy
+378	dịch vụ đã dừng, nhưng searchd vẫn đang chạy:
+379	mọi searchd của cài đặt này đã mất, nhưng dịch vụ chưa dừng
+380	không có gì được giải phóng: dịch vụ chưa dừng và searchd vẫn đang chạy:
+381	dịch vụ chưa dừng
+382	không còn searchd nào
+383	vẫn đang chạy:
+384	bật
+385	tắt
+386	cài đặt không lưu được: {reason}
+387	phím tắt không thể kích hoạt: {reason}
+388	cổng phím tắt Wayland cần gdbus, chưa được cài đặt; ràng buộc phím vào `rgxy --toggle` trong trình tổng hợp của bạn
+389	phiên Wayland này không có cổng GlobalShortcuts; ràng buộc phím vào `rgxy --toggle` trong trình tổng hợp của bạn
+390	cổng Wayland từ chối phím tắt; ràng buộc phím vào `rgxy --toggle` trong trình tổng hợp của bạn
+391	cổng Wayland ngừng phản hồi, nên phím tắt đã tắt; ràng buộc phím vào `rgxy --toggle` trong trình tổng hợp của bạn
+392	ghi đè màu khó đọc: {reason}
+393	{key} được đặt trong settings.json: chỉnh sửa ở đó
+394	đã khôi phục mặc định, ngoại trừ các phím đặt trong settings.json
+395	tên
+396	bộ lọc
+397	ngôn ngữ
+398	Lên/Xuống chọn bộ lọc · Enter lấy · Tab chuyển trường · Esc hủy
+399	Enter lưu tab · Tab chuyển trường · Esc hủy
+400	dải tab đầy: {count} tab là tối đa hiển thị
+401	thứ tự danh sách
+402	khớp tốt nhất
+403	tên (A–Z)
+404	đã sửa (mới nhất trước)
+405	thứ tự chỉ mục
+406	✓
+407	--pick cần --query: bộ chọn lọc các kết quả tìm kiếm
+408	địa chỉ daemon không xác định: XDG_CACHE_HOME và HOME đều không được đặt
+409	--fzf-binary cần đường dẫn
+410	--fzf-arg cần đối số
+411	--query cần văn bản
+412	--limit cần số
+413	--limit cần số: {value}
+414	--endpoint cần địa chỉ
+415	tùy chọn không xác định `{other}`
+416	điểm cuối không xác định: {text} (dùng pipe:<name>, uds:<path> hoặc stdio)
+417	ghi thất bại: {err}
+418	bộ chọn cần terminal
+419	kết quả không đến được bộ chọn: {e}
+420	không có màn hình đồ họa; giao diện terminal là lựa chọn thay thế
+421	cửa sổ nổi có backend trên Windows, Linux và FreeBSD; giao diện terminal là lựa chọn thay thế ở đây
+422	rgxy: trình khởi chạy đã chạy; nó đã được yêu cầu hiện lên trước
+423	rgxy: trình khởi chạy đã chạy, và không phản hồi; dùng phím tắt hoặc biểu tượng của nó
+424	1 mục
+425	{} mục
+426	trước đây
+427	ngôn ngữ
+428	tự động (hệ thống)
+429	ngôn ngữ: {}
+430	ngôn ngữ bị khóa trong settings.json

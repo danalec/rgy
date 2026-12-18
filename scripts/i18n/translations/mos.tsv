@@ -1,0 +1,418 @@
+0	Rɩk
+1	Rɩk dosye
+2	Rɩk ne editor
+3	Rɩk terminal n ya
+4	Copier chemin
+5	Copier noor
+6	Copier dosye chemin
+7	Copier ninsaal-kãng
+8	Ninsaal
+9	Tab paalg
+10	Puk tab
+11	Tab bãasg
+12	Rɩk tab nins bãasg
+13	Tab piin / unpiin
+14	Kãab tab
+15	Kãab tab a taab
+16	Veed tab n tɩ y yel-gãong
+17	Veed tab n tɩ y yel-pãng
+18	Sõng tab rẽnd
+19	Kẽ tab
+20	Veed rẽnd
+21	Toggle split preview
+22	Tuumde
+23	Sɩng daemon
+24	{} ka tõe n rɩk ninsaal ye
+25	dosye
+26	document
+27	image
+28	video
+29	audio file
+30	program
+31	file
+32	adapters
+34	ka content ye
+35	ka connection ne daemon ye
+36	daemon yaa n sɩngd; b yaa n maand index paalg
+37	daemon ka leok n zĩnd ye: {e}
+38	daemon leoka ka sõng ye: {e}
+39	ka daemon {} pʋg ye; {}
+40	b yaa n bao ninsaal locally ({}); content bao yaa n baood daemon; scope: {}
+41	index karem n yi disk, {} kʋdm, {}
+42	index maanda, {} kʋdm, {}
+43	maanda pʋg {}
+44	cache karem pʋg {}
+45	Yaand n maand index locally…
+46	Maanda index locally…
+47	ka scanned ye: bao paalg yaa n maanda
+48	index sɩngd background pʋg
+49	yaand index background pʋg
+50	maanda index background pʋg
+51	scan kʋls n sɩngd: {}
+52	daemon ka yaand tree yaa n kẽng ye
+53	daemon ka yaand tree yaa n kẽng ye: index yaa snapshot
+54	ninsaal bao kʋls n sɩngd
+55	content bao kʋls n sɩngd
+56	ninsaal yaa n pa leoke ye; file ka n karem ye
+57	rgx leokda ninsaal bao scope pʋg bal, n ne daemon ka ye, bao ka n zĩnd ye
+58	content layer baood daemon (searchd) bii rgx PATH pʋg
+59	wakat ka n zĩnd n rgx ye
+60	scope kẽnga wakat pʋg: window yaa {}
+61	scope kẽnga wakat {} pʋg
+62	scope kẽnga wakat ka ye
+63	rgx ka leok ninsaal queries ye
+64	rgx ka tõe n sɩng ye: {e}
+65	rgx ka leoke ye
+66	rgx kʋls n sɩngd ({status})
+67	rgx ka leok wakat {} pʋg ye
+68	rgx kʋls n sɩngd ye
+69	ka ninsaal "{}" ye
+70	tab "{tab}" filters {filters} · Ctrl+Tab n veed
+71	ka starred files ye · press Ctrl+D n result n star it
+72	type n bao · > commands · F1 keys
+73	rɩk n kãab window
+74	veed selection
+75	kãab help, preview, menu, n kãab window
+76	kãab kʋlem pʋg
+77	kãab kʋlem pʋg
+78	selection kãab n zĩnd
+79	veed caret n zĩnd start
+80	veed caret n zĩnd end
+81	veed caret n zĩnd start kʋlem
+82	veed caret n zĩnd end kʋlem
+83	query n zĩnd pʋg
+84	query n zĩnd pʋg
+85	kãab field
+86	kãab selection
+87	undo bii redo edit
+88	selection kʋlem
+89	paste clipboard
+90	right-click field: list order · right-click row: tuumde
+91	rɩk ninsaal 9
+92	rɩk settings
+93	kẽ ninsaal (input.newline); rɩk dosye
+94	page list, bii preview
+95	kãab caret
+96	mark row n veed: batch copy (Ctrl+C) n star (Ctrl+D)
+97	tab 1–9
+98	veed active tab
+99	veed caret: kʋlem, start, end, kʋlem
+100	kãab command bii filter
+101	queries n zĩnd
+102	rɩk n kãab help
+103	selection pointer; run tuumde
+104	rɩk
+105	veed selection; scroll preview
+106	zoom in / out / reset (bi Ctrl+wheel)
+107	ka tab {n} ye
+108	ka result {n} ye
+109	split preview baood 100 columns
+110	paste yaa terminal key (Ctrl+Shift+V)
+111	>daemon sɩngd
+112	sɩngd daemon…
+113	daemon sɩngd; field leokd n kẽng
+114	daemon ka register n tõe ye:
+115	rgy-autostart ka launcher pʋg ye, daemon ka tõe n sɩng ye
+116	launcher login entry ka tõe n sõng ye: {}
+117	keys yaa n kẽng · Esc n kẽng
+118	Bao files, apps bii commands…
+119	{} ka tõe n rɩk ye ({})
+120	ka room tuumde ye
+121	screen ka rɩk translucent surface ye
+124	clipboard yaa n pʋg
+125	clipboard ka text ye
+126	clipboard ka tõe n kãab ye
+127	clipboard memory ka tõe n reserved ye
+128	clipboard memory ka tõe n locked ye
+129	path ka tõe n kẽng clipboard ye
+130	ka n paste ye
+131	path copied
+132	name copied
+133	folder path copied
+134	content copied
+135	{count} paths copied
+136	tab kẽ: {name}
+137	pinned tab: {name}
+138	unpinned tab: {name}
+139	reopened tab: {name}
+140	ka recently closed tab n reopen ye
+141	tab "{name}" yaa pinned (unpin n kãab)
+142	duplicated tab: {name}
+143	updated tab: {name}
+144	ka tõe n launch editor ye: {e}
+145	terminal rɩk
+146	selection copied
+147	ka result ye
+148	ka result selected ye
+149	history ka tõe n karem ye: {err}
+150	history ka tõe n kẽ ye: {reason}
+151	settings ka tõe n karem ye: {err}
+152	global shortcut ka tõe n installed ye: {reason}
+153	history
+154	query history ka tõe n karem ye: {err}
+155	query history ka tõe n kẽ ye: {reason}
+156	file ka tõe n karem ye: {e}
+157	binary file · {}
+158	{} bytes
+159	{} byte
+160	{} entries
+161	{} entry
+162	(empty file)
+163	… {} lines above
+164	rgxy — bao files, apps bii commands
+166	Bao
+167	Settings
+168	Puk settings.json
+169	Kãab
+170	print path
+171	folder n kẽng
+172	path, n copy
+173	first lines file
+174	list
+175	settings, file pʋg
+176	sɩng daemon: rgy-autostart install
+177	settings zĩnd {}
+178	keys
+179	leok session leke
+180	kãab panel, leok session
+181	rgy n kãab?
+182	terminal n kẽng shell
+183	← → · y n kãab · n n zĩnd · Esc n zĩnd
+184	kãab
+185	zĩnd
+186	↑ ↓ choose · Tab n kẽng · Enter n run · Esc n kãab
+187	unknown command
+188	ka tuumde ye
+189	folder
+190	terminal ka tõe n rɩk folder ye — folder zĩnd:
+191	copy
+192	terminal ka clipboard ye — copy path:
+193	preview — {}
+194	rɩk
+195	rɩk {} ne program
+196	ka tõe n rɩk {}: {}
+197	rɩk folder {}
+198	ka tõe n rɩk folder {}: {}
+199	rɩk terminal
+200	rɩk terminal {}
+201	ka tõe n rɩk terminal {}: {}
+202	terminal ka tõe n rɩk shell — folder: {}
+203	copied {} clipboard
+204	wrote {} terminal clipboard
+205	ka tõe n copy {} clipboard: {}
+206	paste
+207	clipboard ka text ye — paste terminal shortcut
+208	tuumde — {}
+209	↑ ↓ move · Enter n run · Esc n kãab
+210	← → change · ↑ ↓ move · Esc n kãab
+211	settings kẽ
+212	settings ka tõe n kẽ ye: {}
+213	type n bao
+214	type n bao · > commands · / palette · F1 keys
+215	{} files n folders
+216	{} file bii folder
+217	count ka n zĩnd ye
+218	bao…
+219	{} results
+220	{} result
+221	{} shown · b yaa n kẽng
+222	{} shown · b yaa n kẽng
+223	[cloud]
+225	of "{query}"
+226	names
+227	content
+228	karem…
+229	thread n leok daemon kãab
+230	rgx kʋls n sɩngd: {e}
+231	tuumde n keyboard
+232	↑ ↓ choose · Tab n kẽng · Enter n run · Esc n kãab
+233	Starred files
+234	Theme
+235	Ignore .rgyignore
+236	Kẽ {pattern} .rgyignore
+237	ka tõe n update .rgyignore: {e}
+238	choose theme
+239	dark
+240	light
+241	Themes
+242	↑ ↓ preview · Enter n kẽng · Esc n kãab
+243	theme set ne {name}
+244	unknown theme: {name}
+245	--theme baood theme name
+246	theme zĩnd settings.json
+247	first
+248	avg
+251	puk command: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	unknown command: >{name}
+253	Settings
+254	theme
+255	width
+256	rows
+257	position
+258	translucency
+260	tabs
+261	+ tabs
+262	keep query tab
+263	left
+264	right
+265	tab name
+266	tab filters
+267	tab languages
+268	tab order
+269	default languages
+271	auto
+272	next tab
+273	previous tab
+274	new tab
+275	close tab
+276	star
+277	next tab
+278	previous tab
+279	new tab
+280	kãab active tab
+281	stars selected file, bii take away
+282	starred: {path}
+283	star take away: {path}
+284	delete word
+285	delete word after
+286	clear
+287	select all
+288	caret start
+289	caret end
+290	word left
+291	word right
+292	history back
+293	history forward
+294	press key…
+295	key ka n zĩnd ye
+296	open ne
+297	double-tap window
+298	terminal theme
+299	picker theme
+300	picker arguments
+301	auto dark theme
+302	auto light theme
+303	empty bar view
+304	preview layout
+305	auto
+306	hint
+307	recent
+308	stars
+309	overlay
+310	split
+311	fast scroll
+312	Esc clear query
+313	multiline key
+314	Shift+Enter
+317	Enter (Ctrl+Enter open)
+319	show all
+320	hide duplicates
+321	hide all
+322	cloud files
+323	show all
+324	hide cloud
+325	cloud only
+326	restore defaults
+327	press Enter bii → restore defaults
+328	open settings.json
+330	opened {path}
+331	timing display
+332	graph + stats
+333	last + average
+334	last only
+335	stats only
+336	hidden
+337	timing graph style
+338	vector bars
+339	unicode blocks
+340	window corners
+341	rounded
+342	sharp
+343	mouse hover highlight
+344	resize edge guide
+345	width locked settings.json
+346	width reset default
+347	zoom {pct}%
+348	zoom reset 100%
+349	overlay.zoom locked settings.json
+350	advanced
+351	stop daemon n kãab searchd
+352	index
+353	delete index n rebuild
+354	press Enter bii → delete
+355	deleting index…
+356	sync index
+357	index rebuilt: {}
+358	index ka tõe n rebuild ye: {}
+359	ka index rebuild ye
+360	terminal ka tõe n rebuild index ye
+361	export settings n stars
+362	import settings n stars
+363	press Enter bii → replace settings n stars
+364	settings n {} exported {}
+365	imported: settings n {} {} replaced
+366	ka imported, ka changed: {reason}
+367	1 star
+368	{} stars
+369	ka index ye
+370	deleted: {}
+371	ka delete: index gone
+372	index ka delete: {}
+373	{} file
+374	{} files
+375	elevation refused, ka stop ye:
+376	administrator, run:
+377	service stopped n no searchd running
+378	service stopped, searchd running:
+379	searchd gone, service not stopped
+380	ka freed: service not stopped n searchd running:
+381	service not stopped
+382	no searchd left
+383	running:
+384	on
+385	off
+386	settings ka kẽ ye: {reason}
+387	hotkey ka armed ye: {reason}
+388	Wayland hotkey portal baood gdbus, ka installed ye; bind key rgxy --toggle
+389	Wayland session ka GlobalShortcuts portal ye; bind key rgxy --toggle
+390	Wayland portal refused hotkey; bind key rgxy --toggle
+391	Wayland portal stop answering, hotkey off; bind key rgxy --toggle
+392	colour overrides hard n karem: {reason}
+393	{key} zĩnd settings.json: puk
+394	defaults restored, keys settings.json zĩnd
+395	name
+396	filters
+397	languages
+398	Up/Down choose filter · Enter kẽ · Tab switch · Esc kãab
+399	Enter kẽ tab · Tab switch · Esc kãab
+400	strip full: {count} tabs
+401	list order
+402	best match
+403	name (A–Z)
+404	modified (newest first)
+405	index order
+406	✓
+407	--pick baood --query: picker filter results
+408	daemon address unknown: XDG_CACHE_HOME bii HOME ka set ye
+409	--fzf-binary baood path
+410	--fzf-arg baood argument
+411	--query baood text
+412	--limit baood number
+413	--limit baood number: {value}
+414	--endpoint baood address
+415	unknown option {other}
+416	unknown endpoint: {text} (pipe:<name>, uds:<path> bii stdio)
+417	write failed: {err}
+418	picker baood terminal
+419	results ka reach picker ye: {e}
+420	ka graphical screen; terminal interface alternative
+421	floating window backend Windows, Linux bii FreeBSD; terminal interface alternative
+422	rgxy: launcher running; front
+423	rgxy: launcher running, did not answer; use hotkey bii icon
+424	1 entry
+425	{} entries
+426	ago
+427	language
+428	auto (system)
+429	language: {}
+430	language locked settings.json

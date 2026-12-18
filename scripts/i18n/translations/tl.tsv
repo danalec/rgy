@@ -1,0 +1,418 @@
+0	Buksan
+1	Buksan ang folder
+2	Buksan sa editor
+3	Buksan ang terminal dito
+4	Kopyahin ang path
+5	Kopyahin ang pangalan
+6	Kopyahin ang path ng folder
+7	Kopyahin ang nilalaman ng preview
+8	Preview
+9	Bagong tab
+10	I-edit ang tab
+11	I-duplicate ang tab
+12	Buksan muli ang saradong tab
+13	I-pin / unpin ang tab
+14	Isara ang tab
+15	Isara ang iba pang mga tab
+16	Ilipat ang tab sa kaliwa
+17	Ilipat ang tab sa kanan
+18	I-cycle ang kulay ng tab
+19	I-save ang tab
+20	Lumipat ng mode ng paghahanap
+21	I-toggle ang split preview
+22	Mga aksyon
+23	Simulan ang daemon
+24	Ang {} ay walang preview
+25	isang folder
+26	isang dokumento
+27	isang larawan
+28	isang video
+29	isang audio file
+30	isang program
+31	isang file
+32	mga adapter
+34	walang nilalaman
+35	walang koneksyon sa daemon
+36	nagsisimula ang daemon; binubuo ang unang index nito
+37	hindi sumagot ang daemon sa tamang oras: {e}
+38	masama ang sagot ng daemon: {e}
+39	walang daemon sa {}; {}
+40	ang mga pangalan ay hinahanap nang lokal ({}); kailangan ng daemon para sa paghahanap ng nilalaman; saklaw: {}
+41	binasa ang index mula sa disk, {} luma, {}
+42	nabuo ang index, {} luma, {}
+43	nabuo sa {}
+44	binasa ang cache sa {}
+45	Inihahanda ang lokal na index…
+46	Binubuo ang lokal na index…
+47	hindi pa nai-scan: binubuo ito ng unang paghahanap
+48	nagsisimula ang index sa background
+49	inihahanda ang index sa background
+50	binubuo ang index sa background
+51	nabigo ang pag-scan: {}
+52	ang tree ay hindi na sinusundan ng daemon
+53	hindi sinusundan ng daemon ang tree na ito: ang index ay isang snapshot
+54	nabigo ang paghahanap ng pangalan
+55	nabigo ang paghahanap ng nilalaman
+56	hindi nagbigay ng resulta ang kalahati ng pangalan; walang mga file na babasahin
+57	sumasagot lang ang rgx sa saklaw ng paghahanap ng pangalan, at nang walang daemon ay walang naganap na paghahanap
+58	kailangan ng layer ng nilalaman ang daemon (searchd) o rgx sa PATH
+59	wala nang natirang oras para sa rgx
+60	naging handa ang saklaw nang huli na: ang window ay {}
+61	hindi naging handa ang saklaw sa {}
+62	hindi naging handa ang saklaw
+63	hindi sumasagot ang rgx sa mga query ng simbolo
+64	hindi mapatakbo ang rgx: {e}
+65	walang ibinalik ang rgx
+66	nabigo ang rgx ({status})
+67	hindi sumagot ang rgx sa {}
+68	natapos ang rgx nang hindi sumasagot
+69	walang resulta para sa “{}”
+70	tab “{tab}” filters {filters} · Ctrl+Tab para lumipat
+71	wala pang mga naka-star na file · pindutin ang Ctrl+D sa isang resulta para i-star ito
+72	mag-type para maghanap · > para sa mga command · F1 para sa mga key
+73	binubuksan at isinasara ang window
+74	inililipat ang seleksyon
+75	isinasara ang tulong, ang preview, ang menu, pagkatapos ay ang window
+76	binubura ang salita bago ang caret
+77	binubura ang salita pagkatapos ng caret
+78	pinipili ang lahat ng teksto sa field
+79	inililipat ang caret sa simula ng field
+80	inililipat ang caret sa dulo ng field
+81	inililipat ang caret sa simula ng salita bago ito
+82	inililipat ang caret sa dulo ng salita pagkatapos nito
+83	ang query na ginamit bago ang isang ito
+84	ang query na ginamit pagkatapos ng isang ito
+85	binubura ang field
+86	pinuputol ang napiling teksto
+87	ina-undo o ina-redo ang huling edit
+88	pinalalawak ang seleksyon ayon sa mga salita
+89	nagpe-paste mula sa clipboard
+90	right-click field: pagkakasunod-sunod ng listahan · right-click row: mga aksyon
+91	binubuksan ang isa sa unang 9 na resulta
+92	binubuksan ang mga setting
+93	nagsisingit ng bagong linya (input.newline); binubuksan ang folder kapag ang ibang key ay ang newline
+94	ina-page ang listahan, o ang preview kapag may isa nang bukas
+95	binubura ang character sa caret
+96	minamarkahan ang row at inililipat: batch copy (Ctrl+C) at star (Ctrl+D)
+97	lumilipat sa tab 1–9
+98	inililipat ang aktibong tab pakaliwa / pakanan
+99	inililipat ang caret: isang character, simula at dulo, ayon sa mga salita
+100	tinatapos ang isang command o isang filter word
+101	ang mga query na ginamit mo dati, pabalik at pasulong
+102	binubuksan at isinasara ang tulong na ito
+103	pinipili ang row sa ilalim ng pointer; nagpapatakbo ng aksyon sa column ng mga aksyon
+104	binubuksan ito
+105	inililipat ang seleksyon ng tatlong row bawat notch; ini-scroll ang preview kapag may isa nang bukas
+106	mag-zoom in / out / reset (o Ctrl+wheel)
+107	walang tab {n}
+108	walang resulta {n}
+109	kailangan ng split preview ng hindi bababa sa 100 column
+110	ang paste ay sariling key ng terminal (madalas Ctrl+Shift+V)
+111	>daemon ang nagpapasimula nito
+112	sinisimulan ang daemon…
+113	nagsisimula ang daemon; sasagot ang field sa sandaling ito ay up
+114	hindi mairehistro ang daemon:
+115	ang rgy-autostart ay wala sa tabi ng launcher, kaya hindi masisimulan ang daemon mula rito
+116	hindi maisulat ang login entry ng launcher: {}
+117	ang mga key ay nakalista rito · Esc ang pabalik
+118	Maghanap ng mga file, app o command…
+119	hindi mabuksan ang {} ({})
+120	walang espasyo para sa mga aksyon
+121	tinanggihan ng screen ang translucent surface
+124	abala ang clipboard
+125	ang clipboard ay walang teksto
+126	hindi mabura ang clipboard
+127	hindi ma-reserve ang memory ng clipboard
+128	hindi ma-lock ang memory ng clipboard
+129	hindi madala ang path sa clipboard
+130	walang ipa-paste
+131	na-copy ang path
+132	na-copy ang pangalan
+133	na-copy ang path ng folder
+134	na-copy ang nilalaman
+135	{count} na mga path ang na-copy
+136	na-save ang tab: {name}
+137	na-pin ang tab: {name}
+138	na-unpin ang tab: {name}
+139	binuksan muli ang tab: {name}
+140	walang kamakailang saradong tab na mabubuksan muli
+141	ang tab na “{name}” ay naka-pin (i-unpin bago isara)
+142	na-duplicate ang tab: {name}
+143	na-update ang tab: {name}
+144	hindi mailunsad ang editor: {e}
+145	binuksan ang terminal
+146	na-copy ang seleksyon
+147	walang resulta
+148	walang napiling resulta
+149	hindi mabasa ang kasaysayan: {err}
+150	hindi na-save ang kasaysayan: {reason}
+151	hindi mabasa ang mga setting: {err}
+152	hindi na-install ang global shortcut: {reason}
+153	kasaysayan
+154	hindi mabasa ang kasaysayan ng query: {err}
+155	hindi na-save ang kasaysayan ng query: {reason}
+156	hindi mabasa ang file: {e}
+157	binary file · {}
+158	{} bytes
+159	{} byte
+160	{} entries
+161	{} entry
+162	(empty file)
+163	… {} mga linya sa itaas
+164	rgxy — maghanap ng mga file, apps o command
+166	Maghanap
+167	Mga Setting
+168	I-edit ang settings.json
+169	Quit
+170	i-print ang path
+171	ang folder na naglalaman nito
+172	ang path, para kopyahin
+173	ang unang mga linya ng file
+174	ang listahang ito
+175	ang mga setting, sa loob ng file
+176	simulan ang daemon gamit ang: rgy-autostart install
+177	ang mga setting ay nakatira sa {}
+178	mga key
+179	nagtanong kung aalis sa session
+180	isinasara ang panel, pagkatapos ay nagtatanong bago matapos ang session
+181	aalis sa rgy?
+182	babalik ang terminal sa shell
+183	← → · y aalis · n mananatili · Esc mananatili
+184	aalis
+185	mananatili
+186	↑ ↓ pumili · Tab kumukumpleto · Enter nagpapatakbo · Esc nagsasara
+187	hindi kilalang command
+188	walang gagawin
+189	folder
+190	hindi mabuksan ng terminal ang isang folder — ito ang naglalaman nito:
+191	copy
+192	ang terminal ay walang clipboard — kopyahin ang path mula rito:
+193	preview — {}
+194	binuksan
+195	binuksan ang {} gamit ang default program nito
+196	hindi mabuksan ang {}: {}
+197	binuksan ang folder na naglalaman ng {}
+198	hindi mabuksan ang folder ng {}: {}
+199	buksan ang terminal
+200	binuksan ang isang terminal para sa {}
+201	hindi mabuksan ang isang terminal para sa {}: {}
+202	hindi mabuksan ng terminal ang isang shell sa mode na ito — folder: {}
+203	na-copy ang {} sa clipboard
+204	isinulat ang {} sa clipboard ng terminal
+205	hindi ma-copy ang {} sa clipboard: {}
+206	paste
+207	ang clipboard ay walang teksto — i-paste gamit ang shortcut ng iyong terminal
+208	mga aksyon — {}
+209	↑ ↓ ilipat · Enter nagpapatakbo · Esc nagsasara
+210	← → baguhin · ↑ ↓ ilipat · Esc nagsasara
+211	na-save ang mga setting
+212	hindi na-save ang mga setting: {}
+213	mag-type para maghanap
+214	mag-type para maghanap · > command · / palette · F1 key
+215	{} mga file at folder
+216	{} file o folder
+217	hindi alam ang bilang
+218	naghahanap…
+219	{} mga resulta
+220	{} resulta
+221	{} ipinakita · may higit pa
+222	{} ipinakita · may higit pa
+223	[cloud]
+225	ng "{query}"
+226	mga pangalan
+227	nilalaman
+228	nagbabasa…
+229	namatay ang thread na nagtatanong sa daemon
+230	masamang natapos ang rgx: {e}
+231	ang mga aksyon ang may hawak ng keyboard
+232	↑ ↓ pumili · Tab kumukumpleto · Enter nagpapatakbo · Esc nagsasara
+233	mga naka-star na file
+234	Tema
+235	Huwag isama sa .rgyignore
+236	Idinagdag ang {pattern} sa .rgyignore
+237	Hindi ma-update ang .rgyignore: {e}
+238	pumili ng tema
+239	dark
+240	light
+241	mga Tema
+242	↑ ↓ preview · Enter naglalapat · Esc nagkakansela
+243	ang tema ay itinakda sa {name}
+244	hindi kilalang tema: {name}
+245	kailangan ng --theme ng pangalan ng tema
+246	ang tema ay nakatakda sa settings.json
+247	una
+248	avg
+251	sumulat ng isang command: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	hindi kilalang command: >{name}
+253	Mga Setting
+254	tema
+255	lapad
+256	mga row
+257	posisyon
+258	translucency
+260	mga tab
+261	ang + ng mga tab
+262	panatilihin ang query bawat tab
+263	kaliwa
+264	kanan
+265	pangalan ng tab
+266	mga filter ng tab
+267	mga wika ng tab
+268	pagkakasunod-sunod ng tab
+269	default na mga wika
+271	auto
+272	susunod na tab
+273	nakaraang tab
+274	bagong tab
+275	isara ang tab
+276	star
+277	susunod na tab
+278	nakaraang tab
+279	bagong tab
+280	isinasara ang aktibong tab
+281	i-star ang napiling file, o tanggalin ang star
+282	naka-star: {path}
+283	tinanggal ang star: {path}
+284	burahin ang salita
+285	burahin ang salita pagkatapos
+286	burahin
+287	piliin lahat
+288	caret sa simula
+289	caret sa dulo
+290	salita pakaliwa
+291	salita pakanan
+292	kasaysayan pabalik
+293	kasaysayan pasulong
+294	pindutin ang isang key…
+295	ang key na iyon ay hindi alam ng launcher
+296	buksan gamit ang
+297	double-tap window
+298	tema ng terminal
+299	tema ng picker
+300	mga argument ng picker
+301	auto dark theme
+302	auto light theme
+303	empty bar view
+304	preview layout
+305	auto
+306	hint
+307	recent
+308	stars
+309	overlay
+310	split
+311	fast scroll
+312	Esc ang nagbubura ng query muna
+313	multiline key
+314	Shift+Enter
+317	Enter (Ctrl+Enter ang nagbubukas)
+319	ipakita lahat
+320	itago ang mga duplicate
+321	itago lahat
+322	cloud files
+323	ipakita lahat
+324	itago ang cloud
+325	cloud lang
+326	ibalik sa default
+327	pindutin ang Enter o → muli para ibalik sa default
+328	buksan ang settings.json
+330	binuksan ang {path}
+331	display ng timing
+332	graph + mga istatistika
+333	huling + average
+334	huling lang
+335	mga istatistika lang
+336	nakatago
+337	estilo ng timing graph
+338	mga vector bar
+339	mga block ng unicode
+340	mga sulok ng window
+341	bilog
+342	matalim
+343	mouse hover highlight
+344	resize edge guide
+345	ang lapad ay naka-lock sa settings.json
+346	ang lapad ay na-reset sa default
+347	zoom {pct}%
+348	na-reset ang zoom sa 100%
+349	ang overlay.zoom ay naka-lock sa settings.json
+350	advanced
+351	ihinto ang daemon at isara ang bawat searchd
+352	index
+353	burahin ang index at buuin muli
+354	pindutin ang Enter o → muli para burahin
+355	binubura ang index…
+356	i-sync ang index ngayon
+357	nabuo muli ang index: {}
+358	hindi mabuo muli ang index: {}
+359	walang index na bubuuin muli
+360	hindi mabuo muli ng terminal ang isang index na hindi nito pag-aari
+361	i-export ang mga setting at star
+362	i-import ang mga setting at star
+363	pindutin ang Enter o → muli para palitan ang mga setting at star
+364	na-export ang mga setting at {} sa {path}
+365	na-import: ang mga setting at ang {} mula sa {path} ay pumalit sa kung ano ang narito
+366	walang na-import, at walang nabago: {reason}
+367	1 star
+368	{} mga star
+369	walang index
+370	binura: {}
+371	walang buburahin: ang index ay wala na dati pa
+372	hindi nabura ang index: {}
+373	{} file
+374	{} mga file
+375	tinanggihan ang elevation, kaya walang na-stop:
+376	bilang administrator, patakbuhin:
+377	ang serbisyo ay na-stop at walang searchd ng usakin na ito ang tumatakbo
+378	ang serbisyo ay na-stop, ngunit may searchd pa ring tumatakbo:
+379	wala na ang bawat searchd ng usakin na ito, ngunit ang serbisyo ay hindi na-stop
+380	walang napalaya: ang serbisyo ay hindi na-stop at may searchd pa ring tumatakbo:
+381	ang serbisyo ay hindi na-stop
+382	wala nang natirang searchd
+383	tumatakbo pa rin:
+384	on
+385	off
+386	hindi na-save ang mga setting: {reason}
+387	hindi ma-arm ang hotkey: {reason}
+388	ang Wayland hotkey portal ay kailangan ng gdbus, na hindi naka-install; mag-bind ng key sa `rgxy --toggle` sa iyong compositor
+389	ang session na ito ng Wayland ay walang GlobalShortcuts portal; mag-bind ng key sa `rgxy --toggle` sa iyong compositor
+390	tinanggihan ng Wayland portal ang hotkey; mag-bind ng key sa `rgxy --toggle` sa iyong compositor
+391	tumigil sa pagsagot ang Wayland portal, kaya naka-off ang hotkey; mag-bind ng key sa `rgxy --toggle` sa iyong compositor
+392	ang mga pagbabago sa kulay ay mahirap basahin: {reason}
+393	ang {key} ay nakatakda sa settings.json: i-edit ito doon
+394	naibalik ang mga default, maliban sa mga key na nakatakda sa settings.json
+395	pangalan
+396	mga filter
+397	mga wika
+398	Up/Down pumili ng filter · Enter ang kumukuha · Tab nagpapalit ng field · Esc nagkakansela
+399	Enter nagse-save ng tab · Tab nagpapalit ng field · Esc nagkakansela
+400	puno ang strip: {count} na tab ang pinakamaraming ipinapakita nito
+401	pagkakasunod-sunod ng listahan
+402	pinakamagandang tugma
+403	pangalan (A–Z)
+404	binago (pinakabago muna)
+405	pagkakasunod-sunod ng index
+406	✓
+407	kailangan ng --pick ang --query: ang picker ay nagfi-filter ng mga resulta ng paghahanap
+408	hindi alam ang address ng daemon: walang XDG_CACHE_HOME o HOME na nakatakda
+409	kailangan ng --fzf-binary ang path
+410	kailangan ng --fzf-arg ang argument
+411	kailangan ng --query ng teksto
+412	kailangan ng --limit ng numero
+413	kailangan ng --limit ng numero: {value}
+414	kailangan ng --endpoint ng address
+415	hindi kilalang opsyon `{other}`
+416	hindi kilalang endpoint: {text} (gamitin ang pipe:<name>, uds:<path> o stdio)
+417	nabigo ang pagsulat: {err}
+418	kailangan ng picker ang terminal
+419	hindi nakarating ang mga resulta sa picker: {e}
+420	walang graphical screen; ang terminal interface ang alternatibo
+421	ang floating window ay may backend sa Windows, Linux at FreeBSD; ang terminal interface ang alternatibo rito
+422	rgxy: tumatakbo na ang launcher; hiniling na pumunta sa harap
+423	rgxy: tumatakbo na ang launcher, at hindi ito sumagot; gamitin ang hotkey nito o ang icon nito
+424	1 entry
+425	{} entries
+426	ago
+427	wika
+428	auto (system)
+429	wika: {}
+430	ang wika ay naka-lock sa settings.json

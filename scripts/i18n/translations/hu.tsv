@@ -1,0 +1,418 @@
+0	Megnyitás
+1	Mappa megnyitása
+2	Megnyitás szerkesztőben
+3	Terminál megnyitása itt
+4	Útvonal másolása
+5	Név másolása
+6	Mappa útvonalának másolása
+7	Előnézet tartalmának másolása
+8	Előnézet
+9	Új lap
+10	Lap szerkesztése
+11	Lap duplikálása
+12	Bezárt lap újranyitása
+13	Lap rögzítése / feloldása
+14	Lap bezárása
+15	Egyéb lapok bezárása
+16	Lap mozgatása balra
+17	Lap mozgatása jobbra
+18	Lap színének váltása
+19	Lap mentése
+20	Keresési mód váltása
+21	Osztott előnézet be/ki
+22	Műveletek
+23	A démon elindítása
+24	{} nem rendelkezik előnézettel
+25	egy mappa
+26	egy dokumentum
+27	egy kép
+28	egy videó
+29	egy hangfájl
+30	egy program
+31	egy fájl
+32	adapterek
+34	nincs tartalom
+35	nincs kapcsolat a démonnal
+36	a démon indul; az első index építése folyamatban
+37	a démon nem válaszolt időben: {e}
+38	a démon hibásan válaszolt: {e}
+39	nincs démon itt: {}; {}
+40	névkeresés helyben ({}); tartalomkereséshez démon szükséges; hatókör: {}
+41	index beolvasva a lemezről, {} régi, {}
+42	index felépítve, {} régi, {}
+43	létrehozva {} alatt
+44	gyorsítótár beolvasva {} alatt
+45	Helyi index előkészítése…
+46	Helyi index építése…
+47	még nincs vizsgálva: az első keresés felépíti
+48	index indítása a háttérben
+49	az index előkészítése a háttérben
+50	az index építése a háttérben
+51	a vizsgálat sikertelen: {}
+52	a fát már nem követi a démon
+53	a démon nem követi ezt a fát: az index egy pillanatkép
+54	a névkeresés sikertelen
+55	a tartalomkeresés sikertelen
+56	a névkeresési fele nem adott eredményt; nincsenek fájlok olvasásra
+57	rgx csak egy névkeresés hatókörén belül válaszol, és a démon nélkül egyáltalán nem volt keresés
+58	a tartalomréteghez a démon (searchd) vagy rgx szükséges a PATH-ban
+59	nem maradt idő az rgx számára
+60	a hatókör túl későn lett kész: az ablak {}
+61	a hatókör nem volt kész {} alatt
+62	a hatókör nem volt kész
+63	rgx nem válaszol szimbólumlekérdezésekre
+64	az rgx nem futtatható: {e}
+65	az rgx nem adott eredményt
+66	az rgx sikertelen ({status})
+67	az rgx nem válaszolt {} alatt
+68	az rgx válasz nélkül végződött
+69	nincs eredmény erre: „{}”
+70	lap „{tab}” szűrők {filters} · Ctrl+Tab a váltáshoz
+71	még nincsenek csillagozott fájlok · nyomj Ctrl+D-t egy eredményen a csillagozáshoz
+72	gépelj a kereséshez · > parancsokhoz · F1 a billentyűkhöz
+73	megnyitja és bezárja az ablakot
+74	mozgatja a kijelölést
+75	bezárja a súgót, az előnézetet, a menüt, majd az ablakot
+76	törli a kurzor előtti szót
+77	törli a kurzor utáni szót
+78	kijelöli az összes szöveget a mezőben
+79	a kurzort a mező elejére mozgatja
+80	a kurzort a mező végére mozgatja
+81	a kurzort az előző szó elejére mozgatja
+82	a kurzort a következő szó végére mozgatja
+83	az előző lekérdezés
+84	a következő lekérdezés
+85	üríti a mezőt
+86	kivágja a kijelölt szöveget
+87	visszavonja vagy újra elvégzi az utolsó szerkesztést
+88	kiterjeszti a kijelölést szavanként
+89	beillesztés a vágólapról
+90	jobb klikk a mezőn: lista sorrendje · jobb klikk a soron: műveletek
+91	megnyitja az első 9 eredmény egyikét
+92	beállítások megnyitása
+93	új sort szúr be (input.newline); megnyitja a mappát, ha egy másik billentyű az új sor
+94	lapozza a listát, vagy az előnézetet, ha nyitva van
+95	törli a kurzornál lévő karaktert
+96	megjelöli a sort és mozog: kötegelt másolás (Ctrl+C) és csillagozás (Ctrl+D)
+97	váltás az 1–9. lapra
+98	az aktív lap mozgatása balra / jobbra
+99	mozgatja a kurzort: karakterenként, elejére/végére, szavanként
+100	befejez egy parancsot vagy egy szűrőszót
+101	az előző lekérdezések, vissza és előre
+102	megnyitja és bezárja ezt a súgót
+103	kijelöli a mutató alatti sort; futtat egy műveletet a műveletek oszlopban
+104	megnyitja
+105	három sorral mozgatja a kijelölést; görgeti az előnézetet, ha nyitva van
+106	nagyítás / kicsinyítés / alaphelyzet (vagy Ctrl+görgő)
+107	nincs {n}. lap
+108	nincs {n}. eredmény
+109	az osztott előnézethez legalább 100 oszlop szükséges
+110	a beillesztés a terminál saját billentyűje (gyakran Ctrl+Shift+V)
+111	>daemon elindítja
+112	démon indítása…
+113	a démon indul; a mező válaszol, amint kész
+114	a démont nem sikerült regisztrálni:
+115	az rgy-autostart nincs a indító mellett, így a démont nem lehet onnan elindítani
+116	az indító bejelentkezési bejegyzését nem sikerült megírni: {}
+117	a billentyűk itt vannak felsorolva · Esc visszalép
+118	Fájlok, alkalmazások vagy parancsok keresése…
+119	{} nem nyitható meg ({})
+120	nincs hely a műveleteknek
+121	a képernyő elutasította az áttetsző felületet
+124	a vágólap foglalt
+125	a vágólapon nincs szöveg
+126	a vágólapot nem sikerült üríteni
+127	a vágólap memóriáját nem sikerült lefoglalni
+128	a vágólap memóriáját nem sikerült zárolni
+129	az útvonalat nem sikerült a vágólapra másolni
+130	nincs mit beilleszteni
+131	útvonal másolva
+132	név másolva
+133	mappa útvonala másolva
+134	tartalom másolva
+135	{count} útvonal másolva
+136	lap mentve: {name}
+137	rögzített lap: {name}
+138	feloldott lap: {name}
+139	újranyitott lap: {name}
+140	nincs nemrég bezárt lap újranyitásra
+141	„{name}” lap rögzítve (bezárás előtt oldd fel)
+142	duplikált lap: {name}
+143	frissített lap: {name}
+144	nem sikerült elindítani a szerkesztőt: {e}
+145	terminál megnyitva
+146	kijelölés másolva
+147	nincs eredmény
+148	nincs eredmény kijelölve
+149	a előzményeket nem sikerült beolvasni: {err}
+150	az előzmények nem lettek mentve: {reason}
+151	a beállításokat nem sikerült beolvasni: {err}
+152	a globális parancsikont nem sikerült telepíteni: {reason}
+153	előzmények
+154	a lekérdezési előzményeket nem sikerült beolvasni: {err}
+155	a lekérdezési előzmények nem lettek mentve: {reason}
+156	a fájlt nem sikerült beolvasni: {e}
+157	bináris fájl · {}
+158	{} bájt
+159	{} bájt
+160	{} bejegyzés
+161	{} bejegyzés
+162	(üres fájl)
+163	… {} sor felette
+164	rgxy — fájlok, alkalmazások vagy parancsok keresése
+166	Keresés
+167	Beállítások
+168	settings.json szerkesztése
+169	Kilépés
+170	útvonal nyomtatása
+171	a mappa, amely tartalmazza
+172	az útvonal, másoláshoz
+173	a fájl első sorai
+174	ez a lista
+175	a beállítások, a fájlban
+176	indítsd el a démont ezzel: rgy-autostart install
+177	a beállítások itt találhatók: {}
+178	billentyűk
+179	megkérdezi, elhagyja-e a munkamenetet
+180	bezárja a panelt, majd megkérdez a munkamenet vége előtt
+181	elhagyja az rgy-t?
+182	a terminál visszatér a shell-hez
+183	← → · y kilépés · n maradás · Esc marad
+184	kilépés
+185	maradás
+186	↑ ↓ választás · Tab kiegészítés · Enter futtatás · Esc bezárás
+187	ismeretlen parancs
+188	nincs mire hatni
+189	mappa
+190	a terminál nem tud mappát megnyitni — ez a mappa tartalmazza:
+191	másolás
+192	a terminálnak nincs vágólapja — másold az útvonalat innen:
+193	előnézet — {}
+194	megnyitva
+195	{} megnyitva az alapértelmezett programmal
+196	nem sikerült megnyitni ezt: {}: {}
+197	megnyitva a mappát, amely tartalmazza ezt: {}
+198	nem sikerült megnyitni a mappa mappáját: {}: {}
+199	terminál megnyitása
+200	terminál megnyitva ehhez: {}
+201	nem sikerült terminált nyitni ehhez: {}: {}
+202	a terminál ebben a módban nem tud shell-t nyitni — mappa: {}
+203	{} másolva a vágólapra
+204	{} írva a terminál vágólapjára
+205	nem sikerült {} másolása a vágólapra: {}
+206	beillesztés
+207	a vágólapon nincs szöveg — illessze be a terminálja parancsikonjával
+208	műveletek — {}
+209	↑ ↓ mozgás · Enter futtatás · Esc bezárás
+210	← → váltás · ↑ ↓ mozgás · Esc bezárás
+211	a beállítások mentve
+212	a beállítások nem mentve: {}
+213	gépelj a kereséshez
+214	gépelj a kereséshez · > parancsok · / paletta · F1 billentyűk
+215	{} fájl és mappa
+216	{} fájl vagy mappa
+217	szám nem ismert
+218	keresés…
+219	{} eredmény
+220	{} eredmény
+221	{} látható · van még több
+222	{} látható · van még több
+223	[felhő]
+225	a(z) "{query}" kereséséből
+226	nevek
+227	tartalom
+228	olvasás…
+229	a szál, amely a démont kérdezi, meghalt
+230	az rgx rosszul végződött: {e}
+231	a műveletek rendelkeznek a billentyűzettel
+232	↑ ↓ választás · Tab kiegészítés · Enter futtatás · Esc bezárás
+233	Csillagozott fájlok
+234	Téma
+235	Figyelmen kívül hagyás a .rgyignore fájlban
+236	{pattern} hozzáadva a .rgyignore fájlhoz
+237	Nem sikerült frissíteni a .rgyignore fájlt: {e}
+238	téma választása
+239	sötét
+240	világos
+241	Témák
+242	↑ ↓ előnézet · Enter alkalmazás · Esc mégsem
+243	téma beállítva erre: {name}
+244	ismeretlen téma: {name}
+245	a --theme megadásához egy témanév szükséges
+246	a téma a settings.json fájlban van beállítva
+247	első
+248	átlagos
+251	írj be egy parancsot: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	ismeretlen parancs: >{name}
+253	Beállítások
+254	téma
+255	szélesség
+256	sorok
+257	pozíció
+258	áttetszőség
+260	lapok
+261	a lapok + jele
+262	lekérdezés megtartása laponként
+263	balra
+264	jobbra
+265	lap neve
+266	lap szűrők
+267	lap nyelvek
+268	lap sorrendje
+269	alapértelmezett nyelvek
+271	automatikus
+272	következő lap
+273	előző lap
+274	új lap
+275	lap bezárása
+276	csillagozás
+277	következő lap
+278	előző lap
+279	új lap
+280	bezárja az aktív lapot
+281	csillagozza a kijelölt fájlt, vagy leveszi a csillagot
+282	csillagozva: {path}
+283	a csillag levéve: {path}
+284	szó törlése
+285	szó törlése utána
+286	ürítés
+287	összes kijelölése
+288	kurzor az elejére
+289	kurzor a végére
+290	szó balra
+291	szó jobbra
+292	előzmények vissza
+293	előzmények előre
+294	nyomj meg egy billentyűt…
+295	az a billentyű ismeretlen az indító számára
+296	megnyitás ezzel
+297	ablak dupla koppintása
+298	terminál téma
+299	választó téma
+300	választó argumentumok
+301	automatikus sötét téma
+302	automatikus világos téma
+303	üres sáv nézet
+304	előnézet elrendezése
+305	automatikus
+306	tipp
+307	legutóbbi
+308	csillagok
+309	fedvény
+310	osztott
+311	gyors görgetés
+312	Az Esc először törli a lekérdezést
+313	többsoros billentyű
+314	Shift+Enter
+317	Enter (Ctrl+Enter megnyit)
+319	összes megjelenítése
+320	duplikátumok elrejtése
+321	összes elrejtése
+322	felhőfájlok
+323	összes megjelenítése
+324	felhő elrejtése
+325	csak felhő
+326	alapértelmezések visszaállítása
+327	nyomd meg újra az Entert vagy a → billentyűt az alapértelmezések visszaállításához
+328	settings.json megnyitása
+330	megnyitva: {path}
+331	időzítés kijelzése
+332	grafikon + statisztika
+333	utolsó + átlag
+334	csak utolsó
+335	csak statisztika
+336	rejtett
+337	időzítési grafikon stílusa
+338	vektorsávok
+339	unicode blokkok
+340	ablaksarkok
+341	lekerekített
+342	éles
+343	egérhúzás kiemelése
+344	átméretezési élvezető
+345	a szélesség zárolva van a settings.json fájlban
+346	szélesség alapértelmezettre állítva
+347	nagyítás {pct}%
+348	nagyítás visszaállítva 100%-ra
+349	az overlay.zoom zárolva van a settings.json fájlban
+350	speciális
+351	démon leállítása és az összes searchd bezárása
+352	index
+353	index törlése és újraépítése
+354	nyomd meg újra az Entert vagy a → billentyűt a törléshez
+355	index törlése…
+356	index szinkronizálása most
+357	index újraépítve: {}
+358	az indexet nem sikerült újraépíteni: {}
+359	nincs újraépítendő index
+360	a terminál nem tud újraépíteni egy olyan indexet, amelyet nem ő birtokol
+361	beállítások és csillagok exportálása
+362	beállítások és csillagok importálása
+363	nyomd meg újra az Entert vagy a → billentyűt a beállítások és csillagok cseréjéhez
+364	beállítások és {} exportálva ide: {path}
+365	importálva: a beállítások és a(z) {} innen: {path} felváltotta az ittenit
+366	nem történt importálás, és semmi sem változott: {reason}
+367	1 csillag
+368	{} csillag
+369	nincs index
+370	törölve: {}
+371	nincs mit törölni: az index már eltűnt
+372	az index nem lett törölve: {}
+373	{} fájl
+374	{} fájl
+375	a jogosultság növelése elutasítva, így semmi sem állt le:
+376	rendszergazdaként futtasd:
+377	a szolgáltatás leállt, és ennek a telepítésnek egyetlen searchd példánya sem fut
+378	a szolgáltatás leállt, de egy searchd még fut:
+379	ennek a telepítésnek az összes searchd példánya eltűnt, de a szolgáltatás nem állt le
+380	semmi sem szabadult fel: a szolgáltatás nem állt le, és egy searchd még fut:
+381	a szolgáltatás nem állt le
+382	egyetlen searchd sem maradt
+383	még fut:
+384	be
+385	ki
+386	a beállítások nem lettek mentve: {reason}
+387	a gyorsbillentyűt nem sikerült élesíteni: {reason}
+388	a Wayland gyorsbillentyű-portálhoz gdbus szükséges, ami nincs telepítve; köss egy billentyűt az `rgxy --toggle` parancshoz a kompozitorodban
+389	ennek a Wayland-munkamenetnek nincs GlobalShortcuts portálja; köss egy billentyűt az `rgxy --toggle` parancshoz a kompozitorodban
+390	a Wayland-portál elutasította a gyorsbillentyűt; köss egy billentyűt az `rgxy --toggle` parancshoz a kompozitorodban
+391	a Wayland-portál nem válaszolt, ezért a gyorsbillentyű ki van kapcsolva; köss egy billentyűt az `rgxy --toggle` parancshoz a kompozitorodban
+392	a színfelülbírálatokat nehéz elolvasni: {reason}
+393	{key} be van állítva a settings.json fájlban: szerkeszd ott
+394	alapértelmezések visszaállítva, kivéve a settings.json fájlban beállított billentyűket
+395	név
+396	szűrők
+397	nyelvek
+398	Fel/Le választás · Enter elfogadás · Tab váltás · Esc mégsem
+399	Enter mentés · Tab váltás · Esc mégsem
+400	a csík tele van: {count} lap a maximum, amit mutat
+401	lista sorrendje
+402	legjobb egyezés
+403	név (A–Z)
+404	módosítva (legújabb elöl)
+405	index sorrendje
+406	✓
+407	a --pick megadásához --query szükséges: a választó a keresés eredményeit szűri
+408	a démon címe ismeretlen: sem az XDG_CACHE_HOME, sem a HOME nincs beállítva
+409	a --fzf-binary megadásához egy útvonal szükséges
+410	a --fzf-arg megadásához egy argumentum szükséges
+411	a --query megadásához némi szöveg szükséges
+412	a --limit megadásához egy szám szükséges
+413	a --limit megadásához egy szám szükséges: {value}
+414	a --endpoint megadásához egy cím szükséges
+415	ismeretlen opció `{other}`
+416	ismeretlen végpont: {text} (használd: pipe:<name>, uds:<path> vagy stdio)
+417	az írás sikertelen: {err}
+418	a választóhoz egy terminál szükséges
+419	az eredmények nem érték el a választót: {e}
+420	nincs grafikus képernyő; a terminálfelület az alternatíva
+421	a lebegő ablaknak van háttere Windows, Linux és FreeBSD rendszereken; a terminálfelület az alternatíva itt
+422	rgxy: az indító már fut; kérték, hogy jöjjön előre
+423	rgxy: az indító már fut, és nem válaszolt; használd a gyorsbillentyűjét vagy az ikonját
+424	1 bejegyzés
+425	{} bejegyzés
+426	ezelőtt
+427	nyelv
+428	automatikus (rendszer)
+429	nyelv: {}
+430	a nyelv zárolva van a settings.json fájlban

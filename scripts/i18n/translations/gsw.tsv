@@ -1,0 +1,418 @@
+0	Ufmache
+1	Ordner ufmache
+2	Im Editor ufmache
+3	Terminal do ufmache
+4	Pfad kopiere
+5	Name kopiere
+6	Ordnerpfad kopiere
+7	Vorschauinhalt kopiere
+8	Vorschau
+9	Neue Tab
+10	Tab bearbeite
+11	Tab dupliziere
+12	Gschlossene Tab wider ufmache
+13	Tab afinne / uffinne
+14	Tab schliesse
+15	Anderi Tabs schliesse
+16	Tab noch links verschiebe
+17	Tab noch rechts verschiebe
+18	Tab-Farb wächsle
+19	Tab spychere
+20	Suechmodus wächsle
+21	Split-Vorschau wächsle
+22	Aktione
+23	Daemon starte
+24	{} het keini Vorschau
+25	en Ordner
+26	es Dokumänt
+27	es Bild
+28	es Video
+29	e Audio-Datei
+30	es Brogramm
+31	e Datei
+32	Adapter
+34	kei Inhalt
+35	kei Verbindig zum Daemon
+36	De Daemon startet; de erscht Index wird ufbaut
+37	De Daemon het nöd rächtzytig antwurtet: {e}
+38	De Daemon het en Fähler gliferet: {e}
+39	Kei Daemon in {}; {}
+40	Näme wärded lokal gsuecht ({}); Suech noch Inhalt bruucht de Daemon; Umfanch: {}
+41	Index vom Disk gläse, {} alt, {}
+42	Index ufbaut, {} alt, {}
+43	ufbaut in {}
+44	Cache gläse in {}
+45	Lokal Index wird vorbereitet…
+46	Lokal Index wird ufbaut…
+47	Nonig gsännt: de erschti Suech baut en uf
+48	Index startet im Hintergrund
+49	Index wird im Hintergrund vorbereitet
+50	Index wird im Hintergrund ufbaut
+51	De Scan isch fählerhaft gsi: {}
+52	De Baum wird vom Daemon nümm überwacht
+53	De Daemon überwacht dä Baum nöd: de Index isch en Schnappschuss
+54	D'Namessuechi isch fählerhaft gsi
+55	D'Inhalts-Suechi isch fählerhaft gsi
+56	D'Namessuechi het keini Ergebnis gliferet; s'git keini Dateie zum Läse
+57	rgx antwortet nur im Umfanch vo ere Namessuechi, und ohni Daemon het gar keini Suechi stattgfunde
+58	D'Inhaltsschicht bruucht de Daemon (searchd) oder rgx im PATH
+59	Es isch keini Zyt meh für rgx übrig gsi
+60	De Umfanch isch z'spät bereit gsi: s'Fänschter isch {}
+61	De Umfanch isch i {} nöd bereit gsi
+62	De Umfanch isch nöd bereit gsi
+63	rgx antwortet nöd uf Symbolsuechabfrage
+64	rgx het nöd chönne usgführt werde: {e}
+65	rgx het nüt zrugggäh
+66	rgx isch fählerhaft gsi ({status})
+67	rgx het i {} nöd geantwortet
+68	rgx isch beändet worde ohni z'antworte
+69	Keini Ergebnis für “{}”
+70	Tab “{tab}” Filter {filters} · Ctrl+Tab zum wächsle
+71	Nonig keini gsternte Dateie · Druck Ctrl+D uf es Ergebnis zum s'sternle
+72	Tippe zum sueche · > für Befähl · F1 für d'Taschtekombi
+73	Öffnet und schliesst s'Fänschter
+74	Verschiebt d'Uswahl
+75	Schliesst d'Hilf, d'Vorschau, s'Menü, dänn s'Fänschter
+76	Löscht s'Wort vor em Caret
+77	Löscht s'Wort noch em Caret
+78	Wählt all Text im Fäld us
+79	Verschiebt de Caret a Aafang vom Fäld
+80	Verschiebt de Caret a Ändi vom Fäld
+81	Verschiebt de Caret a Aafang vom Wort davor
+82	Verschiebt de Caret a Ändi vom Wort danach
+83	D'Suechabfrag wo vor dere bruucht worde isch
+84	D'Suechabfrag wo noch dere bruucht worde isch
+85	Läert s'Fäld
+86	Schneidet de uswählte Text us
+87	Macht di letscht Änderig rückgängig oder wider
+88	Erwyteret d'Uswahl wörtlich
+89	Füegt us de Zwüscheablage y
+90	Rächtsclick Fäld: Lischte-Ryfolge · Rächtsclick Zyyle: Aktione
+91	Öffnet eis vo de erschte 9 Ergebnis
+92	Öffnet d'Ystellige
+93	Füegt e neui Zyyle y (input.newline); Öffnet de Ordner, wänn en anderi Taschte de Umbruch isch
+94	Blättert i de Lischte, oder i de Vorschau wänn eini offe isch
+95	Löscht s'Zeiche am Caret
+96	Markiert d'Zyyle und verschiebt: Stapel-Kopiere (Ctrl+C) und Sternle (Ctrl+D)
+97	Wächselt zu Tab 1–9
+98	Verschiebt de aktivi Tab links / rächts
+99	Verschiebt de Caret: eis Zeiche, Aafang und Ändi, wortwys
+100	Schliesst en Befähl oder en Filterwort ab
+101	D'Suechabfrag wo d'vorhär bruucht häsch, zrugg und vorwärts
+102	Öffnet und schliesst die Hilf
+103	Wählt d'Zyyle unter em Zyiger us; füert e Aktione i de Aktione-Spalte us
+104	Öffnet s'
+105	Verschiebt d'Uswahl um drei Zyyle; scrollt d'Vorschau wänn eini offe isch
+106	Zoom yne / use / zruggsetze (oder Ctrl+Rad)
+107	Kein Tab {n}
+108	Kein Ergebnis {n}
+109	D'Split-Vorschau bruucht mindeschtens 100 Spalte
+110	Yfüege isch en Taschte vom Terminal sälber (oft Ctrl+Shift+V)
+111	>daemon startet en
+112	Daemon wird gstartet…
+113	De Daemon startet; s'Fäld antwortet sobald er bereit isch
+114	De Daemon het nöd chönne registriert werde:
+115	rgy-autostart isch nöd nähbem Launcher, dorum cha de Daemon vo do us nöd gstartet werde
+116	De Login-Ytrag vom Launcher het nöd chönne gschriebe werde: {}
+117	D'Taschtekombi sind do ufgfüehrt · Esc goht zrugg
+118	Suech Dateie, Apps oder Befähl…
+119	{} het nöd chönne göffnet werde ({})
+120	Kei Platz für d'Aktione
+121	De Bildschirm het di tränsluzenti Oberflächi abglehnt
+124	D'Zwüscheablage isch bsetzt
+125	D'Zwüscheablage het keinen Text
+126	D'Zwüscheablage het nöd chönne gläert werde
+127	De Speicher für d'Zwüscheablage het nöd chönne reserviert werde
+128	De Speicher für d'Zwüscheablage het nöd chönne gsperrt werde
+129	De Pfad het nöd i d'Zwüscheablage chönne
+130	Nüt zum Yfüege
+131	Pfad kopiert
+132	Name kopiert
+133	Ordnerpfad kopiert
+134	Inhalt kopiert
+135	{count} Pfad kopiert
+136	Tab gspycheret: {name}
+137	Tab afinnt: {name}
+138	Tab uffinnt: {name}
+139	Tab wider göffnet: {name}
+140	Kein vorchurz gschlossene Tab zum wider ufmache
+141	Tab “{name}” isch afinnt (uffinne vor em Schliesse)
+142	Tab dupliziert: {name}
+143	Tab aktualisiert: {name}
+144	Editor het nöd chönne gstartet werde: {e}
+145	Terminal göffnet
+146	Uswahl kopiert
+147	Kein Ergebnis
+148	Kein Ergebnis uswählt
+149	De Verlauf het nöd chönne gläse werde: {err}
+150	De Verlauf isch nöd gspycheret worde: {reason}
+151	D'Ystellige händ nöd chönne gläse werde: {err}
+152	D'globali Taschtekombi isch nöd installiert worde: {reason}
+153	Verlauf
+154	D'Suechverlauf het nöd chönne gläse werde: {err}
+155	D'Suechverlauf isch nöd gspycheret worde: {reason}
+156	D'Datei het nöd chönne gläse werde: {e}
+157	Binärdatei · {}
+158	{} Byte
+159	{} Byte
+160	{} Yträg
+161	{} Ytrag
+162	(leeri Datei)
+163	… {} Zyyle davor
+164	rgxy — Suech Dateie, Apps oder Befähl
+166	Sueche
+167	Ystellige
+168	settings.json bearbeite
+169	Beände
+170	Pfad usgäh
+171	De Ordner, wo s'beinhaltet
+172	De Pfad, zum kopiere
+173	Di erschte Zyyle vo de Datei
+174	Die Lischte
+175	D'Ystellige, i de Datei
+176	Daemon starte mit: rgy-autostart install
+177	D'Ystellige sind i {}
+178	Taschtekombi
+179	Frögt ob d'Sitzig beändet werde söll
+180	Schliesst s'Panel, dänn frögt vor em Sitzigs-Ändi
+181	rgy verloo?
+182	S'Terminal goht zrugg is Shell
+183	← → · y verloo · n blybe · Esc blybt
+184	verloo
+185	blybe
+186	↑ ↓ uswähle · Tab ergänzt · Enter füert us · Esc schliesst
+187	Unbekannte Befähl
+188	Nüt zum handle
+189	Ordner
+190	S'Terminal cha en Ordner nöd ufmache — das isch de, wo en beinhaltet:
+191	kopiere
+192	S'Terminal het keini Zwüscheablage — kopier de Pfad vo do:
+193	Vorschau — {}
+194	göffnet
+195	{} mit em Standardbrogramm göffnet
+196	{} het nöd chönne göffnet werde: {}
+197	Ordner göffnet, wo {} beinhaltet
+198	Ordner vo {} het nöd chönne göffnet werde: {}
+199	Terminal ufmache
+200	Terminal für {} göffnet
+201	Terminal für {} het nöd chönne göffnet werde: {}
+202	S'Terminal cha i dem Modus keis Shell ufmache — Ordner: {}
+203	{} i d'Zwüscheablage kopiert
+204	{} i d'Zwüscheablage vom Terminal gschriebe
+205	{} het nöd i d'Zwüscheablage chönne kopiert werde: {}
+206	Yfüege
+207	Zwüscheablage het keinen Text — yfüege mit de Taschtekombi vom Terminal
+208	Aktione — {}
+209	↑ ↓ verschiebe · Enter füert us · Esc schliesst
+210	← → ändere · ↑ ↓ verschiebe · Esc schliesst
+211	Ystellige sind gspycheret worde
+212	Ystellige sind nöd gspycheret worde: {}
+213	Tippe zum sueche
+214	Tippe zum sueche · > Befähl · / Palette · F1 Taschtekombi
+215	{} Dateie und Ordner
+216	{} Datei oder Ordner
+217	Aazahl unbekannt
+218	Sueche…
+219	{} Ergebnis
+220	{} Ergebnis
+221	{} aazeigt · s'git meh
+222	{} aazeigt · s'git meh
+223	[Cloud]
+225	vo "{query}"
+226	Näme
+227	Inhalt
+228	Läse…
+229	De Thread, wo de Daemon afragt, isch gstorbe
+230	rgx isch fählerhaft beändet worde: {e}
+231	D'Aktione händ d'Taschtatur
+232	↑ ↓ uswähle · Tab ergänzt · Enter füert us · Esc schliesst
+233	Gsternte Dateie
+234	Theme
+235	I .rgyignore ignoriere
+236	{pattern} zu .rgyignore dezuegfüegt
+237	.rgyignore het nöd chönne aktualisiert werde: {e}
+238	Theme uswähle
+239	dunkel
+240	hell
+241	Theme
+242	↑ ↓ Vorschau · Enter wändet a · Esc bricht ab
+243	Theme uf {name} gsetzt
+244	Unbekannts Theme: {name}
+245	--theme bruucht en Themename
+246	Theme isch i settings.json gsetzt
+247	erscht
+248	durchschn
+251	Tipp en Befähl: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	Unbekannte Befähl: >{name}
+253	Ystellige
+254	Theme
+255	Breiti
+256	Zyyle
+257	Position
+258	Tränsluzänz
+260	Tabs
+261	s' + vo de Tabs
+262	Suechabfrag pro Tab byhalte
+263	links
+264	rächts
+265	Tab-Name
+266	Tab-Filter
+267	Tab-Sprooche
+268	Tab-Ryfolge
+269	Standardsprooche
+271	auto
+272	Nächscht Tab
+273	Vorig Tab
+274	Neui Tab
+275	Tab schliesse
+276	sternle
+277	Nächscht Tab
+278	Vorig Tab
+279	Neui Tab
+280	Schliesst de aktivi Tab
+281	Sternlet di uswählti Datei, oder nimmt de Stern weg
+282	gsternlet: {path}
+283	Stern isch wegnoo worde: {path}
+284	Wort lösche
+285	Wort davor lösche
+286	lösche
+287	all uswähle
+288	Caret a Aafang
+289	Caret a Ändi
+290	Wort links
+291	Wort rächts
+292	Verlauf zrugg
+293	Verlauf vorwärts
+294	Taschtekombi drucke…
+295	Die Taschtekombi kennt de Launcher nöd
+296	Ufmache mit
+297	Fänschter zweimol tappe
+298	Terminal-Theme
+299	Picker-Theme
+300	Picker-Argument
+301	auto dunkels Theme
+302	auto hells Theme
+303	Leeri Lyyschte-Ansicht
+304	Vorschau-Layout
+305	auto
+306	Hinyys
+307	vorchurz
+308	Schtärn
+309	Overlay
+310	Split
+311	schnells Scrolle
+312	Esc läert zerscht d'Suechabfrag
+313	Mehrzyyligi Taschtekombi
+314	Shift+Enter
+317	Enter (Ctrl+Enter öffnet)
+319	all aazeige
+320	Duplikat verstecke
+321	all verstecke
+322	Cloud-Dateie
+323	all aazeige
+324	Cloud verstecke
+325	nur Cloud
+326	Standard widerhärstelle
+327	Druck Enter oder → nomol zum d'Standard widerhärstelle
+328	settings.json ufmache
+330	Göffnet {path}
+331	Timing-Aazeig
+332	Graph + Statistik
+333	Letscht + Durchschnitt
+334	nur letscht
+335	nur Statistik
+336	versteckt
+337	Timing-Graph-Style
+338	Vektor-Balke
+339	Unicode-Blöck
+340	Fänschterecke
+341	abgrundet
+342	scharf
+343	Mouse-Hover-Markierig
+344	Grösse-Ändere-Kante-Guide
+345	Breiti isch i settings.json gsperrt
+346	Breiti uf Standard zrugggsetzt
+347	Zoom {pct}%
+348	Zoom uf 100% zrugggsetzt
+349	overlay.zoom isch i settings.json gsperrt
+350	erwyteret
+351	Daemon stoppe und jede searchd schliesse
+352	Index
+353	Index lösche und wider ufbue
+354	Druck Enter oder → nomol zum lösche
+355	Index wird glöscht…
+356	Index jetzt synchronisiere
+357	Index wider ufbaut: {}
+358	Index het nöd chönne wider ufbaut werde: {}
+359	Es git keinen Index zum wider ufbue
+360	S'Terminal cha keinen Index wider ufbue, wo s'nöd sälber bsitzt
+361	Ystellige und Schtärn exportiere
+362	Ystellige und Schtärn importiere
+363	Druck Enter oder → nomol zum d'Ystellige und Schtärn z'ersetze
+364	Ystellige und {} exportiert uf {path}
+365	Importiert: d'Ystellige und d'{} vo {path} händ ersetzt, was do gsi isch
+366	Nüt isch importiert worde, und nüt isch gänderet worde: {reason}
+367	1 Schtärn
+368	{} Schtärn
+369	Es git keinen Index
+370	Glöscht: {}
+371	Nüt zum lösche: de Index isch scho weg gsi
+372	Index isch nöd glöscht worde: {}
+373	{} Datei
+374	{} Dateie
+375	D'Erhöhig (Elevation) isch abglehnt worde, dorum isch nüt gstoppt worde:
+376	Als Administrator, füer us:
+377	De Diänscht isch gstoppt und keis searchd vo dere Installation lauft meh
+378	De Diänscht isch gstoppt, aber en searchd lauft no:
+379	Jede searchd vo dere Installation isch weg, aber de Diänscht isch nöd gstoppt
+380	Nüt isch freigäh worde: de Diänscht isch nöd gstoppt und en searchd lauft no:
+381	De Diänscht isch nöd gstoppt
+382	Keis searchd isch meh übrig
+383	Lauft no:
+384	y
+385	use
+386	Ystellige sind nöd gspycheret worde: {reason}
+387	D'Taschtekombi het nöd chönne garmet werde: {reason}
+388	Wayland-Taschtekombi-Portal bruucht gdbus, wo nöd installiert isch; binde e Taschtekombi an `rgxy --toggle` i dim Compositor
+389	Die Wayland-Sitzig het keis GlobalShortcuts-Portal; binde e Taschtekombi an `rgxy --toggle` i dim Compositor
+390	Wayland-Portal het d'Taschtekombi abglehnt; binde e Taschtekombi an `rgxy --toggle` i dim Compositor
+391	Wayland-Portal het ufghört z'antworte, dorum isch d'Taschtekombi off; binde e Taschtekombi an `rgxy --toggle` i dim Compositor
+392	Farb-Overrides sind schwär z'läse: {reason}
+393	{key} isch i settings.json gsetzt: bearbeites dert
+394	Standard widerhärgschtellt, usser d'Taschtekombi, wo i settings.json gsetzt sind
+395	Name
+396	Filter
+397	Sprooche
+398	Up/Down uswähle · Enter übernimmt · Tab wächselt Fäld · Esc bricht ab
+399	Enter spycheret Tab · Tab wächselt Fäld · Esc bricht ab
+400	D'Lyyyschte isch voll: {count} Tabs isch s'Maximale, wo aazeigt wird
+401	Lischte-Ryfolge
+402	Beschti Übereinstimmig
+403	Name (A–Z)
+404	gänderet (neuschti zerscht)
+405	Index-Ryfolge
+406	✓
+407	--pick bruucht --query: en Picker filteret d'Ergebnis vo ere Suechi
+408	Adresse vom Daemon isch unbekannt: weder XDG_CACHE_HOME no HOME isch gsetzt
+409	--fzf-binary bruucht en Pfad
+410	--fzf-arg bruucht en Argument
+411	--query bruucht en Text
+412	--limit bruucht e Zahl
+413	--limit bruucht e Zahl: {value}
+414	--endpoint bruucht e Adresse
+415	Unbekannti Option `{other}`
+416	Unbekannti Endpoint: {text} (bruch pipe:<name>, uds:<path> oder stdio)
+417	Schrybe isch fählerhaft gsi: {err}
+418	En Picker bruucht en Terminal
+419	D'Ergebnis händ de Picker nöd erreicht: {e}
+420	Kei grafische Bildschirm; s'Terminal-Interface isch d'Alternative
+421	S'floating Fänschter het en Backend uf Windows, Linux und FreeBSD; s'Terminal-Interface isch d'Alternative do
+422	rgxy: de Launcher lauft scho; er isch gfroget worde, in Vordergrund z'cho
+423	rgxy: de Launcher lauft scho, und er het nöd geantwortet; bruuch d'Taschtekombi oder d'Icon
+424	1 Ytrag
+425	{} Yträg
+426	vorhär
+427	Sprooch
+428	auto (System)
+429	Sprooch: {}
+430	Sprooch isch i settings.json gsperrt

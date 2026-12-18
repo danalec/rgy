@@ -1,0 +1,418 @@
+0	Louvri
+1	Louvri dosye
+2	Louvri nan editè
+3	Louvri tèminal isit la
+4	Kopye chemen an
+5	Kopye non an
+6	Kopye chemen dosye a
+7	Kopye kontni aperçu a
+8	Aperçu
+9	Nouvo onglet
+10	Modifye onglet
+11	Doub onglet
+12	Louvri onglet fèmen an
+13	Epingle / retire epingle onglet
+14	Fèmen onglet
+15	Fèmen lòt onglet yo
+16	Deplase onglet agòch
+17	Deplase onglet adwat
+18	Chanje koulè onglet
+19	Sere onglet
+20	Chanje mòd rechèch
+21	Aktive/dezaktive aperçu fann
+22	Aksyon
+23	Kòmanse daemon a
+24	{} pa gen aperçu
+25	yon dosye
+26	yon dokiman
+27	yon imaj
+28	yon videyo
+29	yon dosye odyo
+30	yon pwogram
+31	yon fichye
+32	adaptè
+34	pa gen kontni
+35	pa gen koneksyon ak daemon a
+36	daemon a ap kòmanse; premye endèks li ap konstwi
+37	daemon a pa reponn alè: {e}
+38	daemon a reponn mal: {e}
+39	pa gen daemon nan {}; {}
+40	non yo fè rechèch lokalman ({}); rechèch kontni bezwen daemon a; dimansyon: {}
+41	endèks li te li nan disk, {} vye, {}
+42	endèks konstwi, {} vye, {}
+43	konstwi nan {}
+44	kach li nan {}
+45	Preparasyon endèks lokal...
+46	Konstriksyon endèks lokal...
+47	poko eskane: premye rechèch la konstwi li
+48	endèks ap kòmanse nan background
+49	ap prepare endèks la nan background
+50	ap konstwi endèks la nan background
+51	eskane a echwe: {}
+52	pyebwa a pa suiv pa daemon a ankò
+53	daemon a pa suiv pyebwa sa a: endèks la se yon snapshot
+54	rechèch non an echwe
+55	rechèch kontni an echwe
+56	mwatye non an pa bay okenn rezilta; pa gen okenn fichye pou li
+57	rgx reponn sèlman sou dimansyon yon rechèch non, epi san daemon a pa t gen okenn rechèch ditou
+58	kouch kontni an bezwen daemon a (searchd) oswa rgx sou PATH a
+59	pa te gen tan ki rete pou rgx
+60	dimansyon an te vin pare twò ta: fenèt la se {}
+61	dimansyon an pa t pare nan {}
+62	dimansyon an pa t pare
+63	rgx pa reponn demann senbòl yo
+64	rgx pa t ka kouri: {e}
+65	rgx pa t retounen anyen
+66	rgx echwe ({status})
+67	rgx pa t reponn nan {}
+68	rgx fini san li pa reponn
+69	pa gen rezilta pou “{}”
+70	onglet “{tab}” filtre {filters} · Ctrl+Tab pou chanje
+71	pa gen fichye ki make ak zetwal ankò · peze Ctrl+D sou yon rezilta pou make li
+72	tape pou chèche · > pou kòmandman yo · F1 pou kle yo
+73	louvri epi fèmen fenèt la
+74	deplase seleksyon an
+75	fèmen èd la, aperçu a, meni an, epi fenèt la
+76	efase mo anvan kurseur a
+77	efase mo apre kurseur a
+78	chwazi tout tèks nan chan an
+79	deplase kurseur a nan kòmansman chan an
+80	deplase kurseur a nan fen chan an
+81	deplase kurseur a nan kòmansman mo ki anvan li a
+82	deplase kurseur a nan fen mo ki apre li a
+83	rechèch ki te itilize anvan sa a
+84	rechèch ki te itilize apre sa a
+85	vide chan an
+86	koupe tèks ki chwazi a
+87	defèt oswa refè dènye modifikasyon an
+88	elaji seleksyon an pa mo
+89	kole soti nan clipboard la
+90	klike adwat sou chan an: lòd lis · klike adwat sou liy: aksyon
+91	louvri youn nan 9 premye rezilta yo
+92	louvri paramèt yo
+93	ensere yon nouvo liy (input.newline); louvri dosye a lè yon lòt kle se nouvo liy lan
+94	paj lis la, oswa aperçu a lè youn ouvri
+95	efase karaktè a nan kurseur a
+96	make liy lan epi deplase: kopye an lo (Ctrl+C) ak make ak zetwal (Ctrl+D)
+97	chanje nan onglet 1–9
+98	deplase onglet aktif la agoch / adwat
+99	deplase kurseur a: yon karaktè, kòmansman an ak fen an, pa mo
+100	fini yon kòmandman oswa yon mo filtre
+101	rechèch ou te itilize anvan yo, dèyè ak devan
+102	louvri epi fèmen èd sa a
+103	chwazi liy ki anba konsèy la; kouri yon aksyon nan kolòn aksyon yo
+104	louvri li
+105	deplase seleksyon an twa liy yon dan; defile aperçu a lè youn ouvri
+106	rale sou / rale deyò / Reyajiste (oswa Ctrl+woulet)
+107	pa gen onglet {n}
+108	pa gen rezilta {n}
+109	aperçu fann an bezwen omwen 100 kolòn
+110	kole se kle tèminal la li menm (souvan Ctrl+Shift+V)
+111	>daemon kòmanse li
+112	daemon a ap kòmanse...
+113	daemon a ap kòmanse; chan an reponn le pli vit ke li kanpe
+114	daemon a pa t ka anrejistre:
+115	rgy-autostart pa bò kote lanseur a, kidonk daemon a pa ka kòmanse soti isit la
+116	antre koneksyon lanseur a pa t ka ekri: {}
+117	kle yo ki nan lis isit la · Esc tounen
+118	Chèche fichye, aplikasyon oswa kòmandman...
+119	{} pa t ka louvri ({})
+120	pa gen plas pou aksyon yo
+121	ekran an refize sifas translusid la
+124	clipboard la okipe
+125	clipboard la pa gen tèks
+126	clipboard la pa t ka vide
+127	memwa clipboard la pa t ka rezève
+128	memwa clipboard la pa t ka fèmen
+129	chemen an pa t ka ale nan clipboard la
+130	pa gen anyen pou kole
+131	chemen kopye
+132	non kopye
+133	chemen dosye kopye
+134	kontni kopye
+135	{count} chemen kopye
+136	onglet sere: {name}
+137	onglet epingle: {name}
+138	onglet retire epingle: {name}
+139	onglet relouvri: {name}
+140	pa gen onglet fèmen dènyèman pou relouvri
+141	onglet “{name}” epingle (retire epingle anvan ou fèmen)
+142	onglet doub: {name}
+143	onglet mete ajou: {name}
+144	pa t ka lanse editè: {e}
+145	tèminal louvri
+146	seleksyon kopye
+147	pa gen rezilta
+148	pa gen rezilta chwazi
+149	istwa a pa t ka li: {err}
+150	istwa a pa t sove: {reason}
+151	paramèt yo pa t ka li: {err}
+152	chemen kout mondyal la pa t enstale: {reason}
+153	istwa
+154	istwa rechèch la pa t ka li: {err}
+155	istwa rechèch la pa t sove: {reason}
+156	fichye a pa t ka li: {e}
+157	fichye binè · {}
+158	{} oktè
+159	{} oktè
+160	{} antre
+161	{} antre
+162	(fichye vid)
+163	… {} liy anwo
+164	rgxy — chèche fichye, aplikasyon oswa kòmandman
+166	Chèche
+167	Paramèt
+168	Modifye settings.json
+169	Kite
+170	enprime chemen an
+171	dosye ki kenbe li a
+172	chemen an, pou kopye
+173	premye liy fichye a
+174	lis sa a
+175	paramèt yo, nan fichye a
+176	kòmanse daemon a ak: rgy-autostart install
+177	paramèt yo viv nan {}
+178	kle yo
+179	mande si pou kite sesyon an
+180	fèmen panèl la, epi mande anvan sesyon an fini
+181	kite rgy?
+182	tèminal la ap tounen nan shell la
+183	← → · y kite · n rete · Esc rete
+184	kite
+185	rete
+186	↑ ↓ chwazi · Tab konplete · Enter kouri · Esc fèmen
+187	kòmandman enkoni
+188	pa gen anyen pou aji
+189	dosye
+190	tèminal la pa ka louvri yon dosye — sa a se sa ki kenbe li:
+191	kopye
+192	tèminal la pa gen clipboard — kopye chemen an soti isit la:
+193	aperçu — {}
+194	louvri
+195	louvri {} ak pwogram default li
+196	pa t ka louvri {}: {}
+197	louvri dosye a ki kenbe {}
+198	pa t ka louvri dosye a nan {}: {}
+199	louvri tèminal
+200	louvri yon tèminal pou {}
+201	pa t ka louvri yon tèminal pou {}: {}
+202	tèminal la pa ka louvri yon shell nan mòd sa a — dosye: {}
+203	kopye {} nan clipboard la
+204	ekri {} nan clipboard tèminal la
+205	pa t ka kopye {} nan clipboard la: {}
+206	kole
+207	clipboard la pa gen tèks — kole ak chemen kout tèminal ou a
+208	aksyon — {}
+209	↑ ↓ deplase · Enter kouri · Esc fèmen
+210	← → chanje · ↑ ↓ deplase · Esc fèmen
+211	paramèt yo te sove
+212	paramèt yo pa t sove: {}
+213	tape pou chèche
+214	tape pou chèche · > kòmandman yo · / palèt · F1 kle yo
+215	{} fichye ak dosye
+216	{} fichye oswa dosye
+217	konte pa konnen
+218	k ap chèche...
+219	{} rezilta
+220	{} rezilta
+221	{} montre · gen plis
+222	{} montre · gen plis
+223	[nwaj]
+225	nan "{query}"
+226	non
+227	kontni
+228	ap li...
+229	fil ki mande daemon a mouri
+230	rgx fini mal: {e}
+231	aksyon yo gen klavye a
+232	↑ ↓ chwazi · Tab konplete · Enter kouri · Esc fèmen
+233	Fichye make ak zetwal
+234	Tèm
+235	Ignore nan .rgyignore
+236	Ajoute {pattern} nan .rgyignore
+237	pa t ka mete ajou .rgyignore: {e}
+238	chwazi tèm
+239	nwa
+240	limyè
+241	Tèm yo
+242	↑ ↓ aperçu · Enter aplike · Esc anile
+243	tèm mete sou {name}
+244	tèm enkoni: {name}
+245	--theme bezwen yon non tèm
+246	tèm se mete nan settings.json
+247	premye
+248	mwayen
+251	ekri yon kòmandman: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	kòmandman enkoni: >{name}
+253	Paramèt
+254	tèm
+255	lajè
+256	liy
+257	pozisyon
+258	translusid
+260	onglet
+261	+ onglet yo
+262	kenbe rechèch pa onglet
+263	agoch
+264	adwat
+265	non onglet
+266	filtre onglet
+267	lang onglet
+268	lòd onglet
+269	lang default
+271	oto
+272	pwochen onglet
+273	onglet anvan
+274	nouvo onglet
+275	fèmen onglet
+276	make ak zetwal
+277	pwochen onglet
+278	onglet anvan
+279	nouvo onglet
+280	fèmen onglet aktif la
+281	make fichye chwazi a ak zetwal, oswa retire zetwal la
+282	make ak zetwal: {path}
+283	zetwal la te retire: {path}
+284	efase mo
+285	efase mo apre
+286	netwaye
+287	chwazi tout
+288	kurseur nan kòmansman
+289	kurseur nan fen
+290	mo agoch
+291	mo adwat
+292	istwa dèyè
+293	istwa devan
+294	peze yon kle...
+295	kle sa a pa youn lanseur a konnen
+296	louvri ak
+297	double-tap fenèt
+298	tèm tèminal
+299	tèm selektè
+300	agiman selektè
+301	oto tèm nwa
+302	oto tèm limyè
+303	wè ba vid
+304	Layout aperçu
+305	oto
+306	allusion
+307	resan
+308	zetwal
+309	kouch
+310	fann
+311	defile rapid
+312	Esc netwaye rechèch an premye
+313	kle miltilin
+314	Shift+Enter
+317	Enter (Ctrl+Enter louvri)
+319	montre tout
+320	kache doub
+321	kache tout
+322	fichye nwaj
+323	montre tout
+324	kache nwaj
+325	nwaj sèlman
+326	restore default
+327	peze Enter oswa → ankò pou restore default
+328	louvri settings.json
+330	louvri {path}
+331	ekspozisyon distribisyon
+332	graf + estatistik
+333	dènye + mwayèn
+334	dènye sèlman
+335	estatistik sèlman
+336	kache
+337	style graf distribisyon
+338	ba vektè
+339	blòk unicode
+340	kwen fenèt
+341	awondi
+342	byen file
+343	mete aksan sou sourit
+344	gid kwen redimansyon
+345	lajè fèmen nan settings.json
+346	lajè Reyajiste nan default
+347	rale {pct}%
+348	rale Reyajiste nan 100%
+349	overlay.zoom fèmen nan settings.json
+350	avanse
+351	sispann daemon a epi fèmen chak searchd
+352	endèks
+353	efase endèks la epi rebati
+354	peze Enter oswa → ankò pou efase
+355	efase endèks...
+356	senkronize endèks la kounye a
+357	endèks rebati: {}
+358	endèks la pa t ka rebati: {}
+359	pa gen okenn endèks pou rebati
+360	tèminal la pa ka rebati yon endèks li pa posede
+361	ekspòte paramèt ak zetwal
+362	enpòte paramèt ak zetwal
+363	peze Enter oswa → ankò pou ranplase paramèt ak zetwal
+364	paramèt ak {} ekspòte nan {path}
+365	enpòte: paramèt yo ak {} soti nan {path} ranplase sa ki te la
+366	pa gen anyen ki te enpòte, epi pa gen anyen ki te chanje: {reason}
+367	1 zetwal
+368	{} zetwal
+369	pa gen okenn endèks
+370	efase: {}
+371	pa gen anyen pou efase: endèks la te deja ale
+372	endèks la pa t efase: {}
+373	{} fichye
+374	{} fichye
+375	elevasyon an te refize, kidonk pa gen anyen ki te sispann:
+376	antanke administratè, kouri:
+377	sèvis la sispann epi pa gen okenn searchd nan enstalasyon sa a k ap kouri
+378	sèvis la sispann, men yon searchd toujou ap kouri:
+379	chak searchd nan enstalasyon sa a ale, men sèvis la pa sispann
+380	pa gen anyen ki te libere: sèvis la pa sispann epi yon searchd toujou ap kouri:
+381	sèvis la pa sispann
+382	pa gen okenn searchd ki rete
+383	toujou ap kouri:
+384	sou
+385	koupe
+386	paramèt yo pa t sove: {reason}
+387	chemen kout la pa t ka ame: {reason}
+388	pòtal chemen kout Wayland bezwen gdbus, ki pa enstale; mare yon kle ak `rgxy --toggle` nan konpozitè ou a
+389	sesyon Wayland sa a pa gen pòtal GlobalShortcuts; mare yon kle ak `rgxy --toggle` nan konpozitè ou a
+390	pòtal Wayland la refize chemen kout la; mare yon kle ak `rgxy --toggle` nan konpozitè ou a
+391	pòtal Wayland la sispann reponn, kidonk chemen kout la koupe; mare yon kle ak `rgxy --toggle` nan konpozitè ou a
+392	ranplasman koulè difisil pou li: {reason}
+393	{key} mete nan settings.json: modifye li la
+394	default restore, eksepte kle yo mete nan settings.json
+395	non
+396	filtre
+397	lang
+398	Up/Down chwazi yon filtre · Enter pran li · Tab chanje chan · Esc anile
+399	Enter sere onglet · Tab chanje chan · Esc anile
+400	teren an plen: {count} onglet se pi plis li montre
+401	lòd lis
+402	pi bon match
+403	non (A–Z)
+404	modifye (pi nouvo an premye)
+405	lòd endèks
+406	✓
+407	--pick bezwen --query: yon selektè filtre rezilta yo nan yon rechèch
+408	adrès daemon a enkoni: ni XDG_CACHE_HOME ni HOME mete
+409	--fzf-binary bezwen yon chemen
+410	--fzf-arg bezwen yon agiman
+411	--query bezwen kèk tèks
+412	--limit bezwen yon nimewo
+413	--limit bezwen yon nimewo: {value}
+414	--endpoint bezwen yon adrès
+415	opsyon enkoni `{other}`
+416	endpoint enkoni: {text} (sèvi ak pipe:<name>, uds:<path> oswa stdio)
+417	ekriti a echwe: {err}
+418	yon selektè bezwen yon tèminal
+419	rezilta yo pa t rive nan selektè a: {e}
+420	pa gen ekran grafik; koòdone tèminal la se altènatif la
+421	fenèt k ap flote a gen yon backend sou Windows, Linux ak FreeBSD; koòdone tèminal la se altènatif la isit la
+422	rgxy: lanseur a deja kouri; li te mande pou vin devan
+423	rgxy: lanseur a deja kouri, epi li pa t reponn; sèvi ak chemen kout li oswa icone li
+424	1 antre
+425	{} antre
+426	sa gen
+427	lang
+428	oto (sistèm)
+429	lang: {}
+430	lang fèmen nan settings.json

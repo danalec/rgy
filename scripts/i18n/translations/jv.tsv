@@ -1,0 +1,418 @@
+0	Bukak
+1	Bukak folder
+2	Bukak ing editor
+3	Bukak terminal ing kene
+4	Salin path
+5	Salin jeneng
+6	Salin path folder
+7	Salin isi pratinjau
+8	Pratinjau
+9	Tab anyar
+10	Edit tab
+11	Duplikat tab
+12	Bukak maneh tab sing ditutup
+13	Pin / unpin tab
+14	Tutup tab
+15	Tutup tab liyane
+16	Pindah tab ngiwa
+17	Pindah tab nengen
+18	Ganti warna tab
+19	Simpen tab
+20	Ganti mode telusuran
+21	Toggle pratinjau split
+22	Tindakan
+23	Mulai daemon
+24	{} ora duwe pratinjau
+25	folder
+26	dokumen
+27	gambar
+28	video
+29	file audio
+30	program
+31	file
+32	adapter
+34	ora ana isi
+35	ora ana sambungan menyang daemon
+36	daemon lagi diwiwiti; indeks pisanane lagi dibangun
+37	daemon ora njawab pas wektune: {e}
+38	daemon njawab kanthi ala: {e}
+39	ora ana daemon ing {}; {}
+40	jeneng digoleki kanthi lokal ({}); telusuran isi butuh daemon; scope: {}
+41	indeks diwaca saka disk, {} lawas, {}
+42	indeks dibangun, {} lawas, {}
+43	dibangun ing {}
+44	cache diwaca ing {}
+45	Nyiapake indeks lokal…
+46	Mbangun indeks lokal…
+47	durung dipindai: telusuran pisanan bakal mbangun indeks
+48	indeks diwiwiti ing latar mburi
+49	nyiapake indeks ing latar mburi
+50	mbangun indeks ing latar mburi
+51	scan gagal: {}
+52	pohon ora ditututi maneh dening daemon
+53	daemon ora ngetutake pohon iki: indeks iku snapshot
+54	telusuran jeneng gagal
+55	telusuran isi gagal
+56	telusuran jeneng ora menehi asil; ora ana file sing diwaca
+57	rgx mung njawab liwat scope telusuran jeneng, lan tanpa daemon ora ana telusuran pisanan
+58	lapisan isi butuh daemon (searchd) utawa rgx ing PATH
+59	ora ana wektu kanggo rgx
+60	scope dadi siyap kasep: jendhela iku {}
+61	scope ora siyap ing {}
+62	scope ora siyap
+63	rgx ora njawab pitakon simbol
+64	rgx ora bisa mlaku: {e}
+65	rgx ora bali apa-apa
+66	rgx gagal ({status})
+67	rgx ora njawab ing {}
+68	rgx rampung tanpa njawab
+69	ora ana asil kanggo “{}”
+70	tab “{tab}” filter {filters} · Ctrl+Tab kanggo ganti
+71	durung ana file bintang · pencet Ctrl+D ing asil kanggo menehi bintang
+72	ketik kanggo nggoleki · > kanggo printah · F1 kanggo tombol
+73	mbukak lan nutup jendhela
+74	mindhah pilihan
+75	nutup bantuan, pratinjau, menu, banjur jendhela
+76	busak tembung sadurunge caret
+77	busak tembung sawise caret
+78	milih kabeh teks ing kolom
+79	mindhah caret menyang wiwitan kolom
+80	mindhah caret menyang pungkasan kolom
+81	mindhah caret menyang wiwitan tembung sadurunge
+82	mindhah caret menyang pungkasan tembung sawise
+83	pitakon sing digunakake sadurunge iki
+84	pitakon sing digunakake sawise iki
+85	ngosongake kolom
+86	ngethok teks sing dipilih
+87	mbatalake utawa mbaleni edit pungkasan
+88	ngambakake pilihan miturut tembung
+89	tempel saka clipboard
+90	klik-tengen kolom: urutan dhaptar · klik-tengen baris: tindakan
+91	mbukak salah siji saka 9 asil pisanan
+92	mbukak setelan
+93	nglebokake baris anyar (input.newline); mbukak folder nalika tombol liyane iku baris anyar
+94	ngaca dhaptar, utawa pratinjau nalika ana sing mbukak
+95	busak karakter ing caret
+96	menehi tandha baris lan mindhah: salin batch (Ctrl+C) lan bintang (Ctrl+D)
+97	ganti menyang tab 1–9
+98	mindhah tab aktif ngiwa / nengen
+99	mindhah caret: siji karakter, wiwitan lan pungkasan, miturut tembung
+100	rampungake printah utawa tembung filter
+101	pitakon sing sampeyan gunakake sadurunge, mundur lan maju
+102	mbukak lan nutup bantuan iki
+103	milih baris ing ngisor pointer; nglakokake tindakan ing kolom tindakan
+104	mbukak
+105	mindhah pilihan telung baris; nggulung pratinjau nalika ana sing mbukak
+106	zoom in / out / reset (utawa Ctrl+wheel)
+107	ora ana tab {n}
+108	ora ana asil {n}
+109	pratinjau split butuh paling sethithik 100 kolom
+110	tempel iku tombol terminal dhewe (asring Ctrl+Shift+V)
+111	>daemon miwiti iku
+112	miwiti daemon…
+113	daemon lagi diwiwiti; kolom njawab sanalika wis siyap
+114	daemon ora bisa didaftar:
+115	rgy-autostart ora ana ing sandhinge launcher, dadi daemon ora bisa diwiwiti saka kene
+116	entri login launcher ora bisa ditulis: {}
+117	tombol kadhaftar ing kene · Esc bali
+118	Nggoleki file, aplikasi utawa printah…
+119	{} ora bisa dibukak ({})
+120	ora ana papan kanggo tindakan
+121	layar nolak permukaan transparan
+124	clipboard lagi sibuk
+125	clipboard ora ana teks
+126	clipboard ora bisa dikosongake
+127	memori clipboard ora bisa dicadangake
+128	memori clipboard ora bisa dikunci
+129	path ora bisa menyang clipboard
+130	ora ana sing bisa ditempel
+131	path disalin
+132	jeneng disalin
+133	path folder disalin
+134	isi disalin
+135	{count} path disalin
+136	tab disimpen: {name}
+137	tab disemat: {name}
+138	tab ora disemat: {name}
+139	tab dibukak maneh: {name}
+140	ora ana tab sing ditutup anyar kanggo dibukak maneh
+141	tab “{name}” disemat (unpin sadurunge nutup)
+142	tab diduplikasi: {name}
+143	tab dianyari: {name}
+144	ora bisa ngluncurake editor: {e}
+145	terminal dibukak
+146	pilihan disalin
+147	ora ana asil
+148	ora ana asil sing dipilih
+149	riwayat ora bisa diwaca: {err}
+150	riwayat ora disimpen: {reason}
+151	setelan ora bisa diwaca: {err}
+152	potong dalan global ora diinstal: {reason}
+153	riwayat
+154	riwayat pitakon ora bisa diwaca: {err}
+155	riwayat pitakon ora disimpen: {reason}
+156	file ora bisa diwaca: {e}
+157	file biner · {}
+158	{} byte
+159	{} byte
+160	{} entri
+161	{} entri
+162	(file kosong)
+163	… {} baris ing ndhuwur
+164	rgxy — nggoleki file, aplikasi utawa printah
+166	Nggoleki
+167	Setelan
+168	Edit settings.json
+169	Metu
+170	print path
+171	folder sing nyekel iku
+172	path, kanggo disalin
+173	baris pisanan file
+174	dhaptar iki
+175	setelan, ing file
+176	miwiti daemon karo: rgy-autostart install
+177	setelan ana ing {}
+178	tombol
+179	takon apa arep ninggalake sesi
+180	nutup panel, banjur takon sadurunge sesi rampung
+181	ninggalake rgy?
+182	terminal bakal bali menyang shell
+183	← → · y ninggalake · n tetep · Esc tetep
+184	ninggalake
+185	tetep
+186	↑ ↓ milih · Tab rampungake · Enter nglakokake · Esc nutup
+187	printah ora dingerteni
+188	ora ana sing bisa ditindakake
+189	folder
+190	terminal ora bisa mbukak folder — iki folder sing nyekel iku:
+191	salin
+192	terminal ora ana clipboard — salin path saka kene:
+193	pratinjau — {}
+194	dibukak
+195	dibukak {} karo program gawan
+196	ora bisa mbukak {}: {}
+197	dibukak folder sing nyekel {}
+198	ora bisa mbukak folder saka {}: {}
+199	mbukak terminal
+200	dibukak terminal kanggo {}
+201	ora bisa mbukak terminal kanggo {}: {}
+202	terminal ora bisa mbukak shell ing mode iki — folder: {}
+203	disalin {} menyang clipboard
+204	ditulis {} menyang clipboard terminal
+205	ora bisa nyalin {} menyang clipboard: {}
+206	tempel
+207	clipboard ora ana teks — tempel karo potong dalan terminal sampeyan
+208	tindakan — {}
+209	↑ ↓ mindhah · Enter nglakokake · Esc nutup
+210	← → ganti · ↑ ↓ mindhah · Esc nutup
+211	setelan wis disimpen
+212	setelan ora disimpen: {}
+213	ketik kanggo nggoleki
+214	ketik kanggo nggoleki · > printah · / palet · F1 tombol
+215	{} file lan folder
+216	{} file utawa folder
+217	cacah ora dingerteni
+218	nggoleki…
+219	{} asil
+220	{} asil
+221	{} ditampilake · ana luwih akeh
+222	{} ditampilake · ana luwih akeh
+223	[cloud]
+225	saka "{query}"
+226	jeneng
+227	isi
+228	diwaca…
+229	thread sing takon daemon mati
+230	rgx rampung kanthi ala: {e}
+231	tindakan nyekel keyboard
+232	↑ ↓ milih · Tab rampungake · Enter nglakokake · Esc nutup
+233	File sing dibintangi
+234	Tema
+235	Abaikan ing .rgyignore
+236	Ditambahake {pattern} menyang .rgyignore
+237	Ora bisa nganyari .rgyignore: {e}
+238	pilih tema
+239	peteng
+240	padhang
+241	Tema
+242	↑ ↓ pratinjau · Enter nrapake · Esc mbatalake
+243	tema disetel menyang {name}
+244	tema ora dingerteni: {name}
+245	--theme butuh jeneng tema
+246	tema disetel ing settings.json
+247	pisanan
+248	avg
+251	tulis printah: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	printah ora dingerteni: >{name}
+253	Setelan
+254	tema
+255	jembar
+256	baris
+257	posisi
+258	translusensi
+260	tab
+261	+ tab
+262	tetep pitakon saben tab
+263	ngiwa
+264	nengen
+265	jeneng tab
+266	filter tab
+267	basa tab
+268	urutan tab
+269	basa gawan
+271	auto
+272	tab sabanjure
+273	tab sadurunge
+274	tab anyar
+275	tutup tab
+276	bintang
+277	tab sabanjure
+278	tab sadurunge
+279	tab anyar
+280	nutup tab aktif
+281	menehi bintang file sing dipilih, utawa njupuk bintang
+282	dibintangi: {path}
+283	bintang dijupuk: {path}
+284	busak tembung
+285	busak tembung sawise
+286	kosongake
+287	pilih kabeh
+288	caret menyang wiwitan
+289	caret menyang pungkasan
+290	tembung ngiwa
+291	tembung nengen
+292	riwayat mundur
+293	riwayat maju
+294	pencet tombol…
+295	tombol iku ora dingerteni launcher
+296	bukak karo
+297	dobel-tap jendhela
+298	tema terminal
+299	tema picker
+300	argumen picker
+301	tema peteng auto
+302	tema padhang auto
+303	tampilan bar kosong
+304	tata letak pratinjau
+305	auto
+306	petunjuk
+307	anyar
+308	bintang
+309	overlay
+310	split
+311	gulung cepet
+312	Esc ngosongake pitakon dhisik
+313	tombol multiline
+314	Shift+Enter
+317	Enter (Ctrl+Enter mbukak)
+319	tampilake kabeh
+320	ndhelikake duplikat
+321	ndhelikake kabeh
+322	file cloud
+323	tampilake kabeh
+324	ndhelikake cloud
+325	mung cloud
+326	balekake gawan
+327	pencet Enter utawa → maneh kanggo balekake gawan
+328	mbukak settings.json
+330	dibukak {path}
+331	tampilan wektu
+332	grafik + statistik
+333	pungkasan + rata-rata
+334	mung pungkasan
+335	mung statistik
+336	didhelikake
+337	gaya grafik wektu
+338	batang vektor
+339	blok unicode
+340	pojok jendhela
+341	bunder
+342	landhep
+343	sorotan mouse hover
+344	pandhuan pojok resize
+345	jembar dikunci ing settings.json
+346	jembar dibalekake menyang gawan
+347	zoom {pct}%
+348	zoom dibalekake menyang 100%
+349	overlay.zoom dikunci ing settings.json
+350	maju
+351	mandheg daemon lan tutup saben searchd
+352	indeks
+353	busak indeks lan mbangun maneh
+354	pencet Enter utawa → maneh kanggo busak
+355	mbusak indeks…
+356	sinkronisasi indeks saiki
+357	indeks dibangun maneh: {}
+358	indeks ora bisa dibangun maneh: {}
+359	ora ana indeks kanggo dibangun maneh
+360	terminal ora bisa mbangun maneh indeks sing ora diduweni
+361	ekspor setelan lan bintang
+362	impor setelan lan bintang
+363	pencet Enter utawa → maneh kanggo ngganti setelan lan bintang
+364	setelan lan {} diekspor menyang {path}
+365	diimpor: setelan lan {} saka {path} ngganti apa sing ana ing kene
+366	ora ana sing diimpor, lan ora ana sing diganti: {reason}
+367	1 bintang
+368	{} bintang
+369	ora ana indeks
+370	dibusak: {}
+371	ora ana sing dibusak: indeks wis ilang
+372	indeks ora dibusak: {}
+373	{} file
+374	{} file
+375	elevasi ditolak, dadi ora ana sing mandheg:
+376	minangka administrator, lakokake:
+377	layanan mandheg lan ora ana searchd instalasi iki sing mlaku
+378	layanan mandheg, nanging searchd isih mlaku:
+379	saben searchd instalasi iki wis ilang, nanging layanan ora mandheg
+380	ora ana sing dibebasake: layanan ora mandheg lan searchd isih mlaku:
+381	layanan ora mandheg
+382	ora ana searchd sing ditinggalake
+383	isih mlaku:
+384	on
+385	off
+386	setelan ora disimpen: {reason}
+387	potong dalan ora bisa dipersenjatai: {reason}
+388	portal potong dalan Wayland butuh gdbus, sing ora diinstal; iket tombol menyang `rgxy --toggle` ing kompositormu
+389	sesi Wayland iki ora duwe portal GlobalShortcuts; iket tombol menyang `rgxy --toggle` ing kompositormu
+390	portal Wayland nolak potong dalan; iket tombol menyang `rgxy --toggle` ing kompositormu
+391	portal Wayland mandheg njawab, dadi potong dalan off; iket tombol menyang `rgxy --toggle` ing kompositormu
+392	ngganti warna angel diwaca: {reason}
+393	{key} disetel ing settings.json: edit ing kene
+394	gawan dibalekake, kajaba tombol sing disetel ing settings.json
+395	jeneng
+396	filter
+397	basa
+398	Up/Down milih filter · Enter njupuk iku · Tab ganti kolom · Esc mbatalake
+399	Enter simpen tab · Tab ganti kolom · Esc mbatalake
+400	strip kebak: {count} tab iku sing paling akeh ditampilake
+401	urutan dhaptar
+402	cocog paling apik
+403	jeneng (A–Z)
+404	diowahi (paling anyar dhisik)
+405	urutan indeks
+406	✓
+407	--pick butuh --query: picker nyaring asil telusuran
+408	alamat daemon ora dingerteni: XDG_CACHE_HOME utawa HOME ora disetel
+409	--fzf-binary butuh path
+410	--fzf-arg butuh argumen
+411	--query butuh teks
+412	--limit butuh angka
+413	--limit butuh angka: {value}
+414	--endpoint butuh alamat
+415	pilihan ora dingerteni `{other}`
+416	endpoint ora dingerteni: {text} (gunakake pipe:<name>, uds:<path> utawa stdio)
+417	nulis gagal: {err}
+418	picker butuh terminal
+419	asil ora tekan picker: {e}
+420	ora ana layar grafis; antarmuka terminal iku alternatif
+421	jendhela ngambang duwe backend ing Windows, Linux lan FreeBSD; antarmuka terminal iku alternatif ing kene
+422	rgxy: launcher wis mlaku; dijaluk teka menyang ngarep
+423	rgxy: launcher wis mlaku, lan ora njawab; gunakake potong dalan utawa ikone
+424	1 entri
+425	{} entri
+426	kepungkur
+427	basa
+428	auto (sistem)
+429	basa: {}
+430	basa dikunci ing settings.json

@@ -1,0 +1,418 @@
+0	Vula
+1	Vula ifolda
+2	Vula kusihleli
+3	Vula itheminali lapha
+4	Kopisha indlela
+5	Kopisha igama
+6	Kopisha indlela yefolda
+7	Kopisha okuqukethwe okubukiwe
+8	Umbukiso
+9	ithebhu entsha
+10	Hlela ithebhu
+11	Phindaphinda ithebhu
+12	Phinda uvule ithebhu evaliwe
+13	Phina / unphina ithebhu
+14	Vala ithebhu
+15	Vala ezinye ithebhu
+16	Hambisa ithebhu kwesobunxele
+17	Hambisa ithebhu kwesokudla
+18	Shintsha umbala wethebhu
+19	Gcina ithebhu
+20	Shintsha imodi yokusesha
+21	Guqula ukubuka okuhlukanisiwe
+22	Izenzo
+23	Qala i-daemon
+24	{} ayinawo umbukiso
+25	ifolda
+26	idokhumenti
+27	isithombe
+28	ividiyo
+29	ifayela lomsindo
+30	uhlelo
+31	ifayela
+32	ama-adapter
+34	akukho okuqukethwe
+35	akukho ukuxhumana ne-daemon
+36	i-daemon iyaqala; inkomba yayo yokuqala iyakhishwa
+37	i-daemon ayiphendulanga ngesikhathi: {e}
+38	i-daemon iphendule kabi: {e}
+39	ayikho i-daemon ku {}; {}
+40	amagama aseshwa endaweni ({}); ukusesha okuqukethwe kudinga i-daemon; ububanzi: {}
+41	inkomba ifundwe kudiski, {} endala, {}
+42	inkomba yakhiwe, {} endala, {}
+43	yakhiwe ku {}
+44	inqolobane ifundwe ku {}
+45	Ilungiselela inkomba yendawo...
+46	Yakha inkomba yendawo...
+47	akukathwetshulwa okwamanje: ukusesha kokuqala kuyayikha
+48	inkomba iqala ngemuva
+49	ilungiselela inkomba ngemuva
+50	ukwakha inkomba ngemuva
+51	ukuthwetshulwa kwehlulekile: {}
+52	isihlahla asisalandelwa yi-daemon
+53	i-daemon ayilandeli lesi sihlahla: inkomba iyisithombe
+54	ukusesha amagama kwehlulekile
+55	ukusesha okuqukethwe kwehlulekile
+56	uhhafu wamagama awunikezanga miphumela; awekho amafayela ongawafunda
+57	i-rgx iphendula kuphela ububanzi bokusesha amagama, futhi ngaphandle kwe-daemon bekungekho kusesha nhlobo
+58	ungqimba lokuqukethwe ludinga i-daemon (searchd) noma i-rgx ku-PATH
+59	akuzange kusale sikhathi se-rgx
+60	ububanzi bulungele kakhulu: iwindi lithi {}
+61	ububanzi babungakalungi ku {}
+62	ububanzi babungakalungi
+63	i-rgx ayiphenduli imibuzo yezimpawu
+64	i-rgx ayikwazanga ukusebenza: {e}
+65	i-rgx ayibuyisanga lutho
+66	i-rgx yehlulekile ({status})
+67	i-rgx ayiphendulanga ku {}
+68	i-rgx iphele ngaphandle kokuphendula
+69	ayikho imiphumela ye-“{}”
+70	ithebhu “{tab}” ihlunga {filters} · Ctrl+Tab ukushintsha
+71	awekho amafayela anezinkanyezi okwamanje · cindezela Ctrl+D kumphumela ukuze uwunike inkanyezi
+72	thayipha ukuze useshe · > kwemiyalo · F1 okhiye
+73	ivula futhi ivale iwindi
+74	ihambisa ukukhetha
+75	ivala usizo, umbukiso, imenyu, bese iwindi
+76	isusa igama elingaphambi kwekherethi
+77	isusa igama elingemva kwekherethi
+78	ikhetha yonke imibhalo ensimini
+79	ihambisa ikherethi ekuqaleni kwensimu
+80	ihambisa ikherethi ekugcineni kwensimu
+81	ihambisa ikherethi ekuqaleni kwegama elingaphambi kwayo
+82	ihambisa ikherethi ekugcineni kwegama elingemva kwayo
+83	umbuzo osetshenziswe ngaphambi kwalona
+84	umbuzo osetshenziswe ngemva kwalona
+85	isusa insimu
+86	isika umbhalo okhethiwe
+87	ihlehlisa noma iphinda ukuhlela kokugcina
+88	yandisa ukukhetha ngamagama
+89	inamathisela kusuka kubhodi yokunameka
+90	chofoza kwesokudla insimu: ukuhleleka kohlu · chofoza kwesokudla umugqa: izenzo
+91	ivula owodwa wemiphumela emi-9 yokuqala
+92	ivula izilungiselelo
+93	ifaka umugqa omusha (input.newline); ivula ifolda lapho omunye ukhiye uwumugqa omusha
+94	ikhasi uhlu, noma umbukiso lapho owodwa uvuliwe
+95	isusa uhlamvu kwekherethi
+96	imaka umugqa bese ihambisa: ikhophi yeqoqo (Ctrl+C) nenkanyezi (Ctrl+D)
+97	ishintshela kuthebhu 1–9
+98	ihambisa ithebhu esebenzayo kwesobunxele / kwesokudla
+99	ihambisa ikherethi: uhlamvu olulodwa, isiqalo nesiphelo, ngamagama
+100	iqeda umyalo noma igama lokuhlunga
+101	imibuzo oyisebenzise ngaphambili, emuva naphambili
+102	ivula futhi ivale lolu sizo
+103	ikhetha umugqa ongaphansi kwesikhombi; yenza isenzo kukholamu yezenzo
+104	iyivula
+105	ihambisa ukukhetha imigqa emithathu; ishiya umbukiso lapho owodwa uvuliwe
+106	sondeza / hlehlisa / hlela kabusha (noma Ctrl+isondo)
+107	ayikho ithebhu {n}
+108	awukho umphumela {n}
+109	umbukiso ohlukanisiwe udinga okungenani izinsika eziyi-100
+110	ukunameka kuwukhiye wetheminali uqobo (imvamisa Ctrl+Shift+V)
+111	>daemon iqala yona
+112	iqala i-daemon...
+113	i-daemon iyaqala; insimu iyaphendula ngokushesha nje lapho isisebenza
+114	i-daemon ayikwazanga ukubhaliswa:
+115	i-rgy-autostart ayikho eceleni kwesiqalisi, ngakho i-daemon ayikwazanga ukuqaliswa lapha
+116	okungenwayo kwesiqalisi akukwazanga ukubhalwa: {}
+117	okhiye bafakwe ohlwini lapha · Esc ibuyela emuva
+118	Sesha amafayela, izinhlelo noma imiyalo...
+119	{} ayikwazanga ukuvulwa ({})
+120	asikho isikhala sezenzo
+121	isikrini senqabile indawo engabonakali
+124	ibhodi yokunameka imatasa
+125	ibhodi yokunameka ayinawo umbhalo
+126	ibhodi yokunameka ayikwazanga ukususwa
+127	imemori yebhodi yokunameka ayikwazanga ukubekwa
+128	imemori yebhodi yokunameka ayikwazanga ukukhiywa
+129	indlela ayikwazanga ukuya ebhodini lokunameka
+130	akukho okuzonamathiselwa
+131	indlela ikhophiwe
+132	igama likhophiwe
+133	indlela yefolda ikhophiwe
+134	okuqukethwe kukhophiwe
+135	{count} izindlela zikhophiwe
+136	ithebhu igciniwe: {name}
+137	ithebhu ephiniwe: {name}
+138	ithebhu engaphiniwe: {name}
+139	ithebhu iphinde yavulwa: {name}
+140	ayikho ithebhu evalwe muva nje ongayiphinda uyivule
+141	ithebhu “{name}” iphiniwe (ungaphini ngaphambi kokuvala)
+142	ithebhu ephindwe kabili: {name}
+143	ithebhu ebuyekeziwe: {name}
+144	ayikwazanga ukuqalisa isihleli: {e}
+145	itheminali ivuliwe
+146	ukukhetha kukhophiwe
+147	awukho umphumela
+148	awukho umphumela okhethiwe
+149	umlando awukwazanga ukufundwa: {err}
+150	umlando awuzange ugcinwe: {reason}
+151	izilungiselelo azikwazanga ukufundwa: {err}
+152	isinqamuleli somhlaba wonke asizange sifakwe: {reason}
+153	umlando
+154	umlando wemibuzo awukwazanga ukufundwa: {err}
+155	umlando wemibuzo awuzange ugcinwe: {reason}
+156	ifayela alikwazanga ukufundwa: {e}
+157	ifayela lezinombolo · {}
+158	{} ama-byte
+159	{} byte
+160	{} okungenwayo
+161	{} okungenwayo
+162	(ifayela elingenalutho)
+163	… {} imigqa ngaphezulu
+164	rgxy — sesha amafayela, izinhlelo noma imiyalo
+166	Sesha
+167	Izilungiselelo
+168	Hlela settings.json
+169	Yeka
+170	phrinta indlela
+171	ifolda eyiphethe
+172	indlela, ukuze ukopishe
+173	imigqa yokuqala yefayela
+174	lolu hlu
+175	izilungiselelo, efayelini
+176	qala i-daemon nge: rgy-autostart install
+177	izilungiselelo zihlala ku {}
+178	okhiye
+179	ibuzela ukuthi ushiye iseshini
+180	ivala iphaneli, bese ibuzela ngaphambi kokuba iseshini iphele
+181	shiya i-rgy?
+182	itheminali izobuyela kugobolondo
+183	← → · y shiya · n hlala · Esc ihlala
+184	shiya
+185	hlala
+186	↑ ↓ khetha · Tab iqedela · Enter iyalayisha · Esc ivala
+187	umyalo onaziwa
+188	akukho okuzosebenza kukho
+189	ifolda
+190	itheminali ayikwazanga ukuvula ifolda — lena yiyo eyiphethe:
+191	kopisha
+192	itheminali ayinabhodi yokunameka — kopisha indlela kusuka lapha:
+193	umbukiso — {}
+194	ivuliwe
+195	ivule {} ngohlelo lwayo oluzenzakalelayo
+196	ayikwazanga ukuvula {}: {}
+197	ivule ifolda ephethe {}
+198	ayikwazanga ukuvula ifolda ye {}: {}
+199	vula itheminali
+200	ivule itheminali ye {}
+201	ayikwazanga ukuvula itheminali ye {}: {}
+202	itheminali ayikwazanga ukuvula igobolondo kule modi — ifolda: {}
+203	ikopishe {} ebhodini lokunameka
+204	ibhale {} ebhodini lokunameka letheminali
+205	ayikwazanga ukukopisha {} ebhodini lokunameka: {}
+206	namathisela
+207	ibhodi yokunameka ayinawo umbhalo — namathisela ngesinqamuleli setheminali yakho
+208	izenzo — {}
+209	↑ ↓ hambisa · Enter iyalayisha · Esc ivala
+210	← → shintsha · ↑ ↓ hambisa · Esc ivala
+211	izilungiselelo zigciniwe
+212	izilungiselelo azizange zigcinwe: {}
+213	thayipha ukuze useshe
+214	thayipha ukuze useshe · > imiyalo · / iphalethi · F1 okhiye
+215	{} amafayela namafolda
+216	{} ifayela noma ifolda
+217	ukubala akwaziwa
+218	isesha...
+219	{} imiphumela
+220	{} umphumela
+221	{} kukhonjisiwe · kukhona okwengeziwe
+222	{} kukhonjisiwe · kukhona okwengeziwe
+223	[ifu]
+225	ye "{query}"
+226	amagama
+227	okuqukethwe
+228	ifunda...
+229	umucu obuza i-daemon ufile
+230	i-rgx iphele kabi: {e}
+231	izenzo zine-keyboard
+232	↑ ↓ khetha · Tab iqedela · Enter iyalayisha · Esc ivala
+233	Amafayela anezinkanyezi
+234	Indikimba
+235	Ziba ku .rgyignore
+236	Ingeze {pattern} ku .rgyignore
+237	Ayikwazanga ukubuyekeza .rgyignore: {e}
+238	khetha indikimba
+239	umnyama
+240	okukhanyayo
+241	Indikimba
+242	↑ ↓ umbukiso · Enter iyasebenza · Esc iyakhansela
+243	indikimba ibekwe ku {name}
+244	indikimba engaziwa: {name}
+245	--theme idinga igama lendikimba
+246	indikimba ibekwe ku settings.json
+247	okokuqala
+248	isilinganiso
+251	bhala umyalo: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	umyalo onaziwa: >{name}
+253	Izilungiselelo
+254	indikimba
+255	ububanzi
+256	imigqa
+257	isikhundla
+258	ukukhanya
+260	ithebhu
+261	+ yamathebhu
+262	gcina umbuzo ngethebhu
+263	kwesobunxele
+264	kwesokudla
+265	igama lethebhu
+266	izihlungi zethebhu
+267	izilimi zethebhu
+268	ukulandelana kwamathebhu
+269	izilimi ezizenzakalelayo
+271	auto
+272	ithebhu elandelayo
+273	ithebhu eyedlule
+274	ithebhu entsha
+275	vala ithebhu
+276	inkanyezi
+277	ithebhu elandelayo
+278	ithebhu eyedlule
+279	ithebhu entsha
+280	ivala ithebhu esebenzayo
+281	inika inkanyezi ifayela elikhethiwe, noma ikhiphe inkanyezi
+282	inezinkanyezi: {path}
+283	inkanyezi ikhishiwe: {path}
+284	susa igama
+285	susa igama emva
+286	sula
+287	khetha konke
+288	kherethi ekuqaleni
+289	kherethi ekugcineni
+290	igama kwesobunxele
+291	igama kwesokudla
+292	umlando emuva
+293	umlando phambili
+294	cindezela ukhiye...
+295	lowo khiye akusiwo owaziwa yisiqalisi
+296	vula ngo
+297	chofoza kabili iwindi
+298	indikimba yetheminali
+299	indikimba yesikhethi
+300	izimpikiswano zesikhethi
+301	indikimba emnyama ezenzakalelayo
+302	indikimba ekhanyayo ezenzakalelayo
+303	umbono webha ongenalutho
+304	ukubekwa kombukiso
+305	auto
+306	isikhumbuzo
+307	muva nje
+308	izinkanyezi
+309	ukuphindaphinda
+310	ukuhlukanisa
+311	ukuskrola okusheshayo
+312	Esc isula umbuzo kuqala
+313	ukhiye wemigqa eminingi
+314	Shift+Enter
+317	Enter (Ctrl+Enter ivula)
+319	bonisa konke
+320	fihla okuphindiwe
+321	fihla konke
+322	amafayela efu
+323	bonisa konke
+324	fihla ifu
+325	ifu kuphela
+326	buyisela okuzenzakalelayo
+327	cindezela Enter noma → futhi ukuze ubuyisele okuzenzakalelayo
+328	vula settings.json
+330	ivule {path}
+331	ukubonisa isikhathi
+332	igrafu + izibalo
+333	okugcina + isilinganiso
+334	okugcina kuphela
+335	izibalo kuphela
+336	kufihliwe
+337	isitayela segrafu yesikhathi
+338	imigoqo ye-vector
+339	amabhulokhi e-unicode
+340	amakhona ewindini
+341	ayindilinga
+342	abukhali
+343	ukugqamiswa kwekhesa yegundane
+344	umhlahlandlela onqenqemeni lokushintsha usayizi
+345	ububanzi bukhilwe ku settings.json
+346	ububanzi bubuyiselwe kokuzenzakalelayo
+347	sondeza {pct}%
+348	sondeza buyela ku 100%
+349	overlay.zoom ikhilwe ku settings.json
+350	okuthuthukisiwe
+351	misa i-daemon bese uvala yonke i-searchd
+352	inkomba
+353	susa inkomba bese yakha kabusha
+354	cindezela Enter noma → futhi ukuze ususe
+355	isusa inkomba...
+356	vumelanisa inkomba manje
+357	inkomba yakhiwe kabusha: {}
+358	inkomba ayikwazanga ukwakhiwa kabusha: {}
+359	ayikho inkomba yokwakha kabusha
+360	itheminali ayikwazanga ukwakha kabusha inkomba engayiphethe
+361	thumela izilungiselelo nezinkanyezi
+362	ngenisa izilungiselelo nezinkanyezi
+363	cindezela Enter noma → futhi ukuze ushintshe izilungiselelo nezinkanyezi
+364	izilungiselelo kanye ne-{} kuthunyelwe ku {path}
+365	kungenisiwe: izilungiselelo kanye ne-{} kusuka ku {path} kususe lokho okubekhona lapha
+366	akukho okungenisiwe, futhi akukho okushintshiwe: {reason}
+367	inkanyezi e-1
+368	{} izinkanyezi
+369	ayikho inkomba
+370	kususwe: {}
+371	akukho okuzosuswa: inkomba yayivele ihambile
+372	inkomba ayizange isuswe: {}
+373	{} ifayela
+374	{} amafayela
+375	ukuphakanyiswa kwenqabile, ngakho akukho okumisiwe:
+376	njengomphathi, gijima:
+377	isevisi imisiwe futhi ayikho i-searchd yalokhu kufakwa esebenzayo
+378	isevisi imisiwe, kodwa i-searchd isasebenza:
+379	yonke i-searchd yalokhu kufakwa ihambile, kodwa isevisi ayimisiwe
+380	akukho okukhululiwe: isevisi ayimisiwe futhi i-searchd isasebenza:
+381	isevisi ayimisiwe
+382	ayikho i-searchd esele
+383	isasebenza:
+384	ku
+385	kuzima
+386	izilungiselelo azizange zigcinwe: {reason}
+387	isinqamuleli somhlaba wonke asikwazanga ukuhlonyiswa: {reason}
+388	isinqamuleli se-Wayland sidinga i-gdbus, engazange ifakwe; bopha ukhiye ku `rgxy --toggle` kumqambi wakho
+389	lesi seshini se-Wayland asinayo i-GlobalShortcuts portal; bopha ukhiye ku `rgxy --toggle` kumqambi wakho
+390	i-portal ye-Wayland inqabile isinqamuleli somhlaba wonke; bopha ukhiye ku `rgxy --toggle` kumqambi wakho
+391	i-portal ye-Wayland iyeke ukuphendula, ngakho isinqamuleli somhlaba wonke sicimile; bopha ukhiye ku `rgxy --toggle` kumqambi wakho
+392	ukushintshwa kombala kunzima ukufunda: {reason}
+393	{key} ibekwe ku settings.json: hlela lapho
+394	okuzenzakalelayo kubuyisiwe, ngaphandle kokhiye ababekwe ku settings.json
+395	igama
+396	izihlungi
+397	izilimi
+398	Phezulu/Phansi khetha isihlungi · Enter iyayithatha · Tab ishintsha insimu · Esc iyakhansela
+399	Enter igcina ithebhu · Tab ishintsha insimu · Esc iyakhansela
+400	umugqa ugcwele: {count} ithebhu yinombolo enkulu eboniswayo
+401	ukuhleleka kohlu
+402	umdlalo omuhle kakhulu
+403	igama (A–Z)
+404	kulungisiwe (okusha kuqala)
+405	ukuhleleka kwenkomba
+406	✓
+407	--pick idinga --query: isikhethi sihlunga imiphumela yokusesha
+408	ikheli le-daemon alaziwa: akukho XDG_CACHE_HOME noma HOME esethwe
+409	--fzf-binary idinga indlela
+410	--fzf-arg idinga impikiswano
+411	--query idinga umbhalo othile
+412	--limit idinga inombolo
+413	--limit idinga inombolo: {value}
+414	--endpoint idinga ikheli
+415	inketho engaziwa `{other}`
+416	i-endpoint engaziwa: {text} (sebenzisa pipe:<name>, uds:<path> noma stdio)
+417	ukubhala kwehlulekile: {err}
+418	isikhethi sidinga itheminali
+419	imiphumela ayizange ifike esikhethini: {e}
+420	asikho isikrini sezithombe; itheminali iyenye indlela
+421	iwindi elintantayo linabackend ku Windows, Linux naku FreeBSD; itheminali iyenye indlela lapha
+422	rgxy: isiqalisi seseqala; siceliwe ukuba size phambili
+423	rgxy: isiqalisi seseqala, futhi asizange siphendule; sebenzisa isinqamuleli saso noma isithonjana saso
+424	1 okungenwayo
+425	{} okungenwayo
+426	edlule
+427	ulimi
+428	auto (system)
+429	ulimi: {}
+430	ulimi lukhiyiwe ku settings.json
