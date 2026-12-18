@@ -1,0 +1,418 @@
+0	Vhura
+1	Vhura folda
+2	Vhura mu edita
+3	Vhura terminal pano
+4	Kopa nzira
+5	Kopa zita
+6	Kopa nzira yefolda
+7	Kopa zvirimo zvekutarisa
+8	Tarisa
+9	Tab itsva
+10	Gadzirisa tab
+11	Tab yakadzokororwa
+12	Vhura tab yakavharwa
+13	Pin / unpin tab
+14	Vhara tab
+15	Vhara mamwe matab
+16	Fambisa tab kuruboshwe
+17	Fambisa tab kurudyi
+18	Chinja ruvara rwetab
+19	Chengeta tab
+20	Chinja search mode
+21	Toggle split preview
+22	Zviito
+23	Tangisa daemon
+24	{} haina preview
+25	folda
+26	gwaro
+27	mufananidzo
+28	vhidhiyo
+29	faira reodhiyo
+30	chirongwa
+31	faira
+32	adapters
+34	haina zvirimo
+35	hapana kubatana ne daemon
+36	daemon iri kutanga; indekisi yayo yekutanga iri kuvakwa
+37	daemon haina kupindura nenguva: {e}
+38	daemon yapindura zvakaipa: {e}
+39	hapana daemon mu {}; {}
+40	mazita anotsvakwa munharaunda ({}); kutsvaga zvirimo kunoda daemon; scope: {}
+41	indekisi yakaverengwa kubva kudhisiki, {} yekare, {}
+42	indekisi yakavakwa, {} yekare, {}
+43	yakavakwa mu {}
+44	cache yakaverengwa mu {}
+45	Kugadzirira indekisi yemunharaunda…
+46	Kuvaka indekisi yemunharaunda…
+47	haina kutaridzwa zvakadaro: kutsvaga kwekupedzisira kunoivaka
+48	indekisi iri kutanga kumashure
+49	kugadzirira indekisi kumashure
+50	kuvaka indekisi kumashure
+51	kutsvaga kwatadza: {}
+52	muti hauchateereri ne daemon
+53	daemon haiteereri muti uyu: indekisi isnapshoti
+54	kutsvaga zita kwatadza
+55	kutsvaga zvirimo kwatadza
+56	hafu yezita haina kupa mhedzisiro; hapana mafaera ekuverenga
+57	rgx inopindura chete pamusoro pescope yekutsvaga zita, uye pasina daemon hapana kutsvaga zvachose
+58	layer yezvirimo inoda daemon (searchd) kana rgx paPATH
+59	pakanga pasina nguva yasara ye rgx
+60	scope yagadzirira kunonoka: hwindo ndere {}
+61	scope haina kugadzirira mu {}
+62	scope haina kugadzirira
+63	rgx haipinduri mibvunzo yezviratidzo
+64	rgx haina kukwanisa kumhanya: {e}
+65	rgx haina kudzosa chinhu
+66	rgx yatadza ({status})
+67	rgx haina kupindura mu {}
+68	rgx yapera isina kupindura
+69	hapana mhedzisiro ye “{}”
+70	tab “{tab}” inosefa {filters} · Ctrl+Tab kuti uchinje
+71	hapana mafaera anoyevedza zvakadaro · dzvanya Ctrl+D pamhedzisiro kuti uise nyeredzi
+72	nyora kuti utsvage · > yemirairo · F1 yemakiyi
+73	inovhura uye inovhara hwindo
+74	inofambisa kusarudzwa
+75	inovhara rubatsiro, preview, menyu, wobva wavhara hwindo
+76	inobvisa izwi pamberi pekaret
+77	inobvisa izwi mushure mekaret
+78	inosarudza zvese zviri mumunda
+79	inofambisa karet kutanga kwemunda
+80	inofambisa karet kumagumo emunda
+81	inofambisa karet kutanga kwezwi riri pamberi payo
+82	inofambisa karet kumagumo ezwi riri mushure mayo
+83	mubvunzo wakashandiswa pamberi peuyu
+84	mubvunzo wakashandiswa mushure meuyu
+85	inobvisa zvese zviri mumunda
+86	inocheka zvakasarudzwa
+87	inodzosera kana kudzokorora shanduko yekupedzisira
+88	inowedzera kusarudzwa nemazwi
+89	inonamira kubva kuclipboard
+90	right-click munda: odha yelisti · right-click mutsetse: zviito
+91	inovhura imwe yemhedzisiro yekutanga 9
+92	inovhura settings
+93	inoisa mutsetse mutsva (input.newline); inovhura folda kana imwe kiyi iri mutsetse mutsva
+94	inoita peji relisti, kana preview kana imwe yakavhurwa
+95	inobvisa hunhu pakaret
+96	inoratidza mutsetse uye inofamba: kopa yebatch (Ctrl+C) uye nyeredzi (Ctrl+D)
+97	inoshandura kutab 1–9
+98	inofambisa tab inoshanda kuruboshwe / kurudyi
+99	inofambisa karet: hunhu humwe, kutanga uye kumagumo, nemazwi
+100	inopedzisa murairo kana izwi rekusefa
+101	mibvunzo yawakashandisa kare, kumashure uye mberi
+102	inovhura uye inovhara rubatsiro urwu
+103	inosarudza mutsetse uri pasi pe pointer; inomhanya chiito mukoramu yezviito
+104	inovhura
+105	inofambisa kusarudzwa mitsara mitatu; inoscroll preview kana imwe yakavhurwa
+106	zoom in / out / reset (kana Ctrl+wheel)
+107	hapana tab {n}
+108	hapana mhedzisiro {n}
+109	split preview inoda angazve 100 makoramu
+110	kopa kiyi ye terminal yayo (kazhinji Ctrl+Shift+V)
+111	>daemon inoitatanga
+112	kutanga daemon…
+113	daemon iri kutanga; munda unopindura painenge yamuka
+114	daemon haina kukwanisa kunyoreswa:
+115	rgy-autostart haisi pedyo neluncher, saka daemon haigoni kutangwa kubva pano
+116	login entry yeluncher haina kukwanisa kunyorwa: {}
+117	makiyi akanyorwa pano · Esc inodzokera shure
+118	Tsvaga mafaera, maapp kana mirairo…
+119	{} haina kukwanisa kuvhurwa ({})
+120	hapana nzvimbo yezviito
+121	screen yaramba translucent surface
+124	clipboard yakabatikana
+125	clipboard haina zvinyorwa
+126	clipboard haina kukwanisa kubviswa
+127	ndangariro dzeklipboard hadzina kukwanisa kuchengeterwa
+128	ndangariro dzeklipboard hadzina kukwanisa kukiwa
+129	nzira haina kukwanisa kuenda kuclipboard
+130	hapana chekunamira
+131	nzira yakopwa
+132	zita rakopwa
+133	nzira yefolda yakopwa
+134	zvirimo zvakopwa
+135	{count} nzira dzakopwa
+136	tab yakachengetwa: {name}
+137	tab yakapiniwa: {name}
+138	tab yakasunungurwa: {name}
+139	tab yakavhurwazve: {name}
+140	hapana tab yakavharwa nguva pfupi yadarika yekuita kuti ivhurwe
+141	tab “{name}” yakapiniwa (sunungura usati wavhara)
+142	tab yakadzokororwa: {name}
+143	tab yakagadziridzwa: {name}
+144	haina kukwanisa kutanga edita: {e}
+145	terminal yakavhurwa
+146	kusarudzwa kwakopwa
+147	hapana mhedzisiro
+148	hapana mhedzisiro yakasarudzwa
+149	nhoroondo haina kukwanisa kuverengwa: {err}
+150	nhoroondo haina kuchengetwa: {reason}
+151	settings hadzina kukwanisa kuverengwa: {err}
+152	global shortcut haina kuiswa: {reason}
+153	nhoroondo
+154	nhoroondo yemibvunzo haina kukwanisa kuverengwa: {err}
+155	nhoroondo yemibvunzo haina kuchengetwa: {reason}
+156	faira haina kukwanisa kuverengwa: {e}
+157	faira rebhinari · {}
+158	{} bytes
+159	{} byte
+160	{} zvinyorwa
+161	{} zvinyorwa
+162	(faira risina chinhu)
+163	… {} mitsara iri pamusoro
+164	rgxy — tsvaga mafaera, maapp kana mirairo
+166	Tsvaga
+167	Settings
+168	Gadzirisa settings.json
+169	Budikira
+170	dhinda nzira
+171	folda inoiita
+172	nzira, yekukopa
+173	mitsara yekutanga yefaira
+174	liti iyi
+175	settings, mufaira
+176	tangisa daemon ne: rgy-autostart install
+177	settings inogara mu {}
+178	makiyi
+179	inobvunza kana ichifanira kusiya sesheni
+180	inovhara pani, wobva wabvunza sesheni isati yapera
+181	siya rgy?
+182	terminal ichadzokera ku shell
+183	← → · y siya · n gara · Esc gara
+184	siya
+185	gara
+186	↑ ↓ sarudza · Tab inopedzisa · Enter inomhanya · Esc inovhara
+187	murairo usina kuzivikanwa
+188	hapana chekuita
+189	folda
+190	terminal haigoni kuvhura folda — iyi ndiyo inoiita:
+191	kopa
+192	terminal haina clipboard — kopa nzira kubva pano:
+193	preview — {}
+194	yakavhurwa
+195	yakavhurwa {} nechirongwa chayo chekutanga
+196	haina kukwanisa kuvhura {}: {}
+197	yakavhura folda inoiita {}
+198	haina kukwanisa kuvhura folda ye {}: {}
+199	vhura terminal
+200	yakavhura terminal ye {}
+201	haina kukwanisa kuvhura terminal ye {}: {}
+202	terminal haigoni kuvhura shell mumodhi iyi — folda: {}
+203	yakopwa {} kuclipboard
+204	yakanyorwa {} kuclipboard ye terminal
+205	haina kukwanisa kukopa {} kuclipboard: {}
+206	namira
+207	clipboard haina zvinyorwa — namira nekupfupika kweterminal yako
+208	zviito — {}
+209	↑ ↓ fambisa · Enter inomhanya · Esc inovhara
+210	← → chinja · ↑ ↓ fambisa · Esc inovhara
+211	settings yakachengetwa
+212	settings haina kuchengetwa: {}
+213	nyora kuti utsvage
+214	nyora kuti utsvage · > mirairo · / palette · F1 makiyi
+215	{} mafaera nemafolda
+216	{} faira kana folda
+217	kuwanda kusingazivikanwe
+218	kutsvaga…
+219	{} mhedzisiro
+220	{} mhedzisiro
+221	{} yakaratidzwa · kune zvimwe
+222	{} yakaratidzwa · kune zvimwe
+223	[cloud]
+225	ye "{query}"
+226	mazita
+227	zvirimo
+228	kuverenga…
+229	mutsara unobvunza daemon wafa
+230	rgx yapera zvakaipa: {e}
+231	zviito zvine kiyi
+232	↑ ↓ sarudza · Tab inopedzisa · Enter inomhanya · Esc inovhara
+233	Mafaera ane nyeredzi
+234	Dingindira
+235	Rega mu .rgyignore
+236	Yakawedzerwa {pattern} ku .rgyignore
+237	Haina kukwanisa kugadzirisa .rgyignore: {e}
+238	sarudza dingindira
+239	rima
+240	chiedza
+241	Madindingindira
+242	↑ ↓ preview · Enter inoshanda · Esc inodzima
+243	dingindira rakaiswa ku {name}
+244	dingindira risingazivikanwi: {name}
+245	--theme inoda zita redingindira
+246	dingindira rakaiswa mu settings.json
+247	yekutanga
+248	avg
+251	nyora murairo: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	murairo usina kuzivikanwa: >{name}
+253	Settings
+254	dingindira
+255	upamhi
+256	mitsara
+257	nzvimbo
+258	translucency
+260	matab
+261	+ yematab
+262	chengeta mubvunzo patab imwe neimwe
+263	kuruboshwe
+264	kurudyi
+265	zita retab
+266	matab filters
+267	mitauro yetab
+268	odha yetab
+269	mitauro yekutanga
+271	auto
+272	tab inotevera
+273	tab yapfuura
+274	tab itsva
+275	vhara tab
+276	nyeredzi
+277	tab inotevera
+278	tab yapfuura
+279	tab itsva
+280	inovhara tab inoshanda
+281	inoisa nyeredzi pafaira rakasarudzwa, kana kubvisa nyeredzi
+282	yane nyeredzi: {path}
+283	nyeredzi yabviswa: {path}
+284	bvisa izwi
+285	bvisa izwi mushure
+286	bvisa zvese
+287	sarudza zvese
+288	karet kutanga
+289	karet kumagumo
+290	izwi kuruboshwe
+291	izwi kurudyi
+292	nhoroondo kumashure
+293	nhoroondo mberi
+294	dzvanya kiyi…
+295	kiyi iyoyo haisi iyo inozivikanwa neluncher
+296	vhura ne
+297	double-tap hwindo
+298	dingindira reterminal
+299	dingindira repicker
+300	arguments epicker
+301	auto dingindira rima
+302	auto dingindira chiedza
+303	maonero ebar isina chinhu
+304	layout yepreview
+305	auto
+306	hint
+307	recent
+308	nyeredzi
+309	overlay
+310	split
+311	scrol inokurumidza
+312	Esc inobvisa mubvunzo kutanga
+313	kiyi yemitsara yakawanda
+314	Shift+Enter
+317	Enter (Ctrl+Enter inovhura)
+319	ratidza zvese
+320	vanza zvinodzokororwa
+321	vanza zvese
+322	mafaira ecloud
+323	ratidza zvese
+324	vanza cloud
+325	cloud chete
+326	dzosera kune zvekutanga
+327	dzvanya Enter kana → zvakare kuti udzose kune zvekutanga
+328	vhura settings.json
+330	yakavhurwa {path}
+331	kuratidzwa kwenguva
+332	girafo + stats
+333	yekupedzisira + average
+334	yekupedzisira chete
+335	stats chete
+336	yakavanzwa
+337	chimiro chegirafo yenguva
+338	vector bars
+339	unicode mabhuroko
+340	makona ehwindo
+341	rounded
+342	sharp
+343	mouse hover highlight
+344	resize edge guide
+345	upamhi hukiwa mu settings.json
+346	upamhi hwadzoserwa kune zvekutanga
+347	zoom {pct}%
+348	zoom dzoserwa kune 100%
+349	overlay.zoom yukiwa mu settings.json
+350	advanced
+351	misa daemon uye vhara searchd yega yega
+352	indekisi
+353	bvisa indekisi wobva wavakazve
+354	dzvanya Enter kana → zvakare kuti ubvise
+355	kubvisa indekisi…
+356	sync indekisi zvino
+357	indekisi yakavakwazve: {}
+358	indekisi haina kukwanisa kuvakwa: {}
+359	hapana indekisi yekuvaka
+360	terminal haigoni kuvaka indekisi yaisaine
+361	export settings uye nyeredzi
+362	import settings uye nyeredzi
+363	dzvanya Enter kana → zvakare kuti utsigire settings uye nyeredzi
+364	settings uye {} exported ku {path}
+365	imported: settings uye {} kubva ku {path} zvatsiva zvakanga zviripo
+366	hapana chakaiswa, uye hapana chakashandurwa: {reason}
+367	1 nyeredzi
+368	{} nyeredzi
+369	hapana indekisi
+370	yakabviswa: {}
+371	hapana chekubvisa: indekisi yakanga yatopera
+372	indekisi haina kubviswa: {}
+373	{} faira
+374	{} mafaera
+375	elevation yarambwa, saka hapana chakamiswa:
+376	seadministrator, mhanya:
+377	sevhisi yamiswa uye hapana searchd yekuisa iyi iri kumhanya
+378	sevhisi yamiswa, asi searchd iri kumhanya:
+379	searchd yega yega yekuisa iyi yenda, asi sevhisi haina kumiswa
+380	hapana chakasunungurwa: sevhisi haina kumiswa uye searchd iri kumhanya:
+381	sevhisi haina kumiswa
+382	hapana searchd yasara
+383	ichiri kumhanya:
+384	on
+385	off
+386	settings haina kuchengetwa: {reason}
+387	hotkey haina kukwanisa kuiswa: {reason}
+388	Wayland hotkey portal inoda gdbus, isina kuiswa; batanidza kiyi ku `rgxy --toggle` mukompositor yako
+389	sesheni iyi yeWayland haina GlobalShortcuts portal; batanidza kiyi ku `rgxy --toggle` mukompositor yako
+390	Wayland portal yaramba hotkey; batanidza kiyi ku `rgxy --toggle` mukompositor yako
+391	Wayland portal yamira kupindura, saka hotkey off; batanidza kiyi ku `rgxy --toggle` mukompositor yako
+392	colour overrides zvakaoma kuverenga: {reason}
+393	{key} yakaiswa mu settings.json: igadzirise ipapo
+394	zvekutanga zvadzoserwa, kunze kwekiyi dzakaiswa mu settings.json
+395	zita
+396	filters
+397	mitauro
+398	Up/Down sarudza filter · Enter inotora · Tab inoshandura munda · Esc inodzima
+399	Enter inochengeta tab · Tab inoshandura munda · Esc inodzima
+400	strip yakazara: {count} matab ndiyo yakanyanya kuratidzwa
+401	odha yelisti
+402	best match
+403	zita (A–Z)
+404	yakagadziridzwa (yekutanga inokurumidza)
+405	odha yeindekisi
+406	✓
+407	--pick inoda --query: picker inosefa mhedzisiro yekutsvaga
+408	kero ye daemon haizivikanwi: hapana XDG_CACHE_HOME kana HOME yakaiswa
+409	--fzf-binary inoda nzira
+410	--fzf-arg inoda argument
+411	--query inoda zvinyorwa
+412	--limit inoda nhamba
+413	--limit inoda nhamba: {value}
+414	--endpoint inoda kero
+415	sarudzo isingazivikanwi `{other}`
+416	endpoint isingazivikanwi: {text} (shandisa pipe:<name>, uds:<path> kana stdio)
+417	kunyora kwatadza: {err}
+418	picker inoda terminal
+419	mhedzisiro haina kusvika kupicker: {e}
+420	hapana graphical screen; terminal interface ndiyo imwe nzira
+421	hwindo rinoyangarara rine backend paWindows, Linux uye FreeBSD; terminal interface ndiyo imwe nzira pano
+422	rgxy: luncher yatova kumhanya; yakumbirwa kuuya kumberi
+423	rgxy: luncher yatova kumhanya, uye haina kupindura; shandisa hotkey yayo kana icon yayo
+424	1 zvinyorwa
+425	{} zvinyorwa
+426	kare
+427	mutauro
+428	auto (sistimu)
+429	mutauro: {}
+430	mutauro wukiwa mu settings.json

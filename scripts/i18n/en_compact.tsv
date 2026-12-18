@@ -1,0 +1,484 @@
+0	Open
+1	Open folder
+2	Open in editor
+3	Open terminal here
+4	Copy path
+5	Copy name
+6	Copy folder path
+7	Copy preview content
+8	Preview
+9	New tab
+10	Edit tab
+11	Duplicate tab
+12	Reopen closed tab
+13	Pin / unpin tab
+14	Close tab
+15	Close other tabs
+16	Move tab left
+17	Move tab right
+18	Cycle tab color
+19	Save tab
+20	Switch search mode
+21	Toggle split preview
+22	Actions
+23	Start the daemon
+24	{} has no preview
+25	a folder
+26	a document
+27	an image
+28	a video
+29	an audio file
+30	a program
+31	a file
+32	adapters
+34	no content
+35	no connection to the daemon
+36	the daemon is starting; its first index is being built
+37	the daemon did not answer in time: {e}
+38	the daemon answered badly: {e}
+39	no daemon in {}; {}
+40	names are searched locally ({}); content search needs the daemon; scope: {}
+41	index read from disk, {} old, {}
+42	index built, {} old, {}
+43	built in {}
+44	cache read in {}
+45	Preparing local index…
+46	Building local index…
+47	not scanned yet: the first search builds it
+48	index starting in the background
+49	preparing the index in the background
+50	building the index in the background
+51	the scan failed: {}
+52	the tree is no longer followed by the daemon
+53	the daemon does not follow this tree: the index is a snapshot
+54	the name search failed
+55	the content search failed
+56	the name half gave no result; there are no files to read
+57	rgx only answers over the scope of a name search, and without the daemon there was no search at all
+58	the content layer needs the daemon (searchd) or rgx on the PATH
+59	there was no time left for rgx
+60	the scope became ready too late: the window is {}
+61	the scope was not ready in {}
+62	the scope was not ready
+63	rgx does not answer symbol queries
+64	rgx could not be run: {e}
+65	rgx returned nothing
+66	rgx failed ({status})
+67	rgx did not answer in {}
+68	rgx ended without answering
+69	no results for “{}”
+70	tab “{tab}” filters {filters} · Ctrl+Tab to switch
+71	no starred files yet · press Ctrl+D on a result to star it
+72	type to search · > for commands · F1 for the keys
+73	opens and closes the window
+74	moves the selection
+75	closes the help, the preview, the menu, then the window
+76	deletes the word before the caret
+77	deletes the word after the caret
+78	selects all text in the field
+79	moves the caret to the start of the field
+80	moves the caret to the end of the field
+81	moves the caret to the start of the word before it
+82	moves the caret to the end of the word after it
+83	the query used before this one
+84	the query used after this one
+85	empties the field
+86	cuts the selected text
+87	undoes or redoes the last edit
+88	extends the selection by words
+89	pastes from the clipboard
+90	right-click field: list order · right-click row: actions
+91	opens one of the first 9 results
+92	opens settings
+93	inserts a new line (input.newline); opens the folder when another key is the newline
+94	pages the list, or the preview when one is open
+95	deletes the character at the caret
+96	marks the row and moves: batch copy (Ctrl+C) and star (Ctrl+D)
+97	switches to tab 1–9
+98	moves the active tab left / right
+99	moves the caret: one character, the start and the end, by words
+100	finishes a command or a filter word
+101	the queries you used before, back and forward
+102	opens and closes this help
+103	selects the row under the pointer; runs an action in the actions column
+104	opens it
+105	moves the selection three rows a notch; scrolls the preview when one is open
+106	zoom in / out / reset (or Ctrl+wheel)
+107	no tab {n}
+108	no result {n}
+109	the split preview needs at least 100 columns
+110	paste is the terminal's own key (often Ctrl+Shift+V)
+111	>daemon starts it
+112	starting the daemon…
+113	the daemon is starting; the field answers as soon as it is up
+114	the daemon could not be registered:
+115	rgy-autostart is not beside the launcher, so the daemon cannot be started from here
+116	the launcher's login entry could not be written: {}
+117	the keys are listed here · Esc goes back
+118	Search files, apps or commands…
+119	{} could not be opened ({})
+120	no room for the actions
+121	the screen refused the translucent surface
+124	the clipboard is busy
+125	the clipboard has no text
+126	the clipboard could not be emptied
+127	the clipboard memory could not be reserved
+128	the clipboard memory could not be locked
+129	the path could not go to the clipboard
+130	nothing to paste
+131	path copied
+132	name copied
+133	folder path copied
+134	content copied
+135	{count} paths copied
+136	tab saved: {name}
+137	pinned tab: {name}
+138	unpinned tab: {name}
+139	reopened tab: {name}
+140	no recently closed tab to reopen
+141	tab “{name}” is pinned (unpin before closing)
+142	duplicated tab: {name}
+143	updated tab: {name}
+144	could not launch editor: {e}
+145	terminal opened
+146	selection copied
+147	no result
+148	no result selected
+149	the history could not be read: {err}
+150	the history was not saved: {reason}
+151	the settings could not be read: {err}
+152	the global shortcut was not installed: {reason}
+153	history
+154	the query history could not be read: {err}
+155	the query history was not saved: {reason}
+156	the file could not be read: {e}
+157	binary file · {}
+158	{} bytes
+159	{} byte
+160	{} entries
+161	{} entry
+162	(empty file)
+163	… {} lines above
+164	rgxy — search files, apps or commands
+166	Search
+167	Settings
+168	Edit settings.json
+169	Quit
+170	print the path
+171	the folder that holds it
+172	the path, to copy
+173	the first lines of the file
+174	this list
+175	the settings, in the file
+176	start the daemon with: rgy-autostart install
+177	the settings live in {}
+178	keys
+179	asks whether to leave the session
+180	closes the panel, then asks before the session ends
+181	leave rgy?
+182	the terminal will go back to the shell
+183	← → · y leave · n stay · Esc stays
+184	leave
+185	stay
+186	↑ ↓ choose · Tab completes · Enter runs · Esc closes
+187	unknown command
+188	nothing to act on
+189	folder
+190	the terminal cannot open a folder — this is the one that holds it:
+191	copy
+192	the terminal has no clipboard — copy the path from here:
+193	preview — {}
+194	opened
+195	opened {} with its default program
+196	could not open {}: {}
+197	opened the folder that holds {}
+198	could not open the folder of {}: {}
+199	open terminal
+200	opened a terminal for {}
+201	could not open a terminal for {}: {}
+202	the terminal cannot open a shell in this mode — folder: {}
+203	copied {} to the clipboard
+204	wrote {} to the terminal's clipboard
+205	could not copy {} to the clipboard: {}
+206	paste
+207	the clipboard has no text — paste with your terminal's shortcut
+208	actions — {}
+209	↑ ↓ move · Enter runs · Esc closes
+210	← → change · ↑ ↓ move · Esc closes
+211	the settings were saved
+212	the settings were not saved: {}
+213	type to search
+214	type to search · > commands · / palette · F1 keys
+215	{} files and folders
+216	{} file or folder
+217	count not known
+218	searching…
+219	{} results
+220	{} result
+221	{} shown · there are more
+222	{} shown · there are more
+223	[cloud]
+225	of "{query}"
+226	names
+227	content
+228	reading…
+229	the thread that asks the daemon died
+230	rgx ended badly: {e}
+231	the actions have the keyboard
+232	↑ ↓ choose · Tab completes · Enter runs · Esc closes
+233	Starred files
+234	Theme
+235	Ignore in .rgyignore
+236	Added {pattern} to .rgyignore
+237	Could not update .rgyignore: {e}
+238	choose theme
+239	dark
+240	light
+241	Themes
+242	↑ ↓ preview · Enter applies · Esc cancels
+243	theme set to {name}
+244	unknown theme: {name}
+245	--theme needs a theme name
+246	theme is set in settings.json
+247	first
+248	avg
+251	write a command: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore, >vision, >adapt
+252	unknown command: >{name}
+253	Settings
+254	theme
+255	width
+256	rows
+257	position
+258	translucency
+260	tabs
+261	the + of the tabs
+262	keep query per tab
+263	left
+264	right
+265	tab name
+266	tab filters
+267	tab languages
+268	tab order
+269	default languages
+271	auto
+272	next tab
+273	previous tab
+274	new tab
+275	close tab
+276	star
+277	next tab
+278	previous tab
+279	new tab
+280	closes the active tab
+281	stars the selected file, or takes the star away
+282	starred: {path}
+283	the star was taken away: {path}
+284	delete word
+285	delete word after
+286	clear
+287	select all
+288	caret to start
+289	caret to end
+290	word left
+291	word right
+292	history back
+293	history forward
+294	press a key…
+295	that key is not one the launcher knows
+296	open with
+297	double-tap window
+298	terminal theme
+299	picker theme
+300	picker arguments
+301	auto dark theme
+302	auto light theme
+303	empty bar view
+304	preview layout
+305	auto
+306	hint
+307	recent
+308	stars
+309	overlay
+310	split
+311	fast scroll
+312	Esc clears query first
+313	multiline key
+314	Shift+Enter
+317	Enter (Ctrl+Enter opens)
+319	show all
+320	hide duplicates
+321	hide all
+322	cloud files
+323	show all
+324	hide cloud
+325	cloud only
+326	restore defaults
+327	press Enter or → again to restore defaults
+328	open settings.json
+330	opened {path}
+331	timing display
+332	graph + stats
+333	last + average
+334	last only
+335	stats only
+336	hidden
+337	timing graph style
+338	vector bars
+339	unicode blocks
+340	window corners
+341	rounded
+342	sharp
+343	mouse hover highlight
+344	resize edge guide
+345	width is locked in settings.json
+346	width reset to default
+347	zoom {pct}%
+348	zoom reset to 100%
+349	overlay.zoom is locked in settings.json
+350	advanced
+351	stop the daemon and close every searchd
+352	index
+353	delete the index and rebuild
+354	press Enter or → again to delete
+355	deleting index…
+356	sync the index now
+357	index rebuilt: {}
+358	the index could not be rebuilt: {}
+359	there is no index to rebuild
+360	the terminal cannot rebuild an index it does not own
+361	export settings and stars
+362	import settings and stars
+363	press Enter or → again to replace settings and stars
+364	settings and {} exported to {path}
+365	imported: the settings and the {} from {path} replaced what was here
+366	nothing was imported, and nothing was changed: {reason}
+367	1 star
+368	{} stars
+369	there is no index
+370	deleted: {}
+371	nothing to delete: the index was already gone
+372	the index was not deleted: {}
+373	{} file
+374	{} files
+375	the elevation was refused, so nothing was stopped:
+376	as administrator, run:
+377	the service is stopped and no searchd of this installation is running
+378	the service is stopped, but a searchd is still running:
+379	every searchd of this installation is gone, but the service is not stopped
+380	nothing was freed: the service is not stopped and a searchd is still running:
+381	the service is not stopped
+382	no searchd is left
+383	still running:
+384	on
+385	off
+386	the settings were not saved: {reason}
+387	the hotkey could not be armed: {reason}
+388	the Wayland hotkey portal needs gdbus, which is not installed; bind a key to `rgxy --toggle` in your compositor
+389	this Wayland session has no GlobalShortcuts portal; bind a key to `rgxy --toggle` in your compositor
+390	the Wayland portal refused the hotkey; bind a key to `rgxy --toggle` in your compositor
+391	the Wayland portal stopped answering, so the hotkey is off; bind a key to `rgxy --toggle` in your compositor
+392	colour overrides are hard to read: {reason}
+393	{key} is set in settings.json: edit it there
+394	defaults restored, except the keys set in settings.json
+395	name
+396	filters
+397	languages
+398	Up/Down choose a filter · Enter takes it · Tab switches field · Esc cancels
+399	Enter saves tab · Tab switches field · Esc cancels
+400	the strip is full: {count} tabs is the most it shows
+401	list order
+402	best match
+403	name (A–Z)
+404	modified (newest first)
+405	index order
+406	✓
+407	--pick needs --query: a picker filters the results of a search
+408	the daemon's address is unknown: neither XDG_CACHE_HOME nor HOME is set
+409	--fzf-binary needs a path
+410	--fzf-arg needs an argument
+411	--query needs some text
+412	--limit needs a number
+413	--limit needs a number: {value}
+414	--endpoint needs an address
+415	unknown option `{other}`
+416	unknown endpoint: {text} (use pipe:<name>, uds:<path> or stdio)
+417	the write failed: {err}
+418	a picker needs a terminal
+419	the results did not reach the picker: {e}
+420	no graphical screen; the terminal interface is the alternative
+421	the floating window has a backend on Windows, Linux and FreeBSD; the terminal interface is the alternative here
+422	rgxy: the launcher is already running; it was asked to come to the front
+423	rgxy: the launcher is already running, and it did not answer; use its hotkey or its icon
+424	1 entry
+425	{} entries
+426	ago
+427	language
+428	auto (system)
+429	language: {}
+430	language is locked in settings.json
+431	colorblind & my colors
+432	adapt theme to backdrop
+433	pick high-visibility colors
+434	adapt theme to backdrop
+435	All
+436	General
+437	Appearance
+438	Search & Tabs
+439	Shortcuts
+440	Advanced
+441	/ filter · Tab category · Backspace reset · Esc close
+442	reset {name} to default
+443	no settings match "{query}"
+444	backdrop adaptation
+445	backdrop strategy
+446	off
+447	suggest
+448	auto
+449	harmony
+450	contrast
+451	Backdrop {kind}: Enter to try {theme}
+452	Adaptive theme active ({kind}, alpha {alpha})
+453	dark
+454	light
+455	backdrop capture unavailable in this session
+456	applied {theme} from backdrop
+457	backdrop sampling requires the desktop window (rgxy)
+458	color vision mode
+459	accessible background
+460	my primary color
+461	my match color
+462	ultra contrast (AAA 7:1)
+463	non-color cues (underline)
+464	off
+465	protanopia (red-weak)
+466	deuteranopia (green-weak)
+467	tritanopia (blue-yellow)
+468	monochrome high-contrast
+469	custom (my colors)
+470	deep dark
+471	slate
+472	soft light
+473	high contrast
+474	auto (profile default)
+475	Pick a color you see best ({role})
+476	saved accessible palette ({color})
+477	Type language name or code · Enter applies · Esc cancels
+478	Color palette for the window; Enter opens searchable picker
+479	Window width in logical units (400-1000)
+480	Maximum visible result rows (1-30)
+481	Horizontal screen anchor (0% left - 100% right)
+482	Vertical screen anchor (0% top - 100% bottom)
+483	Window opacity (64 translucent - 255 solid)
+484	UI zoom percentage (50%-200%); Ctrl++/Ctrl+-/Ctrl+0 also work
+485	Global shortcut that toggles the launcher window
+486	Max milliseconds between double-tap presses (100-1500 ms)
+487	UI language across 126 languages; Enter opens searchable list
+488	Sample colors behind the bar on open (suggest or auto-adapt)
+489	Harmony matches backdrop polarity; Contrast chooses the opposite
+490	Colorblind preset or Custom colors verified for separation
+491	Base surface brightness used in Custom accessible mode
+492	Your clearest color for selection & prompt; Enter opens swatches
+493	Your clearest color for matched text; Enter opens swatches
+494	Raise text contrast floor to WCAG AAA (7:1)
+495	Draw underlines under matches so cues never rely on color alone
+496	Use ←/→, Enter, or Backspace to reset to default

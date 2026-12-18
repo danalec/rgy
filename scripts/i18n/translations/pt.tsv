@@ -1,0 +1,497 @@
+0	Abrir
+1	Abrir pasta
+2	Abrir no editor
+3	Abrir terminal aqui
+4	Copiar caminho
+5	Copiar nome
+6	Copiar caminho da pasta
+7	Copiar conteúdo
+8	Pré-visualizar
+9	Nova aba
+10	Editar aba
+11	Duplicar aba
+12	Reabrir aba fechada
+13	Fixar / desafixar aba
+14	Fechar aba
+15	Fechar outras abas
+16	Mover aba para a esquerda
+17	Mover aba para a direita
+18	Alternar cor da aba
+19	Salvar aba
+20	Alternar modo de busca
+21	Alternar pré-visualização dividida
+22	Ações
+23	Ligar o daemon
+24	{} não tem pré-visualização
+25	uma pasta
+26	um documento
+27	uma imagem
+28	um vídeo
+29	um áudio
+30	um programa
+31	um ficheiro
+32	adaptadores
+33	rgx
+34	sem conteúdo
+35	sem ligação ao daemon
+36	o daemon está a arrancar; o primeiro índice está a ser construído
+37	o daemon não respondeu a tempo: {e}
+38	o daemon respondeu mal: {e}
+39	sem daemon em {}; {}
+40	os nomes são buscados localmente ({}); a busca de conteúdo precisa do daemon; escopo: {}
+41	índice lido do disco, com {}, {}
+42	índice construído, com {}, {}
+43	construído em {}
+44	cache lido em {}
+45	Preparando o índice local…
+46	Construindo o índice local…
+47	ainda não varrido: a primeira busca constrói-o
+48	índice a iniciar em segundo plano
+49	a preparar o índice em segundo plano
+50	a construir o índice em segundo plano
+51	a varredura falhou: {}
+52	a árvore já não é seguida pelo daemon
+53	o daemon não segue esta árvore: o índice é uma fotografia
+54	a busca de nomes falhou
+55	a busca de conteúdo falhou
+56	a parte dos nomes deu nenhum resultado; não há ficheiros para ler
+57	o rgx só responde sobre o escopo de uma busca de nomes, e sem o daemon não houve nenhuma
+58	a camada de conteúdo precisa do daemon (searchd) ou do rgx no PATH
+59	não sobrou tempo para o rgx
+60	o escopo ficou pronto tarde demais: a janela é de {}
+61	o escopo não ficou pronto em {}
+62	o escopo não ficou pronto
+63	o rgx não responde a símbolos
+64	o rgx não pôde ser executado: {e}
+65	o rgx não devolveu nada
+66	o rgx falhou ({status})
+67	o rgx não respondeu em {}
+68	o rgx terminou sem responder
+69	sem resultados para “{}”
+70	aba “{tab}” filtra {filters} · Ctrl+Tab para trocar
+71	nenhum ficheiro favorito · pressione Ctrl+D num resultado para marcar
+72	escreva para procurar · > para comandos · F1 para as teclas
+73	abre e fecha a janela
+74	move a seleção
+75	fecha a ajuda, a pré-visualização, o menu, e depois a janela
+76	apaga a palavra antes do cursor
+77	apaga a palavra depois do cursor
+78	seleciona todo o texto no campo
+79	move o cursor para o início do campo
+80	move o cursor para o fim do campo
+81	move o cursor para o início da palavra anterior
+82	move o cursor para o fim da palavra seguinte
+83	a consulta usada antes desta
+84	a consulta usada depois desta
+85	esvazia o campo
+86	corta o texto selecionado
+87	desfaz ou refaz a última edição
+88	estende a seleção por palavras
+89	cola da área de transferência
+90	clique direito no campo: ordem · na linha: ações
+91	abre um dos primeiros 9 resultados
+92	abre as configurações
+93	insere nova linha (input.newline); abre a pasta quando outra tecla é a de nova linha
+94	pagina a lista, ou a pré-visualização quando aberta
+95	apaga o caractere no cursor
+96	marca a linha e move: cópia (Ctrl+C) e favorito (Ctrl+D) em lote
+97	muda para a aba 1–9
+98	move a aba ativa para a esquerda / direita
+99	move o cursor: um carácter, o início e o fim, por palavras
+100	completa um comando ou uma palavra de filtro
+101	as consultas que usou antes, para trás e para a frente
+102	abre e fecha esta ajuda
+103	seleciona a linha sob o ponteiro; executa uma ação na coluna de ações
+104	abre-a
+105	move a seleção três linhas por toque; rola a pré-visualização quando aberta
+106	aumentar / diminuir / restaurar zoom (ou Ctrl+roda)
+107	não há aba {n}
+108	não há resultado {n}
+109	a pré-visualização dividida precisa de ao menos 100 colunas
+110	colar é a tecla do próprio terminal (geralmente Ctrl+Shift+V)
+111	>daemon liga-o
+112	a iniciar o daemon…
+113	o daemon está a iniciar; o campo responde assim que ele estiver de pé
+114	o daemon não pôde ser registado:
+115	o rgy-autostart não está ao lado do launcher, por isso o daemon não pode ser ligado daqui
+116	a entrada de login do launcher não pôde ser escrita: {}
+117	as teclas estão listadas aqui · Esc volta
+118	Buscar arquivos, apps ou comandos…
+119	{} não pôde ser aberto ({})
+120	sem espaço para as ações
+121	o ecrã recusou a superfície translúcida
+122	rgxy
+123	zen-rs
+124	a área de transferência está ocupada
+125	a área de transferência não tem texto
+126	a área de transferência não pôde ser esvaziada
+127	a memória da área de transferência não pôde ser reservada
+128	a memória da área de transferência não pôde ser bloqueada
+129	o caminho não pôde ir para a área de transferência
+130	nada para colar
+131	caminho copiado
+132	nome copiado
+133	caminho da pasta copiado
+134	conteúdo copiado
+135	{count} caminhos copiados
+136	aba salva: {name}
+137	aba fixada: {name}
+138	aba desafixada: {name}
+139	aba reaberta: {name}
+140	nenhuma aba fechada recente para reabrir
+141	a aba “{name}” está fixada (desafixe antes de fechar)
+142	aba duplicada: {name}
+143	aba atualizada: {name}
+144	não foi possível abrir o editor: {e}
+145	terminal aberto
+146	seleção copiada
+147	nenhum resultado
+148	nenhum resultado selecionado
+149	o histórico não pôde ser lido: {err}
+150	o histórico não foi gravado: {reason}
+151	as configurações não puderam ser lidas: {err}
+152	o atalho global não foi instalado: {reason}
+153	histórico
+154	o histórico de consultas não pôde ser lido: {err}
+155	o histórico de consultas não foi gravado: {reason}
+156	não foi possível ler o ficheiro: {e}
+157	ficheiro binário · {}
+158	{} bytes
+159	{} byte
+160	{} entradas
+161	{} entrada
+162	(ficheiro vazio)
+163	… {} linhas acima
+164	rgxy — buscar arquivos, apps ou comandos
+165	rgy
+166	Buscar
+167	Configurações
+168	Editar settings.json
+169	Sair
+170	imprime o caminho
+171	a pasta que o contém
+172	o caminho, para copiar
+173	as primeiras linhas do ficheiro
+174	esta lista
+175	as configurações, no ficheiro
+176	inicie o daemon com: rgy-autostart install
+177	as configurações vivem em {}
+178	teclas
+179	pergunta se sai da sessão
+180	fecha o painel, depois pergunta antes de a sessão terminar
+181	sair do rgy?
+182	o terminal volta para a shell
+183	← → · y sai · n fica · Esc fica
+184	sair
+185	ficar
+186	↑ ↓ escolhe · Tab completa · Enter executa · Esc fecha
+187	comando desconhecido
+188	nada sobre o que agir
+189	pasta
+190	o terminal não abre uma pasta — esta é a que a contém:
+191	copiar
+192	o terminal não tem área de transferência — copie o caminho daqui:
+193	pré-visualização — {}
+194	aberto
+195	abriu {} com o programa predefinido
+196	não pôde abrir {}: {}
+197	abriu a pasta que contém {}
+198	não pôde abrir a pasta de {}: {}
+199	abrir terminal
+200	abriu um terminal para {}
+201	não pôde abrir um terminal para {}: {}
+202	o terminal não abre uma consola neste modo — pasta: {}
+203	copiou {} para a área de transferência
+204	escreveu {} para a área de transferência do terminal
+205	não pôde copiar {} para a área de transferência: {}
+206	colar
+207	a área de transferência não tem texto — cole com o atalho do terminal
+208	ações — {}
+209	↑ ↓ move · Enter executa · Esc fecha
+210	← → altera · ↑ ↓ move · Esc fecha
+211	as configurações foram gravadas
+212	as configurações não foram gravadas: {}
+213	escreva para procurar
+214	escreva para buscar · > comandos · / paleta · F1 teclas
+215	{} ficheiros e pastas
+216	{} ficheiro ou pasta
+217	contagem desconhecida
+218	procurando…
+219	{} resultados
+220	{} resultado
+221	{} mostrados · há mais
+222	{} mostrado · há mais
+223	[nuvem]
+224	TV
+225	de "{query}"
+226	nomes
+227	conteúdo
+228	a ler…
+229	a thread que pergunta ao daemon morreu
+230	o rgx terminou mal: {e}
+231	as ações têm o teclado
+232	↑ ↓ escolhe · Tab completa · Enter executa · Esc fecha
+233	Ficheiros favoritos
+234	Tema
+235	Ignorar no .rgyignore
+236	Adicionado {pattern} ao .rgyignore
+237	Não foi possível atualizar .rgyignore: {e}
+238	escolher tema
+239	escuro
+240	claro
+241	Temas
+242	↑ ↓ pré-visualiza · Enter aplica · Esc cancela
+243	tema definido para {name}
+244	tema desconhecido: {name}
+245	--theme precisa de um nome de tema
+246	o tema está definido em settings.json
+247	primeiro
+248	méd
+249	p50
+250	p90
+251	escreva um comando: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore, >vision, >adapt
+252	comando desconhecido: >{name}
+253	Configurações
+254	tema
+255	largura
+256	linhas
+257	posição
+258	transparência
+259	zoom
+260	abas
+261	o + das abas
+262	manter busca por aba
+263	esquerda
+264	direita
+265	nome da aba
+266	filtros da aba
+267	idiomas da aba
+268	ordem da aba
+269	idiomas padrão
+270	global
+271	automático
+272	próxima aba
+273	aba anterior
+274	nova aba
+275	fechar aba
+276	estrela
+277	próxima aba
+278	aba anterior
+279	nova aba
+280	fecha a aba ativa
+281	marca o ficheiro selecionado com estrela, ou tira-a
+282	com estrela: {path}
+283	a estrela foi tirada: {path}
+284	apagar palavra
+285	apagar palavra depois
+286	limpar
+287	selecionar tudo
+288	cursor para o início
+289	cursor para o fim
+290	palavra à esquerda
+291	palavra à direita
+292	histórico atrás
+293	histórico à frente
+294	prime uma tecla…
+295	essa tecla não é uma que o launcher conheça
+296	abrir com
+297	janela do duplo-toque
+298	tema do terminal
+299	tema do seletor
+300	argumentos do seletor
+301	tema escuro (auto)
+302	tema claro (auto)
+303	tela inicial vazia
+304	layout da pré-visualização
+305	automático
+306	dicas
+307	recentes
+308	favoritos
+309	sobreposto
+310	dividido
+311	scroll rápido
+312	Esc limpa a busca primeiro
+313	tecla multilinha
+314	Shift+Enter
+315	Ctrl+Enter
+316	Alt+Enter
+317	Enter (Ctrl+Enter abre)
+318	symlinks
+319	mostrar todos
+320	ocultar duplicados
+321	ocultar todos
+322	arquivos na nuvem
+323	mostrar todos
+324	ocultar nuvem
+325	apenas nuvem
+326	restaurar padrões
+327	pressione Enter ou → novamente para restaurar os padrões
+328	abrir settings.json
+329	Ctrl+E
+330	aberto {path}
+331	exibição de tempo
+332	gráfico + estatísticas
+333	iteração + média
+334	somente iteração
+335	estatísticas (sem gráfico)
+336	oculto
+337	estilo do gráfico
+338	barras vetoriais
+339	blocos unicode
+340	cantos da janela
+341	arredondados
+342	retos
+343	destaque ao passar mouse
+344	guia ao redimensionar
+345	largura travada em settings.json
+346	largura restaurada para o padrão
+347	zoom {pct}%
+348	zoom restaurado para 100%
+349	overlay.zoom está travado no settings.json
+350	avançado
+351	parar o daemon e fechar todos os searchd
+352	índice
+353	apagar o índice e reconstruir
+354	pressione Enter ou → novamente para apagar
+355	apagando o índice…
+356	sincronizar o índice agora
+357	índice reconstruído: {}
+358	o índice não pôde ser reconstruído: {}
+359	não há índice para reconstruir
+360	o terminal não pode reconstruir um índice que não possui
+361	exportar configurações e estrelas
+362	importar configurações e estrelas
+363	pressione Enter ou → novamente para substituir configurações e estrelas
+364	configurações e {} exportadas para {path}
+365	importado: as configurações e as {} de {path} substituíram o que aqui estava
+366	nada foi importado, e nada foi alterado: {reason}
+367	1 estrela
+368	{} estrelas
+369	não há índice
+370	apagado: {}
+371	nada para apagar: o índice já lá não estava
+372	o índice não foi apagado: {}
+373	{} ficheiro
+374	{} ficheiros
+375	a elevação foi recusada, por isso nada foi parado:
+376	como administrador, execute:
+377	o serviço está parado e nenhum searchd desta instalação está a correr
+378	o serviço está parado, mas um searchd ainda corre:
+379	todos os searchd desta instalação desapareceram, mas o serviço não está parado
+380	nada foi libertado: o serviço não está parado e um searchd ainda corre:
+381	o serviço não está parado
+382	não sobra nenhum searchd
+383	ainda a correr:
+384	ligado
+385	desligado
+386	as configurações não foram gravadas: {reason}
+387	o atalho não pôde ser ativado: {reason}
+388	o portal de atalhos do Wayland precisa do gdbus, que não está instalado; associe uma tecla a `rgxy --toggle` no seu compositor
+389	esta sessão Wayland não tem o portal GlobalShortcuts; associe uma tecla a `rgxy --toggle` no seu compositor
+390	o portal Wayland recusou o atalho; associe uma tecla a `rgxy --toggle` no seu compositor
+391	o portal Wayland deixou de responder, por isso o atalho está desligado; associe uma tecla a `rgxy --toggle` no seu compositor
+392	as cores personalizadas são difíceis de ler: {reason}
+393	{key} está definido em settings.json: edite lá
+394	padrões restaurados, exceto as chaves definidas em settings.json
+395	nome
+396	filtros
+397	idiomas
+398	Cima/Baixo escolhe um filtro · Enter aceita · Tab muda de campo · Esc cancela
+399	Enter salva a aba · Tab muda de campo · Esc cancela
+400	a barra está cheia: {count} abas é o máximo que ela mostra
+401	ordem da lista
+402	melhor resultado
+403	nome (A–Z)
+404	modificado (mais recente primeiro)
+405	ordem do índice
+406	✓
+407	--pick precisa de --query: um picker filtra os resultados de uma busca
+408	não se sabe onde o daemon escuta: nem XDG_CACHE_HOME nem HOME estão definidos
+409	--fzf-binary precisa de um caminho
+410	--fzf-arg precisa de um argumento
+411	--query precisa de um texto
+412	--limit precisa de um número
+413	--limit precisa de um número: {value}
+414	--endpoint precisa de um endereço
+415	opção desconhecida `{other}`
+416	endpoint desconhecido: {text} (use pipe:<nome>, uds:<caminho> ou stdio)
+417	a escrita falhou: {err}
+418	um picker precisa de um terminal
+419	os resultados não chegaram ao picker: {e}
+420	sem ecrã gráfico; a interface de terminal é a alternativa
+421	a janela flutuante tem backend no Windows, no Linux e no FreeBSD; a interface de terminal é a alternativa aqui
+422	rgxy: o launcher já está a correr; pedi-lhe para vir para a frente
+423	rgxy: o launcher já está a correr e não respondeu; use o atalho ou o ícone
+424	1 entrada
+425	{} entradas
+426	atrás
+427	idioma
+428	auto (sistema)
+429	idioma: {}
+430	idioma travado em settings.json
+431	daltonismo e minhas cores
+432	adaptar tema ao fundo
+433	escolher cores visíveis
+434	adaptar tema ao fundo
+435	Tudo
+436	Geral
+437	Aparência
+438	Busca & Abas
+439	Atalhos
+440	Avançado
+441	/ filtrar · Tab categoria · Backspace resetar · Esc fechar
+442	{name} restaurado ao padrão
+443	nenhuma opção para "{query}"
+444	tema adaptativo
+445	estratégia adaptativa
+446	desligado
+447	sugerir
+448	automático
+449	harmonia
+450	contraste
+451	Fundo {kind}: Enter para usar {theme}
+452	Tema adaptativo ativo ({kind}, opacidade {alpha})
+453	escuro
+454	claro
+455	captura de fundo indisponível nesta sessão
+456	aplicado {theme} a partir do fundo
+457	a leitura de fundo precisa da janela gráfica (rgxy)
+458	modo de visão / daltonismo
+459	fundo acessível
+460	minha cor principal
+461	minha cor de destaque
+462	alto contraste (AAA 7:1)
+463	pistas sem cor (sublinhado)
+464	desligado
+465	protanopia (vermelho fraco)
+466	deuteranopia (verde fraco)
+467	tritanopia (azul-amarelo)
+468	monocromático alto contraste
+469	minhas cores (personalizado)
+470	escuro profundo
+471	ardósia
+472	claro suave
+473	alto contraste
+474	automático (do perfil)
+475	Escolha a cor que enxerga melhor ({role})
+476	paleta acessível salva ({color})
+477	Digite idioma ou código · Enter aplica · Esc cancela
+478	Paleta de cores da janela; Enter abre seletor com busca
+479	Largura da janela em unidades lógicas (400-1000)
+480	Máximo de linhas visíveis na lista (1-30)
+481	Posição horizontal na tela (0% esquerda - 100% direita)
+482	Posição vertical na tela (0% topo - 100% base)
+483	Opacidade da janela (64 translúcido - 255 sólido)
+484	Zoom da interface (50%-200%); Ctrl++/Ctrl+-/Ctrl+0 também funcionam
+485	Atalho global que abre ou fecha a janela
+486	Intervalo máximo entre dois toques (100-1500 ms)
+487	Idioma da interface (126 idiomas); Enter abre lista com busca
+488	Detecta as cores atrás da barra ao abrir (sugerir ou automático)
+489	Harmonia acompanha o fundo; Contraste usa a polaridade oposta
+490	Perfil de daltonismo ou Minhas Cores com contraste verificado
+491	Superfície base usada no modo Minhas Cores
+492	Sua cor mais visível para seleção e prompt; Enter abre amostras
+493	Sua cor mais visível para destaques da busca; Enter abre amostras
+494	Eleva o contraste do texto para WCAG AAA (7:1)
+495	Sublinha os termos encontrados para não depender apenas de cor
+496	Use ←/→, Enter ou Backspace para restaurar o padrão

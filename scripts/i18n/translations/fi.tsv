@@ -1,0 +1,418 @@
+0	Avaa
+1	Avaa kansio
+2	Avaa editorissa
+3	Avaa pääte tähän
+4	Kopioi polku
+5	Kopioi nimi
+6	Kopioi kansion polku
+7	Kopioi esikatselun sisältö
+8	Esikatselu
+9	Uusi välilehti
+10	Muokkaa välilehteä
+11	Duplikoi välilehti
+12	Avaa suljettu välilehti uudelleen
+13	Kiinnitä / irrota välilehti
+14	Sulje välilehti
+15	Sulje muut välilehdet
+16	Siirrä välilehteä vasemmalle
+17	Siirrä välilehteä oikealle
+18	Vaihda välilehden väriä
+19	Tallenna välilehti
+20	Vaihda hakutilaa
+21	Kytke jaettu esikatselu
+22	Toiminnot
+23	Käynnistä taustaprosessi
+24	{} ei esikatselua
+25	kansio
+26	asiakirja
+27	kuva
+28	video
+29	äänitiedosto
+30	ohjelma
+31	tiedosto
+32	adapterit
+34	ei sisältöä
+35	ei yhteyttä taustaprosessiin
+36	taustaprosessi käynnistyy; sen ensimmäistä indeksiä rakennetaan
+37	taustaprosessi ei vastannut ajoissa: {e}
+38	taustaprosessi vastasi virheellisesti: {e}
+39	ei taustaprosessia paikassa {}; {}
+40	nimihaku paikallisesti ({}); sisältöhaku vaatii taustaprosessin; laajuus: {}
+41	indeksi luettu levyltä, {} vanha, {}
+42	indeksi rakennettu, {} vanha, {}
+43	rakennettu {} ajassa
+44	välimuisti luettu {} ajassa
+45	Valmistellaan paikallista indeksiä…
+46	Rakennetaan paikallista indeksiä…
+47	ei vielä skannattu: ensimmäinen haku rakentaa sen
+48	indeksin käynnistys taustalla
+49	indeksin valmistelu taustalla
+50	indeksin rakennus taustalla
+51	skannaus epäonnistui: {}
+52	taustaprosessi ei seuraa enää puuta
+53	taustaprosessi ei seuraa tätä puuta: indeksi on tilannevedos
+54	nimihaku epäonnistui
+55	sisältöhaku epäonnistui
+56	nimihaku ei antanut tulosta; ei luettavia tiedostoja
+57	rgx vastaa vain niminhaun laajuudella, ja ilman taustaprosessia hakua ei tehty
+58	sisältökerros vaatii taustaprosessin (searchd) tai rgx:n PATH:ssa
+59	rgx:lle ei jäänyt aikaa
+60	laajuus valmistui liian myöhään: ikkuna on {}
+61	laajuus ei ollut valmis {} ajassa
+62	laajuus ei ollut valmis
+63	rgx ei vastaa symbolikyselyihin
+64	rgx:ää ei voitu suorittaa: {e}
+65	rgx ei palauttanut mitään
+66	rgx epäonnistui ({status})
+67	rgx ei vastannut {} ajassa
+68	rgx päättyi vastaamatta
+69	ei tuloksia hakusanoille ”{}”
+70	välilehti ”{tab}” suodattaa {filters} · Ctrl+Tab vaihtaaksesi
+71	ei vielä tähtiin merkittyjä tiedostoja · paina Ctrl+D tuloksen kohdalla lisätäksesi tähden
+72	kirjoita etsiäksesi · > komennoille · F1 näppäimille
+73	avaa ja sulkee ikkunan
+74	siirtää valintaa
+75	sulkee avun, esikatselun, valikon ja sitten ikkunan
+76	poistaa sanan kursorin edestä
+77	poistaa sanan kursorin takaa
+78	valitsee kaiken tekstin kentässä
+79	siirtää kursorin kentän alkuun
+80	siirtää kursorin kentän loppuun
+81	siirtää kursorin edellisen sanan alkuun
+82	siirtää kursorin seuraavan sanan loppuun
+83	tätä edeltävä kysely
+84	tätä seuraava kysely
+85	tyhjentää kentän
+86	leikkaa valitun tekstin
+87	kumoaa tai tekee uudelleen viimeisen muokkauksen
+88	laajentaa valintaa sanoittain
+89	liittää leikepöydältä
+90	oikea klikkaus kentässä: listaa järjestys · oikea klikkaus rivillä: toiminnot
+91	avaa yhden yhdeksästä ensimmäisestä tuloksesta
+92	avaa asetukset
+93	lisää uuden rivin (input.newline); avaa kansion, kun toinen näppäin on rivinvaihto
+94	sivuttaa listaa tai esikatselua, jos se on auki
+95	poistaa kursorin kohdalla olevan merkin
+96	merkitsee rivin ja siirtyy: eräkopiointi (Ctrl+C) ja tähditys (Ctrl+D)
+97	vaihtaa välilehteen 1–9
+98	siirtää aktiivista välilehteä vasemmalle / oikealle
+99	siirtää kursoria: merkki kerrallaan, alkuun ja loppuun, sanoittain
+100	viimeistelee komennon tai suodatin sanan
+101	aiemmat kyselyt, taaksepäin ja eteenpäin
+102	avaa ja sulkee tämän avun
+103	valitsee osoittimen alla olevan rivin; suorittaa toiminnon toimintosarakkeessa
+104	avaa sen
+105	siirtää valintaa kolme riviä kerrallaan; vierittää esikatselua, jos se on auki
+106	zoomaa sisään / ulos / nollaa (tai Ctrl+rulla)
+107	ei välilehteä {n}
+108	ei tulosta {n}
+109	jaettu esikatselu vaatii vähintään 100 saraketta
+110	liittäminen on päätteen oma näppäin (usein Ctrl+Shift+V)
+111	>daemon käynnistää sen
+112	käynnistetään taustaprosessia…
+113	taustaprosessi käynnistyy; kenttä vastaa heti kun se on valmis
+114	taustaprosessia ei voitu rekisteröidä:
+115	rgy-autostart ei ole käynnistimen vieressä, joten taustaprosessia ei voi käynnistää tästä
+116	käynnistimen kirjautumistietoja ei voitu kirjoittaa: {}
+117	näppäimet on listattu tässä · Esc palaa
+118	Etsi tiedostoja, sovelluksia tai komentoja…
+119	{} ei voitu avata ({})
+120	ei tilaa toiminnoille
+121	näyttö kieltäytyi läpikuultavasta pinnasta
+124	leikepöytä on varattu
+125	leikepöydällä ei ole tekstiä
+126	leikepöytää ei voitu tyhjentää
+127	leikepöydän muistia ei voitu varata
+128	leikepöydän muistia ei voitu lukita
+129	polkua ei voitu kopioida leikepöydälle
+130	ei mitään liitettävää
+131	polku kopioitu
+132	nimi kopioitu
+133	kansion polku kopioitu
+134	sisältö kopioitu
+135	{count} polkua kopioitu
+136	välilehti tallennettu: {name}
+137	välilehti kiinnitetty: {name}
+138	välilehti irrotettu: {name}
+139	välilehti avattu uudelleen: {name}
+140	ei äskettäin suljettuja välilehtiä avattavaksi
+141	välilehti ”{name}” on kiinnitetty (irrota ennen sulkemista)
+142	välilehti duplikoitu: {name}
+143	välilehti päivitetty: {name}
+144	editoria ei voitu käynnistää: {e}
+145	pääte avattu
+146	valinta kopioitu
+147	ei tulosta
+148	ei valittua tulosta
+149	historiaa ei voitu lukea: {err}
+150	historiaa ei tallennettu: {reason}
+151	asetuksia ei voitu lukea: {err}
+152	yleistä pikanäppäintä ei asennettu: {reason}
+153	historia
+154	kyselyhistoriaa ei voitu lukea: {err}
+155	kyselyhistoriaa ei tallennettu: {reason}
+156	tiedostoa ei voitu lukea: {e}
+157	binääritiedosto · {}
+158	{} tavua
+159	{} tavu
+160	{} merkintää
+161	{} merkintä
+162	(tyhjä tiedosto)
+163	… {} riviä ylhäällä
+164	rgxy — etsi tiedostoja, sovelluksia tai komentoja
+166	Etsi
+167	Asetukset
+168	Muokkaa settings.json -tiedostoa
+169	Lopeta
+170	tulosta polku
+171	kansio, joka sisältää sen
+172	polku, kopioitavaksi
+173	tiedoston ensimmäiset rivit
+174	tämä lista
+175	asetukset, tiedostossa
+176	käynnistä taustaprosessi komennolla: rgy-autostart install
+177	asetukset sijaitsevat paikassa {}
+178	näppäimet
+179	kysyy, haluatko poistua istunnosta
+180	sulkee paneelin ja kysyy ennen istunnon päättymistä
+181	lopetetaanko rgy?
+182	pääte palaa komentotulkkiin
+183	← → · y lopeta · n pysy · Esc pysy
+184	lopeta
+185	pysy
+186	↑ ↓ valitse · Tab täydentää · Enter ajaa · Esc sulkee
+187	tuntematon komento
+188	ei mitään toimittavaa
+189	kansio
+190	pääte ei voi avata kansiota — tässä on kansio, joka sisältää sen:
+191	kopioi
+192	päätteellä ei ole leikepöytää — kopioi polku tästä:
+193	esikatselu — {}
+194	avattu
+195	{} avattu oletusohjelmalla
+196	ei voitu avata {}: {}
+197	avattu kansio, joka sisältää {}
+198	ei voitu avata kansion {}: {} sisältöä
+199	avaa pääte
+200	avattu pääte kohteelle {}
+201	ei voitu avata päätettä kohteelle {}: {}
+202	pääte ei voi avata komentotulkkia tässä tilassa — kansio: {}
+203	kopioitu {} leikepöydälle
+204	kirjoitettu {} päätteen leikepöydälle
+205	ei voitu kopioida {} leikepöydälle: {}
+206	liitä
+207	leikepöydällä ei ole tekstiä — liitä käyttämällä päätteen pikanäppäintä
+208	toiminnot — {}
+209	↑ ↓ siirry · Enter ajaa · Esc sulkee
+210	← → vaihda · ↑ ↓ siirry · Esc sulkee
+211	asetukset tallennettu
+212	asetuksia ei tallennettu: {}
+213	kirjoita etsiäksesi
+214	kirjoita etsiäksesi · > komennot · / paletti · F1 näppäimet
+215	{} tiedostoa ja kansiota
+216	{} tiedosto tai kansio
+217	lukumäärää ei tiedetä
+218	etsitään…
+219	{} tulosta
+220	{} tulos
+221	{} näytetty · on enemmän
+222	{} näytetty · on enemmän
+223	[pilvi]
+225	haulle "{query}"
+226	nimet
+227	sisältö
+228	luetaan…
+229	taustaprosessia kysyvä säie kuoli
+230	rgx päättyi huonosti: {e}
+231	toiminnoilla on näppäimistö
+232	↑ ↓ valitse · Tab täydentää · Enter ajaa · Esc sulkee
+233	Tähdätyt tiedostot
+234	Teema
+235	Ohita tiedostossa .rgyignore
+236	{pattern} lisätty tiedostoon .rgyignore
+237	Ei voitu päivittää .rgyignore-tiedostoa: {e}
+238	valitse teema
+239	tumma
+240	vaalea
+241	Teemat
+242	↑ ↓ esikatselu · Enter käytä · Esc peruuta
+243	teemaksi asetettu {name}
+244	tuntematon teema: {name}
+245	--theme vaatii teeman nimen
+246	teema on asetettu tiedostossa settings.json
+247	ensimmäinen
+248	keskiarvo
+251	kirjoita komento: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	tuntematon komento: >{name}
+253	Asetukset
+254	teema
+255	leveys
+256	rivit
+257	sijainti
+258	läpikuultavuus
+260	välilehdet
+261	välilehtien +
+262	pidä kysely välilehtikohtaisena
+263	vasen
+264	oikea
+265	välilehden nimi
+266	välilehden suodattimet
+267	välilehden kielet
+268	välilehtien järjestys
+269	oletuskielet
+271	automaattinen
+272	seuraava välilehti
+273	edellinen välilehti
+274	uusi välilehti
+275	sulje välilehti
+276	tähdätyt
+277	seuraava välilehti
+278	edellinen välilehti
+279	uusi välilehti
+280	sulkee aktiivisen välilehden
+281	merkitsee valitun tiedoston tähdellä, tai poistaa tähden
+282	tähdätty: {path}
+283	tähti poistettu: {path}
+284	poista sana
+285	poista sana takaa
+286	tyhjennä
+287	valitse kaikki
+288	kursori alkuun
+289	kursori loppuun
+290	sana vasemmalle
+291	sana oikealle
+292	historia taaksepäin
+293	historia eteenpäin
+294	paina näppäintä…
+295	tuo näppäin ei ole indikaattorin tuntema
+296	avaa ohjelmalla
+297	kaksoisnapauta ikkunaa
+298	päätteen teema
+299	valitsimen teema
+300	valitsimen argumentit
+301	automaattinen tumma teema
+302	automaattinen vaalea teema
+303	tyhjän palkin näkymä
+304	esikatselun asettelu
+305	automaattinen
+306	vihje
+307	viimeisimmät
+308	tähdätyt
+309	peite
+310	jaettu
+311	nopea vieritys
+312	Esc tyhjentää kyselyn ensin
+313	monirivinen näppäin
+314	Shift+Enter
+317	Enter (Ctrl+Enter avaa)
+319	näytä kaikki
+320	piilota duplikaatit
+321	piilota kaikki
+322	pilvitiedostot
+323	näytä kaikki
+324	piilota pilvi
+325	vain pilvi
+326	palauta oletukset
+327	paina Enter tai → uudelleen palauttaaksesi oletukset
+328	avaa settings.json
+330	avattu {path}
+331	ajoituksen näyttö
+332	kaavio + tilastot
+333	viimeisin + keskiarvo
+334	vain viimeisin
+335	vain tilastot
+336	piilotettu
+337	ajoituskaavion tyyli
+338	vektoripalkit
+339	unicode-lohkot
+340	ikkunan kulmat
+341	pyöristetyt
+342	terävät
+343	hiiren korostus
+344	muuta kokoa -opas
+345	leveys on lukittu tiedostossa settings.json
+346	leveys palautettu oletukseen
+347	zoomaus {pct}%
+348	zoomaus palautettu 100%:iin
+349	overlay.zoom on lukittu tiedostossa settings.json
+350	lisäasetukset
+351	pysäytä taustaprosessi ja sulje kaikki searchd:t
+352	indeksi
+353	poista indeksi ja rakenna uudelleen
+354	paina Enter tai → uudelleen poistaaksesi
+355	poistetaan indeksiä…
+356	synkronoi indeksi nyt
+357	indeksi rakennettu uudelleen: {}
+358	indeksiä ei voitu rakentaa uudelleen: {}
+359	ei indeksiä rakennettavaksi uudelleen
+360	pääte ei voi rakentaa indeksiä, jota se ei omista
+361	vie asetukset ja tähdätyt
+362	tuo asetukset ja tähdätyt
+363	paina Enter tai → uudelleen korvataksesi asetukset ja tähdätyt
+364	asetukset ja {} viety kohteeseen {path}
+365	tuotu: asetukset ja {} polusta {path} korvasivat aiemmat
+366	mitään ei tuotu, eikä mikään muuttunut: {reason}
+367	1 tähti
+368	{} tähteä
+369	ei indeksiä
+370	poistettu: {}
+371	ei poistettavaa: indeksi oli jo poissa
+372	indeksiä ei poistettu: {}
+373	{} tiedosto
+374	{} tiedostoa
+375	korotusta ei hyväksytty, joten mitään ei pysäytetty:
+376	suorita järjestelmänvalvojana:
+377	palvelu on pysäytetty, eikä yhtään tämän asennuksen searchd-prosessia ole käynnissä
+378	palvelu on pysäytetty, mutta searchd on yhä käynnissä:
+379	kaikki tämän asennuksen searchd-prosessit ovat poissa, mutta palvelu ei ole pysähtynyt
+380	mitään ei vapautettu: palvelu ei ole pysähtynyt ja searchd on yhä käynnissä:
+381	palvelua ei ole pysäytetty
+382	yhtään searchd-prosessia ei ole jäljellä
+383	yhä käynnissä:
+384	päällä
+385	pois
+386	asetuksia ei tallennettu: {reason}
+387	pikanäppäintä ei voitu ottaa käyttöön: {reason}
+388	Wayland-pikanäppäinportaali vaatii gdbus-ohjelman, jota ei ole asennettu; sido näppäin komentoon `rgxy --toggle` kompozitorissasi
+389	tässä Wayland-istunnossa ei ole GlobalShortcuts-portaalia; sido näppäin komentoon `rgxy --toggle` kompozitorissasi
+390	Wayland-portaali hylkäsi pikanäppäimen; sido näppäin komentoon `rgxy --toggle` kompozitorissasi
+391	Wayland-portaali lakkasi vastaamasta, joten pikanäppäin on pois päältä; sido näppäin komentoon `rgxy --toggle` kompozitorissasi
+392	värien korvaukset ovat vaikeasti luettavissa: {reason}
+393	{key} on asetettu tiedostossa settings.json: muokkaa sitä siellä
+394	oletukset palautettu, paitsi tiedostossa settings.json asetetut näppäimet
+395	nimi
+396	suodattimet
+397	kielet
+398	Ylös/Alas valitse suodatin · Enter valitsee · Tab vaihtaa kenttää · Esc peruuttaa
+399	Enter tallentaa välilehden · Tab vaihtaa kenttää · Esc peruuttaa
+400	lista on täynnä: {count} välilehteä on enimmäismäärä
+401	listan järjestys
+402	paras vastaavuus
+403	nimi (A–Z)
+404	muokattu (uusin ensin)
+405	indeksin järjestys
+406	✓
+407	--pick vaatii --query: valitsin suodattaa haun tulokset
+408	taustaprosessin osoite on tuntematon: XDG_CACHE_HOME tai HOME ei ole asetettu
+409	--fzf-binary vaatii polun
+410	--fzf-arg vaatii argumentin
+411	--query vaatii tekstiä
+412	--limit vaatii luvun
+413	--limit vaatii luvun: {value}
+414	--endpoint vaatii osoitteen
+415	tuntematon valitsin `{other}`
+416	tuntematon päätepiste: {text} (käytä: pipe:<name>, uds:<path> tai stdio)
+417	kirjoitus epäonnistui: {err}
+418	valitsin vaatii päätteen
+419	tulokset eivät saavuttaneet valitsinta: {e}
+420	ei graafista näyttöä; päätepohjainen käyttöliittymä on vaihtoehto
+421	kelluvalla ikkunalla on tausta Windows-, Linux- ja FreeBSD-järjestelmissä; päätepohjainen käyttöliittymä on vaihtoehto tässä
+422	rgxy: käynnistin on jo käynnissä; pyydettiin tuomaan se etualalle
+423	rgxy: käynnistin on jo käynnissä, eikä se vastannut; käytä sen pikanäppäintä tai kuvaketta
+424	1 merkintä
+425	{} merkintää
+426	sitten
+427	kieli
+428	automaattinen (järjestelmä)
+429	kieli: {}
+430	kieli on lukittu tiedostossa settings.json

@@ -1,0 +1,418 @@
+0	Fungola
+1	Fungola folodé
+2	Fungola na éditɛrɛ
+3	Fungola terminal awa
+4	Kopi lisé ya nzela
+5	Kopi nkombo
+6	Kopi lisé ya folodé
+7	Kopi eloko ya liboso
+8	Eloko ya liboso
+9	Tab ya sika
+10	Edit tab
+11	Dupliqué tab
+12	Fungola tab ya kofungwamá
+13	Pin / unpin tab
+14	Kanga tab
+15	Kanga ba tab mosusu
+16	Tinda tab na loboko ya mwasi
+17	Tinda tab na loboko ya mobali
+18	Tinda langi ya tab
+19	Bomba tab
+20	Bongola mode ya boluki
+21	Bongola split preview
+22	Ba action
+23	Bandisa daemon
+24	{} ezali na liboso te
+25	folodé moko
+26	document moko
+27	elilingi moko
+28	video moko
+29	file ya audio moko
+30	program moko
+31	file moko
+32	ba adaptɛrɛ
+34	eloko te
+35	connection na daemon ezali te
+36	daemon ezali kobanda; index na yango ya liboso ezali kotongama
+37	daemon eyanoli na ntango te: {e}
+38	daemon eyanoli mabe: {e}
+39	daemon ezali te na {}; {}
+40	boluki ya nkombo ezali awa ({}); boluki ya content esengeli na daemon; scope: {}
+41	index etangami na disk, {} ya kala, {}
+42	index etongami, {} ya kala, {}
+43	etongami na {}
+44	cache etangami na {}
+45	Ezali kobongisa index ya awa…
+46	Ezali kotonga index ya awa…
+47	etangami naino te: boluki ya liboso ekotonga yango
+48	index ezali kobanda na sima
+49	ezali kobongisa index na sima
+50	ezali kotonga index na sima
+51	scan eboyi: {}
+52	nzete ezali kolanda lisusu na daemon te
+53	daemon ezali kolanda nzete oyo te: index ezali snapshot
+54	boluki ya nkombo eboyi
+55	boluki ya content eboyi
+56	nkombo epesi eloko te; file ezali te ya kotanga
+57	rgx eyanolaka kaka likoló ya scope ya boluki ya nkombo, mpe na kozanga daemon boluki ezalaki te
+58	content layer esengeli na daemon (searchd) to rgx na PATH
+59	ntango etikalaki te mpo na rgx
+60	scope ekómaki pene na ntango ya nsuka: lininisi ezali {}
+61	scope ezalaki pene na ntango te na {}
+62	scope ezalaki pene na ntango te
+63	rgx eyanolaka na mituna ya elembo te
+64	rgx ekoki kobanda te: {e}
+65	rgx epesi eloko te
+66	rgx eboyi ({status})
+67	rgx eyanoli na ntango te na {}
+68	rgx esuki kozanga koyanola
+69	boluki te mpo na “{}”
+70	tab “{tab}” ba filtre {filters} · Ctrl+Tab mpo na kobongola
+71	file ya star ezali naino te · fína Ctrl+D na boluki mpo na kotia star
+72	koma mpo na koluka · > mpo na ba command · F1 mpo na ba kili
+73	efungoli mpe ekangi lininisi
+74	ebongoli kopona
+75	ekangi lisungi, liboso, menu, mpe lininisi
+76	elongoli liloba liboso ya caret
+77	elongoli liloba na sima ya caret
+78	eponi text nionso na shamba
+79	ebongoli caret na ebandeli ya shamba
+80	ebongoli caret na nsuka ya shamba
+81	ebongoli caret na ebandeli ya liloba liboso na yango
+82	ebongoli caret na nsuka ya liloba na sima na yango
+83	boluki oyo esalelamaki liboso ya oyo
+84	boluki oyo esalelamaki na sima ya oyo
+85	esukoli shamba
+86	ekati text oyo eponami
+87	ezongisi to esali lisusu edit ya nsuka
+88	e-extend kopona na maloba
+89	epasti kotunda clipboard
+90	right-click shamba: nkombo ya liste · right-click molongo: ba action
+91	efungoli moko ya boluki liboso 9
+92	efungoli ba tiarí
+93	etii molongo ya sika (input.newline); efungoli folodé ntango kili mosusu ezali newline
+94	epaji liste, to liboso ntango moko efungwami
+95	elongoli elembo na caret
+96	etiaki star na molongo mpe ebongoli: batch kopi (Ctrl+C) mpe star (Ctrl+D)
+97	ebongoli na tab 1–9
+98	ebongoli tab ya active loboko ya mwasi / loboko ya mobali
+99	ebongoli caret: elembo moko, ebandeli mpe nsuka, na maloba
+100	esukisi command to liloba ya filtre
+101	ba boluki osalelaki liboso, sima mpe liboso
+102	efungoli mpe ekangi lisungi oyo
+103	eponi molongo na nse ya pointer; esali action na molongo ya ba action
+104	efungoli yango
+105	ebongoli kopona malongo misato; esali scroll na liboso ntango moko efungwami
+106	zoom in / out / reset (to Ctrl+wheel)
+107	tab {n} ezali te
+108	boluki {n} ezali te
+109	liboso ya split esengeli na colone 100 mpo na moke
+110	paste ezali kili ya terminal moko (mbala mingi Ctrl+Shift+V)
+111	>daemon ebandisi yango
+112	ezali kobandisa daemon…
+113	daemon ezali kobanda; shamba eyanoli noki ntango ebandi
+114	daemon ekoki kokomisa te:
+115	rgy-autostart ezali na pembeni ya launcher te, yango wana daemon ekoki kobanda awa te
+116	login entry ya launcher ekoki kokomama te: {}
+117	ba kili ezali nkombo awa · Esc ezongi nsima
+118	Luka ba file, ba app to ba command…
+119	{} ekoki kofungwama te ({})
+120	esika te mpo na ba action
+121	lininisi eboyi surface translucent
+124	clipboard ezali na mosala
+125	clipboard ezali na text te
+126	clipboard ekoki kokomama te
+127	memory ya clipboard ekoki kozwama te
+128	memory ya clipboard ekoki kokangama te
+129	nzela ekoki kokende na clipboard te
+130	eloko te ya kopasti
+131	nzela ekopi
+132	nkombo ekopi
+133	nzela ya folodé ekopi
+134	content ekopi
+135	{count} ba nzela ekopi
+136	tab ebombi: {name}
+137	tab epini: {name}
+138	tab e-unpin: {name}
+139	tab efungwami lisusu: {name}
+140	tab ya kofungwamá ya sima ezali te ya kofungwama lisusu
+141	tab “{name}” epini (unpin liboso ya kokanga)
+142	tab edupliqué: {name}
+143	tab e-update: {name}
+144	ekoki kobanda editɛrɛ te: {e}
+145	terminal efungwami
+146	kopona ekopi
+147	boluki ezali te
+148	boluki eponami te
+149	histware ekoki kotangama te: {err}
+150	histware ebombamaki te: {reason}
+151	ba tiarí ekoki kotangama te: {err}
+152	shortcut ya mokili mobimba etyamaki te: {reason}
+153	histware
+154	histware ya boluki ekoki kotangama te: {err}
+155	histware ya boluki ebombamaki te: {reason}
+156	file ekoki kotangama te: {e}
+157	binary file · {}
+158	{} ba octet
+159	{} octet
+160	{} ba entrée
+161	{} entrée
+162	(file ya mpamba)
+163	… {} ba molongo liboso
+164	rgxy — luka ba file, ba app to ba command
+166	Luka
+167	Ba tiarí
+168	Edit settings.json
+169	Tika
+170	print nzela
+171	folodé oyo ebateli yango
+172	nzela, mpo na kopopi
+173	ba molongo ya liboso ya file
+174	liste oyo
+175	ba tiarí, na file
+176	bandisa daemon na: rgy-autostart install
+177	ba tiarí efandaka na {}
+178	ba kili
+179	etuni soki kotika session
+180	ekangi panel, mpe etuni liboso ya session esuka
+181	kotika rgy?
+182	terminal ekozonga na shell
+183	← → · y kotika · n kofanda · Esc kofanda
+184	kotika
+185	kofanda
+186	↑ ↓ kopona · Tab esukisi · Enter esali · Esc ekangi
+187	command eye eyebani te
+188	eloko te ya kosala
+189	folodé
+190	terminal ekoki kofungola folodé te — oyo nde oyo ebateli yango:
+191	kopi
+192	terminal ezali na clipboard te — kopi nzela awa:
+193	liboso — {}
+194	efungwami
+195	efungoli {} na program ya default
+196	ekoki kofungola {} te: {}
+197	efungoli folodé oyo ebateli {}
+198	ekoki kofungola folodé ya {} te: {}
+199	fungola terminal
+200	efungoli terminal mpo na {}
+201	ekoki kofungola terminal mpo na {} te: {}
+202	terminal ekoki kofungola shell te na mode oyo — folodé: {}
+203	ekopi {} na clipboard
+204	ekomi {} na clipboard ya terminal
+205	ekoki kokopi {} na clipboard te: {}
+206	paste
+207	clipboard ezali na text te — paste na kili ya terminal na yo
+208	ba action — {}
+209	↑ ↓ kopona · Enter esali · Esc ekangi
+210	← → bongola · ↑ ↓ kopona · Esc ekangi
+211	ba tiarí ebombamaki
+212	ba tiarí ebombamaki te: {}
+213	koma mpo na koluka
+214	koma mpo na koluka · > ba command · / palette · F1 ba kili
+215	{} ba file mpe folodé
+216	{} file to folodé
+217	ntalo eyebani te
+218	ezali koluka…
+219	{} ba boluki
+220	{} boluki
+221	{} emonani · ezali mosusu
+222	{} emonani · ezali mosusu
+223	[cloud]
+225	ya "{query}"
+226	ba nkombo
+227	content
+228	ezali kotanga…
+229	thread oyo etuni daemon ekufi
+230	rgx esuki mabe: {e}
+231	ba action ezali na kili
+232	↑ ↓ kopona · Tab esukisi · Enter esali · Esc ekangi
+233	Ba file ya star
+234	Thème
+235	Kotyola na .rgyignore
+236	Etié {pattern} na .rgyignore
+237	Ekoki ko-update .rgyignore te: {e}
+238	kopona thème
+239	dark
+240	light
+241	Ba Thème
+242	↑ ↓ liboso · Enter esali · Esc ekangi
+243	thème etyamaki na {name}
+244	thème eyebani te: {name}
+245	--theme esengeli na nkombo ya thème
+246	thème etyamaki na settings.json
+247	liboso
+248	avg
+251	koma command: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	command eyebani te: >{name}
+253	Ba tiarí
+254	thème
+255	width
+256	ba molongo
+257	posisiyo
+258	translucency
+260	ba tab
+261	+ ya ba tab
+262	batela boluki nionso ya tab
+263	loboko ya mwasi
+264	loboko ya mobali
+265	nkombo ya tab
+266	ba filtre ya tab
+267	ba langi ya tab
+268	tab ya kombo
+269	ba langi ya default
+271	auto
+272	tab ya sima
+273	tab ya liboso
+274	tab ya sika
+275	kanga tab
+276	star
+277	tab ya sima
+278	tab ya liboso
+279	tab ya sika
+280	ekangi tab ya active
+281	esali star na file oyo eponami, to elongoli star
+282	e-star: {path}
+283	star elongwami: {path}
+284	elongoli liloba
+285	elongoli liloba na sima
+286	esukoli
+287	eponi nionso
+288	caret na ebandeli
+289	caret na nsuka
+290	liloba na loboko ya mwasi
+291	liloba na loboko ya mobali
+292	histware ya sima
+293	histware ya liboso
+294	fína kili…
+295	kili yango ezali te oyo launcher eyebi
+296	fungola na
+297	double-tap lininisi
+298	thème ya terminal
+299	thème ya picker
+300	ba argumɛnt ya picker
+301	auto thème dark
+302	auto thème light
+303	liboso ya bar ya mpamba
+304	layout ya liboso
+305	auto
+306	hint
+307	ya kala
+308	ba star
+309	overlay
+310	split
+311	scroll ya noki
+312	Esc esukoli boluki liboso
+313	kili ya multiline
+314	Shift+Enter
+317	Enter (Ctrl+Enter efungoli)
+319	monisa nionso
+320	kanga ba duplicate
+321	kanga nionso
+322	ba file ya cloud
+323	monisa nionso
+324	kanga cloud
+325	cloud kaka
+326	zongisa ba default
+327	fína Enter to → lisusu mpo na kozongisa ba default
+328	fungola settings.json
+330	efungoli {path}
+331	monisa ntango
+332	graph + ba stat
+333	ya nsuka + avg
+334	ya nsuka kaka
+335	ba stat kaka
+336	ebombami
+337	style ya graph ya ntango
+338	ba bar ya vector
+339	ba blok ya unicode
+340	ba corner ya lininisi
+341	rounded
+342	sharp
+343	mouse hover highlight
+344	resize edge guide
+345	width ekangami na settings.json
+346	width e-reset na default
+347	zoom {pct}%
+348	zoom e-reset na 100%
+349	overlay.zoom ekangami na settings.json
+350	advanced
+351	kanga daemon mpe kanga searchd nionso
+352	index
+353	elongoli index mpe tonga lisusu
+354	fína Enter to → lisusu mpo na kolongola
+355	ezali kolongola index…
+356	sync index sikoyo
+357	index etongami lisusu: {}
+358	index ekoki kotongama lisusu te: {}
+359	index ezali te ya kotonga lisusu
+360	terminal ekoki kotonga lisusu index oyo eza ya yango te
+361	export ba tiarí mpe ba star
+362	import ba tiarí mpe ba star
+363	fína Enter to → lisusu mpo na kokita ba tiarí mpe ba star
+364	ba tiarí mpe {} e-export na {path}
+365	e-import: ba tiarí mpe {} longwa na {path} esukoli oyo ezalaki awa
+366	eloko te e-import, mpe eloko te ebongwani: {reason}
+367	1 star
+368	{} ba star
+369	index ezali te
+370	elongolami: {}
+371	eloko te ya kolongola: index ezalaki kala
+372	index elongolamaki te: {}
+373	{} file
+374	{} ba file
+375	elevation eboyami, yango wana eloko te ekangami:
+376	as administrator, salela:
+377	service ekangami mpe searchd nionso ya install oyo ezali kosala te
+378	service ekangami, kasi searchd ezali kaka kosala:
+379	searchd nionso ya install oyo ezali te, kasi service ekangami te
+380	eloko te e-free: service ekangami te mpe searchd ezali kaka kosala:
+381	service ekangami te
+382	searchd moko etiki te
+383	ezali kaka kosala:
+384	na
+385	te
+386	ba tiarí ebombamaki te: {reason}
+387	hotkey ekoki kokomama te: {reason}
+388	Wayland hotkey portal esengeli na gdbus, oyo ezali te; fína kili na `rgxy --toggle` na compositor na yo
+389	session ya Wayland oyo ezali na GlobalShortcuts portal te; fína kili na `rgxy --toggle` na compositor na yo
+390	Wayland portal eboyi hotkey; fína kili na `rgxy --toggle` na compositor na yo
+391	Wayland portal esuki koyanola, yango wana hotkey ezali te; fína kili na `rgxy --toggle` na compositor na yo
+392	ba override ya langi ezali mpasi ya kotanga: {reason}
+393	{key} etyamaki na settings.json: edit yango kuna
+394	ba default e-restore, longola ba kili oyo etyamaki na settings.json
+395	nkombo
+396	ba filtre
+397	ba langi
+398	Up/Down kopona filtre · Enter esali · Tab bongola shamba · Esc ekangi
+399	Enter ebombi tab · Tab bongola shamba · Esc ekangi
+400	strip ezali motema: {count} ba tab ezali mingi oyo emonisi
+401	nkombo ya liste
+402	boluki ya malamu
+403	nkombo (A–Z)
+404	e-modify (sika liboso)
+405	nkombo ya index
+406	✓
+407	--pick esengeli na --query: picker ezali ko-filtre ba boluki ya boluki
+408	adresse ya daemon eyebani te: XDG_CACHE_HOME to HOME etyamaki te
+409	--fzf-binary esengeli na nzela
+410	--fzf-arg esengeli na argumɛnt
+411	--query esengeli na text
+412	--limit esengeli na motango
+413	--limit esengeli na motango: {value}
+414	--endpoint esengeli na adresse
+415	option eyebani te `{other}`
+416	endpoint eyebani te: {text} (salela pipe:<name>, uds:<path> to stdio)
+417	kokoma eboyi: {err}
+418	picker esengeli na terminal
+419	ba boluki ekoki kokende na picker te: {e}
+420	lininisi ya grafiki ezali te; terminal interface ezali ndenge mosusu
+421	lininisi ya kolala ezali na backend na Windows, Linux mpe FreeBSD; terminal interface ezali ndenge mosusu awa
+422	rgxy: launcher ezali kaka kosala; etunami koya na liboso
+423	rgxy: launcher ezali kaka kosala, mpe eyanoli te; salela hotkey na yango to icon na yango
+424	1 entrée
+425	{} entrée
+426	ago
+427	langi
+428	auto (system)
+429	langi: {}
+430	langi ekangami na settings.json
