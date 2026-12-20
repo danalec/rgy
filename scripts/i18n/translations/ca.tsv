@@ -1,0 +1,418 @@
+0	Obre
+1	Obre la carpeta
+2	Obre a l'editor
+3	Obre un terminal aquí
+4	Copia el camí
+5	Copia el nom
+6	Copia el camí de la carpeta
+7	Copia el contingut de la vista prèvia
+8	Vista prèvia
+9	Nova pestanya
+10	Edita la pestanya
+11	Duplica la pestanya
+12	Torna a obrir la pestanya tancada
+13	Fixa / desfixa la pestanya
+14	Tanca la pestanya
+15	Tanca les altres pestanyes
+16	Mou la pestanya cap a l'esquerra
+17	Mou la pestanya cap a la dreta
+18	Canvia el color de la pestanya
+19	Desa la pestanya
+20	Canvia el mode de cerca
+21	Alterna la vista prèvia dividida
+22	Accions
+23	Inicia el dimoni
+24	{} no té vista prèvia
+25	una carpeta
+26	un document
+27	una imatge
+28	un vídeo
+29	un fitxer d'àudio
+30	un programa
+31	un fitxer
+32	adaptadors
+34	sense contingut
+35	no hi ha connexió amb el dimoni
+36	el dimoni s'està iniciant; s'està creant el seu primer índex
+37	el dimoni no ha respost a temps: {e}
+38	el dimoni ha respost malament: {e}
+39	cap dimoni a {}; {}
+40	la cerca de noms es fa localment ({}); la cerca de contingut necessita el dimoni; àmbit: {}
+41	índex llegit des del disc, {} antic, {}
+42	índex creat, {} antic, {}
+43	creat en {}
+44	memòria cau llegida en {}
+45	Preparant l'índex local…
+46	Creant l'índex local…
+47	encara no escanejat: la primera cerca el crea
+48	l'índex s'inicia en segon pla
+49	preparant l'índex en segon pla
+50	creant l'índex en segon pla
+51	l'escaneig ha fallat: {}
+52	el dimoni ja no segueix l'arbre
+53	el dimoni no segueix aquest arbre: l'índex és una instantània
+54	la cerca de noms ha fallat
+55	la cerca de contingut ha fallat
+56	la meitat de noms no ha donat cap resultat; no hi ha fitxers per llegir
+57	rgx només respon sobre l'àmbit d'una cerca de noms, i sense el dimoni no hi ha hagut cap cerca
+58	la capa de contingut necessita el dimoni (searchd) o rgx al PATH
+59	no hi ha hagut temps per a rgx
+60	l'àmbit ha estat a punt massa tard: la finestra és {}
+61	l'àmbit no estava a punt en {}
+62	l'àmbit no estava a punt
+63	rgx no respon a consultes de símbols
+64	no s'ha pogut executar rgx: {e}
+65	rgx no ha retornat res
+66	rgx ha fallat ({status})
+67	rgx no ha respost en {}
+68	rgx ha acabat sense respondre
+69	sense resultats per a “{}”
+70	pestanya “{tab}” filtres {filters} · Ctrl+Tab per canviar
+71	encara no hi ha fitxers marcats amb estrella · prem Ctrl+D en un resultat per marcar-lo
+72	escriu per cercar · > per a ordres · F1 per a les tecles
+73	obre i tanca la finestra
+74	mou la selecció
+75	tanca l'ajuda, la vista prèvia, el menú i, després, la finestra
+76	esborra la paraula abans del cursor
+77	esborra la paraula després del cursor
+78	selecciona tot el text del camp
+79	mou el cursor al començament del camp
+80	mou el cursor al final del camp
+81	mou el cursor al començament de la paraula anterior
+82	mou el cursor al final de la paraula posterior
+83	la consulta utilitzada abans d'aquesta
+84	la consulta utilitzada després d'aquesta
+85	buida el camp
+86	talla el text seleccionat
+87	desfà o refà l'última edició
+88	estén la selecció per paraules
+89	enganxa des del porta-retalls
+90	clic dret al camp: ordre de la llista · clic dret a la fila: accions
+91	obre un dels primers 9 resultats
+92	obre la configuració
+93	insereix una línia nova (input.newline); obre la carpeta quan una altra tecla és el salt de línia
+94	paginació de la llista, o la vista prèvia quan n'hi ha una d'oberta
+95	esborra el caràcter al cursor
+96	marca la fila i mou: còpia per lots (Ctrl+C) i estrella (Ctrl+D)
+97	canvia a la pestanya 1–9
+98	mou la pestanya activa cap a l'esquerra / dreta
+99	mou el cursor: un caràcter, el principi i el final, per paraules
+100	finalitza una ordre o una paraula de filtre
+101	les consultes que has utilitzat abans, enrere i endavant
+102	obre i tanca aquesta ajuda
+103	selecciona la fila sota el punter; executa una acció a la columna d'accions
+104	l'obre
+105	mou la selecció tres files; desplaça la vista prèvia quan n'hi ha una d'oberta
+106	apropa / allunya / restableix (o Ctrl+roda)
+107	no hi ha la pestanya {n}
+108	no hi ha el resultat {n}
+109	la vista prèvia dividida necessita almenys 100 columnes
+110	enganxar és una tecla pròpia del terminal (sovint Ctrl+Shift+V)
+111	>daemon l'inicia
+112	iniciant el dimoni…
+113	el dimoni s'està iniciant; el camp respon tan bon punt està a punt
+114	no s'ha pogut registrar el dimoni:
+115	rgy-autostart no és al costat del llançador, per la qual cosa no es pot iniciar el dimoni des d'aquí
+116	no s'ha pogut escriure l'entrada d'inici de sessió del llançador: {}
+117	les tecles es llisten aquí · Esc torna enrere
+118	Cerca fitxers, aplicacions o ordres…
+119	no s'ha pogut obrir {} ({})
+120	no hi ha espai per a les accions
+121	la pantalla ha rebutjat la superfície translúcida
+124	el porta-retalls està ocupat
+125	el porta-retalls no té text
+126	no s'ha pogut buidar el porta-retalls
+127	no s'ha pogut reservar la memòria del porta-retalls
+128	no s'ha pogut bloquejar la memòria del porta-retalls
+129	no s'ha pogut enviar el camí al porta-retalls
+130	res per enganxar
+131	camí copiat
+132	nom copiat
+133	camí de la carpeta copiat
+134	contingut copiat
+135	{count} camins copiats
+136	pestanya desada: {name}
+137	pestanya fixada: {name}
+138	pestanya desfixada: {name}
+139	pestanya reoberta: {name}
+140	no hi ha cap pestanya tancada recentment per reobrir
+141	la pestanya “{name}” està fixada (desfixa-la abans de tancar)
+142	pestanya duplicada: {name}
+143	pestanya actualitzada: {name}
+144	no s'ha pogut iniciar l'editor: {e}
+145	terminal obert
+146	selecció copiada
+147	cap resultat
+148	cap resultat seleccionat
+149	no s'ha pogut llegir l'historial: {err}
+150	l'historial no s'ha desat: {reason}
+151	no s'ha pogut llegir la configuració: {err}
+152	no s'ha instal·lat la drecera global: {reason}
+153	historial
+154	no s'ha pogut llegir l'historial de consultes: {err}
+155	l'historial de consultes no s'ha desat: {reason}
+156	no s'ha pogut llegir el fitxer: {e}
+157	fitxer binari · {}
+158	{} bytes
+159	{} byte
+160	{} entrades
+161	{} entrada
+162	(fitxer buit)
+163	… {} línies a sobre
+164	rgxy — cerca fitxers, aplicacions o ordres
+166	Cerca
+167	Configuració
+168	Edita settings.json
+169	Surt
+170	imprimeix el camí
+171	la carpeta que el conté
+172	el camí, per copiar
+173	les primeres línies del fitxer
+174	aquesta llista
+175	la configuració, al fitxer
+176	inicia el dimoni amb: rgy-autostart install
+177	la configuració es troba a {}
+178	tecles
+179	pregunta si vols sortir de la sessió
+180	tanca el panell, i després pregunta abans que acabi la sessió
+181	vols sortir de rgy?
+182	el terminal tornarà al shell
+183	← → · y sortir · n quedar-se · Esc quedar-se
+184	sortir
+185	quedar-se
+186	↑ ↓ triar · Tab completa · Enter executa · Esc tanca
+187	ordre desconeguda
+188	res sobre el que actuar
+189	carpeta
+190	el terminal no pot obrir una carpeta — aquesta és la que la conté:
+191	copiar
+192	el terminal no té porta-retalls — copia el camí des d'aquí:
+193	vista prèvia — {}
+194	obert
+195	s'ha obert {} amb el seu programa predeterminat
+196	no s'ha pogut obrir {}: {}
+197	s'ha obert la carpeta que conté {}
+198	no s'ha pogut obrir la carpeta de {}: {}
+199	obre el terminal
+200	s'ha obert un terminal per a {}
+201	no s'ha pogut obrir un terminal per a {}: {}
+202	el terminal no pot obrir un shell en aquest mode — carpeta: {}
+203	s'ha copiat {} al porta-retalls
+204	s'ha escrit {} al porta-retalls del terminal
+205	no s'ha pogut copiar {} al porta-retalls: {}
+206	enganxar
+207	el porta-retalls no té text — enganxa amb la drecera del teu terminal
+208	accions — {}
+209	↑ ↓ mou · Enter executa · Esc tanca
+210	← → canvia · ↑ ↓ mou · Esc tanca
+211	s'ha desat la configuració
+212	no s'ha desat la configuració: {}
+213	escriu per cercar
+214	escriu per cercar · > ordres · / paleta · F1 tecles
+215	{} fitxers i carpetes
+216	{} fitxer o carpeta
+217	recompte desconegut
+218	cercant…
+219	{} resultats
+220	{} resultat
+221	{} mostrats · n'hi ha més
+222	{} mostrats · n'hi ha més
+223	[núvol]
+225	de "{query}"
+226	noms
+227	contingut
+228	llegint…
+229	el fil que consulta el dimoni ha mort
+230	rgx ha acabat malament: {e}
+231	les accions tenen el teclat
+232	↑ ↓ triar · Tab completa · Enter executa · Esc tanca
+233	Fitxers marcats
+234	Tema
+235	Ignora a .rgyignore
+236	S'ha afegit {pattern} a .rgyignore
+237	No s'ha pogut actualitzar .rgyignore: {e}
+238	tria el tema
+239	fosc
+240	clar
+241	Temes
+242	↑ ↓ vista prèvia · Enter aplica · Esc cancel·la
+243	tema establert a {name}
+244	tema desconegut: {name}
+245	--theme necessita un nom de tema
+246	el tema està establert a settings.json
+247	primer
+248	mitjana
+251	escriu una ordre: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	ordre desconeguda: >{name}
+253	Configuració
+254	tema
+255	amplada
+256	files
+257	posició
+258	translucidesa
+260	pestanyes
+261	el + de les pestanyes
+262	mantén la consulta per pestanya
+263	esquerra
+264	dreta
+265	nom de la pestanya
+266	filtres de la pestanya
+267	llenguatges de la pestanya
+268	ordre de la pestanya
+269	llenguatges predeterminats
+271	automàtic
+272	pestanya següent
+273	pestanya anterior
+274	nova pestanya
+275	tanca la pestanya
+276	marca
+277	pestanya següent
+278	pestanya anterior
+279	nova pestanya
+280	tanca la pestanya activa
+281	marca el fitxer seleccionat, o en treu l'estrella
+282	marcat: {path}
+283	l'estrella ha estat eliminada: {path}
+284	esborra la paraula
+285	esborra la paraula després
+286	buida
+287	selecciona tot
+288	cursor al principi
+289	cursor al final
+290	paraula a l'esquerra
+291	paraula a la dreta
+292	historial enrere
+293	historial endavant
+294	prem una tecla…
+295	aquesta tecla no la coneix el llançador
+296	obre amb
+297	doble toc a la finestra
+298	tema del terminal
+299	tema del selector
+300	arguments del selector
+301	tema fosc automàtic
+302	tema clar automàtic
+303	vista de barra buida
+304	disseny de la vista prèvia
+305	automàtic
+306	suggeriment
+307	recent
+308	estrelles
+309	superposició
+310	dividit
+311	desplaçament ràpid
+312	Esc buida la consulta primer
+313	tecla multilínia
+314	Shift+Enter
+317	Enter (Ctrl+Enter obre)
+319	mostra-ho tot
+320	oculta els duplicats
+321	oculta-ho tot
+322	fitxers del núvol
+323	mostra-ho tot
+324	oculta el núvol
+325	només núvol
+326	restaura els valors predeterminats
+327	prem Enter o → de nou per restaurar els valors predeterminats
+328	obre settings.json
+330	s'ha obert {path}
+331	visualització de temps
+332	gràfic + estadístiques
+333	últim + mitjana
+334	només últim
+335	només estadístiques
+336	ocult
+337	estil del gràfic de temps
+338	barres vectorials
+339	blocs unicode
+340	cantonades de la finestra
+341	arrodonides
+342	agudes
+343	ressaltat en passar el ratolí
+344	guia de vora de redimensionament
+345	l'amplada està bloquejada a settings.json
+346	amplada restablerta al valor predeterminat
+347	zoom {pct}%
+348	zoom restablert al 100%
+349	overlay.zoom està bloquejat a settings.json
+350	avançat
+351	atura el dimoni i tanca tots els searchd
+352	índex
+353	esborra l'índex i torna a crear-lo
+354	prem Enter o → de nou per esborrar
+355	esborrant índex…
+356	sincronitza l'índex ara
+357	índex creat: {}
+358	no s'ha pogut crear l'índex: {}
+359	no hi ha cap índex per crear
+360	el terminal no pot crear un índex que no posseeix
+361	exporta la configuració i les estrelles
+362	importa la configuració i les estrelles
+363	prem Enter o → de nou per substituir la configuració i les estrelles
+364	configuració i {} exportats a {path}
+365	importat: la configuració i els {} de {path} han substituït el que hi havia aquí
+366	no s'ha importat res, i no s'ha canviat res: {reason}
+367	1 estrella
+368	{} estrelles
+369	no hi ha cap índex
+370	esborrat: {}
+371	res a esborrar: l'índex ja no hi era
+372	l'índex no s'ha esborrat: {}
+373	{} fitxer
+374	{} fitxers
+375	l'elevació ha estat rebutjada, per la qual cosa no s'ha aturat res:
+376	com a administrador, executa:
+377	el servei està aturat i no s'està executant cap searchd d'aquesta instal·lació
+378	el servei està aturat, però un searchd encara s'està executant:
+379	tots els searchd d'aquesta instal·lació han desaparegut, però el servei no està aturat
+380	no s'ha alliberat res: el servei no està aturat i un searchd encara s'està executant:
+381	el servei no està aturat
+382	no queda cap searchd
+383	encara s'està executant:
+384	encès
+385	apagat
+386	no s'ha desat la configuració: {reason}
+387	no s'ha pogut armar la drecera: {reason}
+388	el portal de dreceres de Wayland necessita gdbus, que no està instal·lat; assigna una tecla a `rgxy --toggle` al teu compositor
+389	aquesta sessió de Wayland no té portal GlobalShortcuts; assigna una tecla a `rgxy --toggle` al teu compositor
+390	el portal de Wayland ha rebutjat la drecera; assigna una tecla a `rgxy --toggle` al teu compositor
+391	el portal de Wayland ha deixat de respondre, per la qual cosa la drecera està apagada; assigna una tecla a `rgxy --toggle` al teu compositor
+392	els canvis de color són difícils de llegir: {reason}
+393	{key} està establert a settings.json: edita'l allà
+394	valors predeterminats restaurats, excepte les tecles establertes a settings.json
+395	nom
+396	filtres
+397	llenguatges
+398	Amunt/Avall tria un filtre · Enter l'accepta · Tab canvia de camp · Esc cancel·la
+399	Enter desa la pestanya · Tab canvia de camp · Esc cancel·la
+400	la tira està plena: {count} pestanyes és el màxim que mostra
+401	ordre de la llista
+402	millor coincidència
+403	nom (A–Z)
+404	modificat (més recents primer)
+405	ordre de l'índex
+406	✓
+407	--pick necessita --query: un selector filtra els resultats d'una cerca
+408	l'adreça del dimoni és desconeguda: no estan establerts ni XDG_CACHE_HOME ni HOME
+409	--fzf-binary necessita un camí
+410	--fzf-arg necessita un argument
+411	--query necessita una mica de text
+412	--limit necessita un nombre
+413	--limit necessita un nombre: {value}
+414	--endpoint necessita una adreça
+415	opció desconeguda `{other}`
+416	punt final desconegut: {text} (utilitza pipe:<name>, uds:<path> o stdio)
+417	l'escriptura ha fallat: {err}
+418	un selector necessita un terminal
+419	els resultats no han arribat al selector: {e}
+420	sense pantalla gràfica; la interfície del terminal és l'alternativa
+421	la finestra flotant té un backend a Windows, Linux i FreeBSD; la interfície del terminal és l'alternativa aquí
+422	rgxy: el llançador ja s'està executant; se li ha demanat que vingui al davant
+423	rgxy: el llançador ja s'està executant, i no ha respost; utilitza la seva drecera o la seva icona
+424	1 entrada
+425	{} entrades
+426	fa
+427	llenguatge
+428	automàtic (sistema)
+429	llenguatge: {}
+430	el llenguatge està bloquejat a settings.json

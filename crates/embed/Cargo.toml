@@ -1,0 +1,32 @@
+[package]
+name = "rgy-embed"
+version = "0.6.0"
+edition = "2024"
+rust-version = "1.94"
+authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
+description = "Local embedding and reranking for rgy: ONNX Runtime seam, quantized models, optional accelerator"
+license = "Apache-2.0"
+repository = "https://github.com/danalec/rgy"
+homepage = "https://github.com/danalec/rgy"
+documentation = "https://docs.rs/rgy-embed"
+keywords = ["search", "embeddings", "onnx"]
+categories = ["algorithms", "text-processing"]
+readme = "../../README.md"
+
+# The EGM.md contracts are tracked working documents, not source. A tracked
+# file under this crate would otherwise be carried into the published crate
+# by cargo package (see tests/egm_packaging.rs).
+exclude = ["**/EGM.md"]
+
+[features]
+default = ["std"]
+# The machine: model file loading, threads, runtime CPU dispatch.
+std = ["rgy-par/std"]
+# Clean-room `#![no_std]` ONNX inference runtime (zero external crates).
+onnx = []
+# An accelerator backend. Never required.
+gpu = ["std", "onnx"]
+
+[dependencies]
+rgy-core = { path = "../core", version = "0.6.0", default-features = false }
+rgy-par = { path = "../par", version = "0.6.0", default-features = false }

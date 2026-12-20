@@ -1,0 +1,418 @@
+0	Ochish
+1	Jildni ochish
+2	Muharrirda ochish
+3	Terminalni shu yerda ochish
+4	Yoʻlni nusxalash
+5	Nomni nusxalash
+6	Jild yoʻlini nusxalash
+7	Koʻrib chiqish mazmunini nusxalash
+8	Koʻrib chiqish
+9	Yangi yorliq
+10	Yorliqni tahrirlash
+11	Yorliqni dublikat qilish
+12	Yopilgan yorliqni qayta ochish
+13	Yorliqni qadash / yechish
+14	Yorliqni yopish
+15	Boshqa yorliqlarni yopish
+16	Yorliqni chapga surish
+17	Yorliqni oʻngga surish
+18	Yorliq rangini almashtirish
+19	Yorliqni saqlash
+20	Qidiruv rejimini almashtirish
+21	Boʻlingan koʻrib chiqishni yoqish/oʻchirish
+22	Amallar
+23	Daemonni ishga tushirish
+24	{} da koʻrib chiqish yoʻq
+25	jild
+26	hujjat
+27	tasvir
+28	video
+29	audio fayl
+30	dastur
+31	fayl
+32	adapterlar
+34	mazmun yoʻq
+35	daemon bilan aloqa yoʻq
+36	daemon ishga tushmoqda; uning birinchi indeksi yaratilmoqda
+37	daemon oʻz vaqtida javob bermadi: {e}
+38	daemon xato javob berdi: {e}
+39	{} da daemon yoʻq; {}
+40	nomlar mahalliy qidirilmoqda ({}); mazmun qidiruvi daemonni talab qiladi; koʻlami: {}
+41	indeks diskdan oʻqildi, {} eskirgan, {}
+42	indeks yaratildi, {} eskirgan, {}
+43	{} da yaratildi
+44	{} da kesh oʻqildi
+45	Mahalliy indeks tayyorlanmoqda…
+46	Mahalliy indeks yaratilmoqda…
+47	hali skanerdan oʻtkazilmagan: birinchi qidiruv uni yaratadi
+48	indeks fonda ishga tushmoqda
+49	indeks fonda tayyorlanmoqda
+50	indeks fonda yaratilmoqda
+51	skanerlash muvaffaqiyatsiz tugadi: {}
+52	daraxt daemon tomonidan kuzatilmayapti
+53	daemon bu daraxtni kuzatmayapti: indeks bu nusxa (snapshot)
+54	nom boʻyicha qidiruv muvaffaqiyatsiz tugadi
+55	mazmun boʻyicha qidiruv muvaffaqiyatsiz tugadi
+56	nom qismi hech qanday natija bermadi; oʻqish uchun fayllar yoʻq
+57	rgx faqat nom boʻyicha qidiruv koʻlami doirasida javob beradi va daemonsiz hech qanday qidiruv boʻlmadi
+58	mazmun qatlami daemon (searchd) yoki PATH da rgx ni talab qiladi
+59	rgx uchun vaqt qolmadi
+60	koʻlam juda kech tayyor boʻldi: oyna {}
+61	koʻlam {} da tayyor boʻlmadi
+62	koʻlam tayyor boʻlmadi
+63	rgx belgi (symbol) soʻrovlariga javob bermaydi
+64	rgx ishga tushirilmadi: {e}
+65	rgx hech narsa qaytarmadi
+66	rgx muvaffaqiyatsiz ({status})
+67	rgx {} da javob bermadi
+68	rgx javob bermasdan tugadi
+69	“{}” uchun natijalar yoʻq
+70	“{tab}” yorligʻi {filters} filtrlaydi · almashtirish uchun Ctrl+Tab
+71	hali yulduzcha qoʻyilgan fayllar yoʻq · yulduzcha qoʻyish uchun natijada Ctrl+D ni bosing
+72	qidirish uchun yozing · > buyruqlar uchun · tugmalar uchun F1
+73	oynani ochadi va yopadi
+74	tanlovni harakatlantiradi
+75	yordamni, koʻrib chiqishni, menyuni, keyin oynani yopadi
+76	karetkadan oldingi soʻzni oʻchiradi
+77	karetkadan keyingi soʻzni oʻchiradi
+78	maydondagi barcha matnni tanlaydi
+79	karetkani maydon boshiga koʻchiradi
+80	karetkani maydon oxiriga koʻchiradi
+81	karetkani oldingi soʻz boshiga koʻchiradi
+82	karetkani keyingi soʻz oxiriga koʻchiradi
+83	bundan oldin ishlatilgan soʻrov
+84	bundan keyin ishlatilgan soʻrov
+85	maydonni boʻshatadi
+86	tanlangan matnni qirqib oladi
+87	oxirgi tahrirni bekor qiladi yoki qayta qiladi
+88	tanlovni soʻzlar boʻyicha kengaytiradi
+89	almashtirish buferidan (clipboard) joylashtiradi
+90	maydonni oʻng tugma bilan bosish: roʻyxat tartibi · qatorni oʻng tugma bilan bosish: amallar
+91	birinchi 9 ta natijadan birini ochadi
+92	sozlamalarni ochadi
+93	yangi qator qoʻshadi (input.newline); boshqa tugma yangi qator boʻlganda jildni ochadi
+94	roʻyxatni yoki koʻrib chiqish ochiq boʻlsa, uni sahifalaydi
+95	karetkadagi belgini oʻchiradi
+96	qatorni belgilaydi va harakatlantiradi: guruhlab nusxalash (Ctrl+C) va yulduzcha qoʻyish (Ctrl+D)
+97	1–9 yorliqlarga oʻtadi
+98	faol yorliqni chapga / oʻngga harakatlantiradi
+99	karetkani harakatlantiradi: bir belgi, boshiga va oxiriga, soʻzlar boʻyicha
+100	buyruq yoki filtr soʻzini yakunlaydi
+101	oldin ishlatgan soʻrovlaringiz, orqaga va oldinga
+102	ushbu yordamni ochadi va yopadi
+103	koʻrsatkich ostidagi qatorni tanlaydi; amallar ustunida amalni bajaradi
+104	uni ochadi
+105	tanlovni uch qatorga suradi; koʻrib chiqish ochiq boʻlsa, uni aylantiradi
+106	kattalashtirish / kichiklashtirish / tiklash (yoki Ctrl+gʻildirak)
+107	{n} yorligʻi yoʻq
+108	{n} natijasi yoʻq
+109	boʻlingan koʻrib chiqish kamida 100 ta ustunni talab qiladi
+110	joylashtirish terminalning oʻz tugmasi (odatda Ctrl+Shift+V)
+111	>daemon uni ishga tushiradi
+112	daemon ishga tushmoqda…
+113	daemon ishga tushmoqda; maydon u ishga tushishi bilanoq javob beradi
+114	daemon roʻyxatdan oʻtkazilmadi:
+115	rgy-autostart ishga tushirgich yonida emas, shuning uchun daemonni bu yerdan ishga tushirib boʻlmaydi
+116	ishga tushirgichning kirish yozuvini yozib boʻlmadi: {}
+117	tugmalar bu yerda roʻyxatlangan · Esc orqaga qaytadi
+118	Fayllar, ilovalar yoki buyruqlarni qidirish…
+119	{} ni ochib boʻlmadi ({})
+120	amallar uchun joy yoʻq
+121	ekran shaffof sirtni rad etdi
+124	almashtirish buferi band
+125	almashtirish buferida matn yoʻq
+126	almashtirish buferini boʻshatib boʻlmadi
+127	almashtirish buferi xotirasini ajratib boʻlmadi
+128	almashtirish buferi xotirasini qulflab boʻlmadi
+129	yoʻlni almashtirish buferiga oʻtkazib boʻlmadi
+130	joylashtirish uchun hech narsa yoʻq
+131	yoʻl nusxalandi
+132	nom nusxalandi
+133	jild yoʻli nusxalandi
+134	mazmun nusxalandi
+135	{count} ta yoʻl nusxalandi
+136	yorliq saqlandi: {name}
+137	yorliq qadaldi: {name}
+138	yorliq yechildi: {name}
+139	yorliq qayta ochildi: {name}
+140	qayta ochish uchun yaqinda yopilgan yorliq yoʻq
+141	“{name}” yorligʻi qadalgan (yopishdan oldin yechib qoʻying)
+142	yorliq dublikat qilindi: {name}
+143	yorliq yangilandi: {name}
+144	muharrirni ishga tushirib boʻlmadi: {e}
+145	terminal ochildi
+146	tanlov nusxalandi
+147	natija yoʻq
+148	natija tanlanmagan
+149	tarixni oʻqib boʻlmadi: {err}
+150	tarix saqlanmadi: {reason}
+151	sozlamalarni oʻqib boʻlmadi: {err}
+152	global yorliq oʻrnatilmadi: {reason}
+153	tarix
+154	soʻrovlar tarixi oʻqilmadi: {err}
+155	soʻrovlar tarixi saqlanmadi: {reason}
+156	faylni oʻqib boʻlmadi: {e}
+157	ikkilik fayl · {}
+158	{} bayt
+159	{} bayt
+160	{} yozuv
+161	{} yozuv
+162	(boʻsh fayl)
+163	… yuqorida {} qator
+164	rgxy — fayllar, ilovalar yoki buyruqlarni qidirish
+166	Qidirish
+167	Sozlamalar
+168	settings.json faylini tahrirlash
+169	Chiqish
+170	yoʻlni chop etish
+171	uni oʻz ichiga olgan jild
+172	yoʻl, nusxalash uchun
+173	faylning birinchi qatorlari
+174	ushbu roʻyxat
+175	sozlamalar, faylda
+176	daemonni quyidagicha ishga tushiring: rgy-autostart install
+177	sozlamalar {} da joylashgan
+178	tugmalar
+179	sessiyadan chiqish kerakligini soʻraydi
+180	panelni yopadi, keyin sessiya tugashidan oldin soʻraydi
+181	rgy dan chiqish kerakmi?
+182	terminal shell ga qaytadi
+183	← → · y chiqish · n qolish · Esc qolish
+184	chiqish
+185	qolish
+186	↑ ↓ tanlash · Tab yakunlash · Enter bajarish · Esc yopish
+187	nomaʼlum buyruq
+188	bajarish uchun hech narsa yoʻq
+189	jild
+190	terminal jildni ocha olmaydi — uni quyidagi oʻz ichiga oladi:
+191	nusxalash
+192	terminalda almashtirish buferi yoʻq — yoʻlni shu yerdan nusxalang:
+193	koʻrib chiqish — {}
+194	ochildi
+195	{} ni standart dasturi bilan ochildi
+196	{} ni ochib boʻlmadi: {}
+197	{} ni oʻz ichiga olgan jild ochildi
+198	{} ning jildini ochib boʻlmadi: {}
+199	terminalni ochish
+200	{} uchun terminal ochildi
+201	{} uchun terminalni ochib boʻlmadi: {}
+202	terminal bu rejimda shell ni ocha olmaydi — jild: {}
+203	{} ni almashtirish buferiga nusxalandi
+204	{} ni terminalning almashtirish buferiga yozildi
+205	{} ni almashtirish buferiga nusxalab boʻlmadi: {}
+206	joylashtirish
+207	almashtirish buferida matn yoʻq — terminalning yorliq tugmasi bilan joylashtiring
+208	amallar — {}
+209	↑ ↓ harakatlanish · Enter bajarish · Esc yopish
+210	← → oʻzgartirish · ↑ ↓ harakatlanish · Esc yopish
+211	sozlamalar saqlandi
+212	sozlamalar saqlanmadi: {}
+213	qidirish uchun yozing
+214	qidirish uchun yozing · > buyruqlar · / palitra · F1 tugmalari
+215	{} fayl va jild
+216	{} fayl yoki jild
+217	soni nomaʼlum
+218	qidirilmoqda…
+219	{} ta natija
+220	{} ta natija
+221	{} ta koʻrsatilmoqda · yana bor
+222	{} ta koʻrsatilmoqda · yana bor
+223	[bulut]
+225	"{query}" ning
+226	nomlar
+227	mazmun
+228	oʻqilmoqda…
+229	daemonni soʻragan iplar toʻplami (thread) oʻldi
+230	rgx yomon tugadi: {e}
+231	amallar klaviaturani egallagan
+232	↑ ↓ tanlash · Tab yakunlash · Enter bajarish · Esc yopish
+233	Yulduzcha qoʻyilgan fayllar
+234	Mavzu
+235	.rgyignore da eʼtiborsiz qoldirish
+236	{pattern} .rgyignore ga qoʻshildi
+237	.rgyignore ni yangilab boʻlmadi: {e}
+238	mavzuni tanlash
+239	qorongʻu
+240	yorugʻ
+241	Mavzular
+242	↑ ↓ koʻrib chiqish · Enter qoʻllash · Esc bekor qilish
+243	mavzu {name} ga oʻrnatildi
+244	nomaʼlum mavzu: {name}
+245	--theme mavzu nomini talab qiladi
+246	mavzu settings.json da oʻrnatiladi
+247	birinchi
+248	oʻrtacha
+251	buyruq yozing: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	nomaʼlum buyruq: >{name}
+253	Sozlamalar
+254	mavzu
+255	kenglik
+256	qatorlar
+257	oʻrnashuv
+258	shaffoflik
+260	yorliqlar
+261	yorliqlar plyusi
+262	har bir yorliq uchun soʻrovni saqlash
+263	chap
+264	oʻng
+265	yorliq nomi
+266	yorliq filtrlari
+267	yorliq tillari
+268	yorliq tartibi
+269	standart tillar
+271	avto
+272	keyingi yorliq
+273	oldingi yorliq
+274	yangi yorliq
+275	yorliqni yopish
+276	yulduzcha qoʻyish
+277	keyingi yorliq
+278	oldingi yorliq
+279	yangi yorliq
+280	faol yorliqni yopadi
+281	tanlangan faylga yulduzcha qoʻyadi yoki yulduzchani olib tashlaydi
+282	yulduzcha qoʻyilgan: {path}
+283	yulduzcha olib tashlandi: {path}
+284	soʻzni oʻchirish
+285	keyingi soʻzni oʻchirish
+286	tozalash
+287	hammasini tanlash
+288	karetkani boshiga
+289	karetkani oxiriga
+290	soʻz chapga
+291	soʻz oʻngga
+292	tarix orqaga
+293	tarix oldinga
+294	tugmani bosing…
+295	bu tugma ishga tushirgich biladiganlardan biri emas
+296	ochish
+297	oynani ikki marta bosish
+298	terminal mavzusi
+299	tanlagich mavzusi
+300	tanlagich argumentlari
+301	avto qorongʻu mavzu
+302	avto yorugʻ mavzu
+303	boʻsh panel koʻrinishi
+304	koʻrib chiqish tartibi
+305	avto
+306	ishora
+307	yaqinda
+308	yulduzchalar
+309	qoplam (overlay)
+310	boʻlish
+311	tez aylantirish
+312	Esc avval soʻrovni tozalaydi
+313	koʻp qatorli tugma
+314	Shift+Enter
+317	Enter (Ctrl+Enter ochadi)
+319	hammasini koʻrsatish
+320	dublikatlarni yashirish
+321	hammasini yashirish
+322	bulut fayllari
+323	hammasini koʻrsatish
+324	bulutni yashirish
+325	faqat bulut
+326	standartlarni tiklash
+327	standartlarni tiklash uchun yana Enter yoki → ni bosing
+328	settings.json ni ochish
+330	{path} ochildi
+331	vaqt koʻrsatkichi
+332	grafik + statistika
+333	oxirgi + oʻrtacha
+334	faqat oxirgi
+335	faqat statistika
+336	yashirin
+337	vaqt grafigi uslubi
+338	vektor panellar
+339	unicode bloklari
+340	oyna burchaklari
+341	yumaloq
+342	oʻtkir
+343	sichqoncha bilan ustiga oʻtishni ajratib koʻrsatish
+344	oʻlchamni oʻzgartirish qirrasi yoʻriqnomasi
+345	kenglik settings.json da qulflangan
+346	kenglik standartga tiklandi
+347	kattalashtirish {pct}%
+348	kattalashtirish 100% ga tiklandi
+349	overlay.zoom settings.json da qulflangan
+350	ilgʻor
+351	daemonni toʻxtatish va har bir searchd ni yopish
+352	indeks
+353	indeksni oʻchirish va qayta qurish
+354	oʻchirish uchun yana Enter yoki → ni bosing
+355	indeks oʻchirilmoqda…
+356	indeksni hozir sinxronlash
+357	indeks qayta qurildi: {}
+358	indeks qayta qurilmadi: {}
+359	qayta qurish uchun indeks yoʻq
+360	terminal oʻziga tegishli boʻlmagan indeksni qayta qura olmaydi
+361	sozlamalar va yulduzchalarni eksport qilish
+362	sozlamalar va yulduzchalarni import qilish
+363	sozlamalar va yulduzchalarni almashtirish uchun yana Enter yoki → ni bosing
+364	sozlamalar va {} {path} ga eksport qilindi
+365	import qilindi: {path} dan sozlamalar va {} bu yerdagilar bilan almashtirildi
+366	hech narsa import qilinmadi va hech narsa oʻzgarmadi: {reason}
+367	1 ta yulduzcha
+368	{} ta yulduzcha
+369	indeks yoʻq
+370	oʻchirildi: {}
+371	oʻchirish uchun hech narsa yoʻq: indeks allaqachon yoʻqolgan
+372	indeks oʻchirilmadi: {}
+373	{} fayl
+374	{} fayl
+375	koʻtarilish (elevation) rad etildi, shuning uchun hech narsa toʻxtatilmadi:
+376	administrator sifatida ishga tushiring:
+377	xizmat toʻxtatilgan va bu oʻrnatishning hech qanday searchd i ishlamayapti
+378	xizmat toʻxtatilgan, lekin searchd hali ham ishlamoqda:
+379	bu oʻrnatishning har bir searchd i yoʻqolgan, lekin xizmat toʻxtatilmagan
+380	hech narsa boʻshatilmadi: xizmat toʻxtatilmagan va searchd hali ham ishlamoqda:
+381	xizmat toʻxtatilmadi
+382	searchd qolmadi
+383	hali ham ishlamoqda:
+384	yoqilgan
+385	oʻchirilgan
+386	sozlamalar saqlanmadi: {reason}
+387	tugmani (hotkey) qurollantirib boʻlmadi: {reason}
+388	Wayland hotkey portali oʻrnatilmagan gdbus ni talab qiladi; kompozitoringizda `rgxy --toggle` uchun tugmani bogʻlang
+389	bu Wayland sessiyasida GlobalShortcuts portali yoʻq; kompozitoringizda `rgxy --toggle` uchun tugmani bogʻlang
+390	Wayland portali tugmani rad etdi; kompozitoringizda `rgxy --toggle` uchun tugmani bogʻlang
+391	Wayland portali javob berishni toʻxtatdi, shuning uchun tugma oʻchiq; kompozitoringizda `rgxy --toggle` uchun tugmani bogʻlang
+392	ranglarni bekor qilishni oʻqish qiyin: {reason}
+393	{key} settings.json da oʻrnatilgan: u yerda tahrirlang
+394	standartlar tiklandi, settings.json da oʻrnatilgan tugmalardan tashqari
+395	nom
+396	filtrlar
+397	tillar
+398	Up/Down filtrni tanlang · Enter oladi · Tab maydonni almashtiradi · Esc bekor qiladi
+399	Enter yorliqni saqlaydi · Tab maydonni almashtiradi · Esc bekor qiladi
+400	chiziq toʻla: {count} ta yorliq eng koʻpi koʻrsatiladi
+401	roʻyxat tartibi
+402	eng yaxshi moslik
+403	nom (A–Z)
+404	oʻzgartirilgan (avval yangisi)
+405	indeks tartibi
+406	✓
+407	--pick --query ni talab qiladi: tanlagich qidiruv natijalarini filtrlaydi
+408	daemonning manzili nomaʼlum: na XDG_CACHE_HOME va na HOME oʻrnatilgan
+409	--fzf-binary yoʻlni talab qiladi
+410	--fzf-arg argumentni talab qiladi
+411	--query matnni talab qiladi
+412	--limit raqamni talab qiladi
+413	--limit raqamni talab qiladi: {value}
+414	--endpoint manzilni talab qiladi
+415	nomaʼlum variant `{other}`
+416	nomaʼlum endpoint: {text} (pipe:<name>, uds:<path> yoki stdio dan foydalaning)
+417	yozish muvaffaqiyatsiz tugadi: {err}
+418	tanlagich terminalni talab qiladi
+419	natijalar tanlagichga yetib bormadi: {e}
+420	grafik ekran yoʻq; terminal interfeysi alternativ hisoblanadi
+421	suzuvchi oyna Windows, Linux va FreeBSD da backend ga ega; bu yerda terminal interfeysi alternativ hisoblanadi
+422	rgxy: ishga tushirgich allaqachon ishlamoqda; u oldinga chiqish soʻralgan edi
+423	rgxy: ishga tushirgich allaqachon ishlamoqda va u javob bermadi; uning tugmasi yoki belgisidan foydalaning
+424	1 ta yozuv
+425	{} ta yozuv
+426	oldin
+427	til
+428	avto (tizim)
+429	til: {}
+430	til settings.json da qulflangan

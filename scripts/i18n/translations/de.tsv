@@ -1,0 +1,418 @@
+0	Öffnen
+1	Ordner öffnen
+2	In Editor öffnen
+3	Terminal hier öffnen
+4	Pfad kopieren
+5	Name kopieren
+6	Ordnerpfad kopieren
+7	Vorschauninhalt kopieren
+8	Vorschau
+9	Neuer Tab
+10	Tab bearbeiten
+11	Tab duplizieren
+12	Geschlossenen Tab wieder öffnen
+13	Tab fixieren / lösen
+14	Tab schließen
+15	Andere Tabs schließen
+16	Tab nach links verschieben
+17	Tab nach rechts verschieben
+18	Tab-Farbe wechseln
+19	Tab speichern
+20	Suchmodus wechseln
+21	Geteilte Vorschau umschalten
+22	Aktionen
+23	Daemon starten
+24	{} hat keine Vorschau
+25	ein Ordner
+26	ein Dokument
+27	ein Bild
+28	ein Video
+29	eine Audiodatei
+30	ein Programm
+31	eine Datei
+32	Adapter
+34	kein Inhalt
+35	keine Verbindung zum Daemon
+36	der Daemon startet; sein erster Index wird erstellt
+37	der Daemon antwortete nicht rechtzeitig: {e}
+38	der Daemon antwortete fehlerhaft: {e}
+39	kein Daemon in {}; {}
+40	Namen werden lokal durchsucht ({}); Inhaltssuche benötigt den Daemon; Bereich: {}
+41	Index von Festplatte gelesen, {} alt, {}
+42	Index erstellt, {} alt, {}
+43	erstellt in {}
+44	Cache gelesen in {}
+45	Lokaler Index wird vorbereitet…
+46	Lokaler Index wird erstellt…
+47	noch nicht gescannt: die erste Suche erstellt ihn
+48	Index startet im Hintergrund
+49	Index wird im Hintergrund vorbereitet
+50	Index wird im Hintergrund erstellt
+51	der Scan schlug fehl: {}
+52	der Baum wird vom Daemon nicht mehr verfolgt
+53	der Daemon verfolgt diesen Baum nicht: der Index ist ein Schnappschuss
+54	die Namenssuche schlug fehl
+55	die Inhaltssuche schlug fehl
+56	die Namenshälfte lieferte kein Ergebnis; es gibt keine Dateien zu lesen
+57	rgx antwortet nur über den Bereich einer Namenssuche, und ohne den Daemon gab es gar keine Suche
+58	die Inhaltsebene benötigt den Daemon (searchd) oder rgx im PATH
+59	es blieb keine Zeit für rgx
+60	der Bereich wurde zu spät bereit: das Fenster ist {}
+61	der Bereich war nicht bereit in {}
+62	der Bereich war nicht bereit
+63	rgx beantwortet keine Symbolabfragen
+64	rgx konnte nicht ausgeführt werden: {e}
+65	rgx lieferte nichts zurück
+66	rgx schlug fehl ({status})
+67	rgx antwortete nicht in {}
+68	rgx endete ohne zu antworten
+69	keine Ergebnisse für „{}“
+70	Tab „{tab}“ filtert {filters} · Ctrl+Tab zum Umschalten
+71	noch keine markierten Dateien · drücke Ctrl+D auf einem Ergebnis, um es zu markieren
+72	tippen zum Suchen · > für Befehle · F1 für Tasten
+73	öffnet und schließt das Fenster
+74	verschiebt die Auswahl
+75	schließt die Hilfe, die Vorschau, das Menü, dann das Fenster
+76	löscht das Wort vor dem Caret
+77	löscht das Wort nach dem Caret
+78	wählt den gesamten Text im Feld aus
+79	bewegt das Caret zum Anfang des Feldes
+80	bewegt das Caret zum Ende des Feldes
+81	bewegt das Caret zum Anfang des Wortes davor
+82	bewegt das Caret zum Ende des Wortes danach
+83	die Abfrage, die vor dieser verwendet wurde
+84	die Abfrage, die nach dieser verwendet wurde
+85	leert das Feld
+86	schneidet den ausgewählten Text aus
+87	macht die letzte Bearbeitung rückgängig oder wiederholt sie
+88	erweitert die Auswahl um Wörter
+89	fügt aus der Zwischenablage ein
+90	Rechtsklick Feld: Listenreihenfolge · Rechtsklick Zeile: Aktionen
+91	öffnet eines der ersten 9 Ergebnisse
+92	öffnet Einstellungen
+93	fügt eine neue Zeile ein (input.newline); öffnet den Ordner, wenn eine andere Taste die neue Zeile ist
+94	blättert durch die Liste, oder die Vorschau, wenn eine offen ist
+95	löscht das Zeichen am Caret
+96	markiert die Zeile und bewegt sich: Stapelkopie (Ctrl+C) und Markierung (Ctrl+D)
+97	wechselt zu Tab 1–9
+98	bewegt den aktiven Tab nach links / rechts
+99	bewegt das Caret: ein Zeichen, der Anfang und das Ende, nach Wörtern
+100	beendet einen Befehl oder ein Filterwort
+101	die Abfragen, die Sie zuvor verwendet haben, zurück und vor
+102	öffnet und schließt diese Hilfe
+103	wählt die Zeile unter dem Zeiger aus; führt eine Aktion in der Aktionsspalte aus
+104	öffnet es
+105	bewegt die Auswahl drei Zeilen weiter; scrollt die Vorschau, wenn eine offen ist
+106	hinein- / herauszoomen / zurücksetzen (oder Ctrl+Mausrad)
+107	kein Tab {n}
+108	kein Ergebnis {n}
+109	die geteilte Vorschau benötigt mindestens 100 Spalten
+110	Einfügen ist eine eigene Tastenkombination des Terminals (oft Ctrl+Shift+V)
+111	>daemon startet ihn
+112	Daemon wird gestartet…
+113	der Daemon startet; das Feld antwortet, sobald er bereit ist
+114	der Daemon konnte nicht registriert werden:
+115	rgy-autostart ist nicht neben dem Launcher, daher kann der Daemon von hier nicht gestartet werden
+116	der Anmeldeeintrag des Launchers konnte nicht geschrieben werden: {}
+117	die Tasten sind hier aufgelistet · Esc geht zurück
+118	Suche nach Dateien, Apps oder Befehlen…
+119	{} konnte nicht geöffnet werden ({})
+120	kein Platz für die Aktionen
+121	der Bildschirm verweigerte die transparente Oberfläche
+124	die Zwischenablage ist belegt
+125	die Zwischenablage enthält keinen Text
+126	die Zwischenablage konnte nicht geleert werden
+127	der Speicher der Zwischenablage konnte nicht reserviert werden
+128	der Speicher der Zwischenablage konnte nicht gesperrt werden
+129	der Pfad konnte nicht in die Zwischenablage übertragen werden
+130	nichts zum Einfügen
+131	Pfad kopiert
+132	Name kopiert
+133	Ordnerpfad kopiert
+134	Inhalt kopiert
+135	{count} Pfade kopiert
+136	Tab gespeichert: {name}
+137	Tab fixiert: {name}
+138	Tab gelöst: {name}
+139	Tab wieder geöffnet: {name}
+140	kein kürzlich geschlossener Tab zum Wiederöffnen
+141	Tab „{name}“ ist fixiert (lösen vor dem Schließen)
+142	Tab dupliziert: {name}
+143	Tab aktualisiert: {name}
+144	Editor konnte nicht gestartet werden: {e}
+145	Terminal geöffnet
+146	Auswahl kopiert
+147	kein Ergebnis
+148	kein Ergebnis ausgewählt
+149	der Verlauf konnte nicht gelesen werden: {err}
+150	der Verlauf wurde nicht gespeichert: {reason}
+151	die Einstellungen konnten nicht gelesen werden: {err}
+152	die globale Verknüpfung wurde nicht installiert: {reason}
+153	Verlauf
+154	der Abfrageverlauf konnte nicht gelesen werden: {err}
+155	der Abfrageverlauf wurde nicht gespeichert: {reason}
+156	die Datei konnte nicht gelesen werden: {e}
+157	Binärdatei · {}
+158	{} Bytes
+159	{} Byte
+160	{} Einträge
+161	{} Eintrag
+162	(leere Datei)
+163	… {} Zeilen darüber
+164	rgxy — Suche nach Dateien, Apps oder Befehlen
+166	Suche
+167	Einstellungen
+168	settings.json bearbeiten
+169	Beenden
+170	Pfad drucken
+171	der Ordner, der sie enthält
+172	der Pfad, zum Kopieren
+173	die ersten Zeilen der Datei
+174	diese Liste
+175	die Einstellungen, in der Datei
+176	starten Sie den Daemon mit: rgy-autostart install
+177	die Einstellungen liegen in {}
+178	Tasten
+179	fragt, ob die Sitzung beendet werden soll
+180	schließt das Panel, fragt dann vor dem Ende der Sitzung
+181	rgy verlassen?
+182	das Terminal geht zurück zur Shell
+183	← → · y verlassen · n bleiben · Esc bleibt
+184	verlassen
+185	bleiben
+186	↑ ↓ auswählen · Tab vervollständigt · Enter führt aus · Esc schließt
+187	unbekannter Befehl
+188	nichts zu tun
+189	Ordner
+190	das Terminal kann keinen Ordner öffnen — dies ist der, der ihn enthält:
+191	kopieren
+192	das Terminal hat keine Zwischenablage — kopieren Sie den Pfad von hier:
+193	Vorschau — {}
+194	geöffnet
+195	{} mit dem Standardprogramm geöffnet
+196	{} konnte nicht geöffnet werden: {}
+197	den Ordner geöffnet, der {} enthält
+198	der Ordner von {} konnte nicht geöffnet werden: {}
+199	Terminal öffnen
+200	ein Terminal für {} geöffnet
+201	ein Terminal für {} konnte nicht geöffnet werden: {}
+202	das Terminal kann in diesem Modus keine Shell öffnen — Ordner: {}
+203	{} in die Zwischenablage kopiert
+204	{} in die Zwischenablage des Terminals geschrieben
+205	{} konnte nicht in die Zwischenablage kopiert werden: {}
+206	Einfügen
+207	die Zwischenablage enthält keinen Text — fügen Sie mit der Verknüpfung Ihres Terminals ein
+208	Aktionen — {}
+209	↑ ↓ bewegen · Enter führt aus · Esc schließt
+210	← → ändern · ↑ ↓ bewegen · Esc schließt
+211	die Einstellungen wurden gespeichert
+212	die Einstellungen wurden nicht gespeichert: {}
+213	tippen zum Suchen
+214	tippen zum Suchen · > Befehle · / Palette · F1 Tasten
+215	{} Dateien und Ordner
+216	{} Datei oder Ordner
+217	Anzahl nicht bekannt
+218	suche…
+219	{} Ergebnisse
+220	{} Ergebnis
+221	{} angezeigt · es gibt mehr
+222	{} angezeigt · es gibt mehr
+223	[Cloud]
+225	von "{query}"
+226	Namen
+227	Inhalt
+228	lese…
+229	der Thread, der den Daemon abfragt, ist gestorben
+230	rgx endete fehlerhaft: {e}
+231	die Aktionen haben die Tastatur
+232	↑ ↓ auswählen · Tab vervollständigt · Enter führt aus · Esc schließt
+233	Markierte Dateien
+234	Thema
+235	In .rgyignore ignorieren
+236	{pattern} zu .rgyignore hinzugefügt
+237	Konnte .rgyignore nicht aktualisieren: {e}
+238	Thema auswählen
+239	dunkel
+240	hell
+241	Themen
+242	↑ ↓ Vorschau · Enter wendet an · Esc bricht ab
+243	Thema auf {name} gesetzt
+244	unbekanntes Thema: {name}
+245	--theme benötigt einen Themennamen
+246	Thema ist in settings.json eingestellt
+247	erstes
+248	Durchschnitt
+251	einen Befehl schreiben: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	unbekannter Befehl: >{name}
+253	Einstellungen
+254	Thema
+255	Breite
+256	Zeilen
+257	Position
+258	Transparenz
+260	Tabs
+261	das + der Tabs
+262	Abfrage pro Tab beibehalten
+263	links
+264	rechts
+265	Tab-Name
+266	Tab-Filter
+267	Tab-Sprachen
+268	Tab-Reihenfolge
+269	Standardsprachen
+271	automatisch
+272	nächster Tab
+273	vorheriger Tab
+274	neuer Tab
+275	Tab schließen
+276	Markierung
+277	nächster Tab
+278	vorheriger Tab
+279	neuer Tab
+280	schließt den aktiven Tab
+281	markiert die ausgewählte Datei, oder nimmt die Markierung weg
+282	markiert: {path}
+283	die Markierung wurde entfernt: {path}
+284	Wort löschen
+285	Wort danach löschen
+286	löschen
+287	alles auswählen
+288	Caret zum Anfang
+289	Caret zum Ende
+290	Wort links
+291	Wort rechts
+292	Verlauf zurück
+293	Verlauf vor
+294	Taste drücken…
+295	diese Taste kennt der Launcher nicht
+296	öffnen mit
+297	Doppeltippen Fenster
+298	Terminal-Thema
+299	Auswahl-Thema
+300	Auswahl-Argumente
+301	automatisches dunkles Thema
+302	automatisches helles Thema
+303	leere Leistenansicht
+304	Vorschau-Layout
+305	automatisch
+306	Hinweis
+307	kürzlich
+308	Markierungen
+309	Überlagerung
+310	geteilt
+311	schnelles Scrollen
+312	Esc löscht zuerst die Abfrage
+313	mehrzeilige Taste
+314	Shift+Enter
+317	Enter (Ctrl+Enter öffnet)
+319	alle anzeigen
+320	Duplikate ausblenden
+321	alle ausblenden
+322	Cloud-Dateien
+323	alle anzeigen
+324	Cloud ausblenden
+325	nur Cloud
+326	Standards wiederherstellen
+327	Enter oder → erneut drücken, um Standards wiederherzustellen
+328	settings.json öffnen
+330	{path} geöffnet
+331	Zeitdarstellung
+332	Diagramm + Statistik
+333	letzte + Durchschnitt
+334	nur letzte
+335	nur Statistik
+336	ausgeblendet
+337	Zeitdiagramm-Stil
+338	Vektorbalken
+339	Unicode-Blöcke
+340	Fensterecken
+341	abgerundet
+342	scharf
+343	Maus-Hover-Highlight
+344	Größenänderungs-Führung
+345	Breite ist in settings.json gesperrt
+346	Breite auf Standard zurückgesetzt
+347	Zoom {pct}%
+348	Zoom auf 100% zurückgesetzt
+349	overlay.zoom ist in settings.json gesperrt
+350	fortgeschritten
+351	Daemon stoppen und jeden searchd schließen
+352	Index
+353	Index löschen und neu erstellen
+354	Enter oder → erneut drücken, um zu löschen
+355	Index wird gelöscht…
+356	Index jetzt synchronisieren
+357	Index neu erstellt: {}
+358	der Index konnte nicht neu erstellt werden: {}
+359	es gibt keinen Index zum Neuerstellen
+360	das Terminal kann keinen Index neu erstellen, der ihm nicht gehört
+361	Einstellungen und Markierungen exportieren
+362	Einstellungen und Markierungen importieren
+363	Enter oder → erneut drücken, um Einstellungen und Markierungen zu ersetzen
+364	Einstellungen und {} exportiert nach {path}
+365	importiert: die Einstellungen und die {} von {path} haben das hier ersetzt
+366	nichts wurde importiert, und nichts wurde geändert: {reason}
+367	1 Markierung
+368	{} Markierungen
+369	es gibt keinen Index
+370	gelöscht: {}
+371	nichts zu löschen: der Index war bereits weg
+372	der Index wurde nicht gelöscht: {}
+373	{} Datei
+374	{} Dateien
+375	die Erhöhung wurde verweigert, also wurde nichts gestoppt:
+376	als Administrator ausführen:
+377	der Dienst ist gestoppt und kein searchd dieser Installation läuft
+378	der Dienst ist gestoppt, aber ein searchd läuft noch:
+379	jeder searchd dieser Installation ist weg, aber der Dienst ist nicht gestoppt
+380	nichts wurde freigegeben: der Dienst ist nicht gestoppt und ein searchd läuft noch:
+381	der Dienst ist nicht gestoppt
+382	kein searchd mehr übrig
+383	läuft noch:
+384	ein
+385	aus
+386	die Einstellungen wurden nicht gespeichert: {reason}
+387	der Hotkey konnte nicht aktiviert werden: {reason}
+388	das Wayland-Hotkey-Portal benötigt gdbus, das nicht installiert ist; binden Sie eine Taste an `rgxy --toggle` in Ihrem Compositor
+389	diese Wayland-Sitzung hat kein GlobalShortcuts-Portal; binden Sie eine Taste an `rgxy --toggle` in Ihrem Compositor
+390	das Wayland-Portal verweigerte den Hotkey; binden Sie eine Taste an `rgxy --toggle` in Ihrem Compositor
+391	das Wayland-Portal antwortete nicht mehr, daher ist der Hotkey aus; binden Sie eine Taste an `rgxy --toggle` in Ihrem Compositor
+392	Farbüberschreibungen sind schwer zu lesen: {reason}
+393	{key} ist in settings.json eingestellt: bearbeiten Sie es dort
+394	Standards wiederhergestellt, außer den in settings.json eingestellten Tasten
+395	Name
+396	Filter
+397	Sprachen
+398	Up/Down wählen einen Filter · Enter nimmt ihn · Tab wechselt Feld · Esc bricht ab
+399	Enter speichert Tab · Tab wechselt Feld · Esc bricht ab
+400	der Streifen ist voll: {count} Tabs ist das Maximum, das er anzeigt
+401	Listenreihenfolge
+402	Beste Übereinstimmung
+403	Name (A–Z)
+404	geändert (neueste zuerst)
+405	Indexreihenfolge
+406	✓
+407	--pick benötigt --query: eine Auswahl filtert die Ergebnisse einer Suche
+408	die Adresse des Daemons ist unbekannt: weder XDG_CACHE_HOME noch HOME ist gesetzt
+409	--fzf-binary benötigt einen Pfad
+410	--fzf-arg benötigt ein Argument
+411	--query benötigt etwas Text
+412	--limit benötigt eine Zahl
+413	--limit benötigt eine Zahl: {value}
+414	--endpoint benötigt eine Adresse
+415	unbekannte Option `{other}`
+416	unbekannter Endpunkt: {text} (verwenden Sie pipe:<name>, uds:<path> oder stdio)
+417	das Schreiben schlug fehl: {err}
+418	eine Auswahl benötigt ein Terminal
+419	die Ergebnisse erreichten die Auswahl nicht: {e}
+420	kein grafischer Bildschirm; das Terminal-Interface ist die Alternative
+421	das schwebende Fenster hat ein Backend auf Windows, Linux und FreeBSD; das Terminal-Interface ist hier die Alternative
+422	rgxy: der Launcher läuft bereits; er wurde gebeten, in den Vordergrund zu kommen
+423	rgxy: der Launcher läuft bereits und antwortete nicht; verwenden Sie seinen Hotkey oder sein Symbol
+424	1 Eintrag
+425	{} Einträge
+426	vor
+427	Sprache
+428	automatisch (System)
+429	Sprache: {}
+430	Sprache ist in settings.json gesperrt

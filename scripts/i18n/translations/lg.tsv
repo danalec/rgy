@@ -1,0 +1,418 @@
+0	Gulawo
+1	Gulawo folda
+2	Gulawo mu editor
+3	Gulawo terminal wano
+4	Copy ekubo
+5	Copy erinnya
+6	Copy ekubo lya folda
+7	Copy ebiri mu preview
+8	Preview
+9	Tab empya
+10	Edit tab
+11	Duplika tab
+12	Gulawo tab eziggaliddwa
+13	Pin / unpin tab
+14	Ggalira tab
+15	Ggalira tab endala
+16	Semberiza tab ku kkono
+17	Semberiza tab ku ddyo
+18	Semberiza langi ya tab
+19	Terekka tab
+20	Kyusa mode ya kunonya
+21	Toggle split preview
+22	By'okukola
+23	Tandika daemon
+24	{} terina preview
+25	folda
+26	document
+27	ekifaananyi
+28	vidiyo
+29	file ya audio
+30	pulogulaamu
+31	file
+32	adapters
+34	terina biri
+35	terina kintakanya na daemon
+36	daemon etandise; index ey'oluberyeberye etandise okuzimbwa
+37	daemon teyaddemu mu budde: {e}
+38	daemon eyaddemu bubi: {e}
+39	terina daemon mu {}; {}
+40	kunonya erinnya kukoledwa wano ({}); kunonya biri kwetaaga daemon; scope: {}
+41	index esomeddwa okuva ku disk, {} nkadde, {}
+42	index ezimbiddwa, {} nkadde, {}
+43	ezimbiddwa mu {}
+44	cache esomeddwa mu {}
+45	Ezetegekera index ey'ekifo…
+46	Ezimbira index ey'ekifo…
+47	tekinnasikaniwa: okununnya okw'oluberyeberye kukuzimba
+48	index etandikira mu background
+49	etegekera index mu background
+50	ezimbira index mu background
+51	okununnya kulemye: {}
+52	omuti tegukyakuumibwa na daemon
+53	daemon tekuumira muti guno: index eri snapshot
+54	okununnya erinnya kulemye
+55	okununnya biri kulemye
+56	okununonya erinnya kuwadde biri; terina file za kusoma
+57	rgx eddamu okusinga ku scope ya kunonya erinnya, ate nga terina daemon kwali terina kunonya
+58	content layer ewetaaga daemon (searchd) oba rgx ku PATH
+59	terina budde busigaddeyo bwa rgx
+60	scope ebadde eyetegefu emitala: lininisi eri {}
+61	scope ebadde terina kwetegeka mu {}
+62	scope ebadde terina kwetegeka
+63	rgx teddamu bibuuzo bya symbol
+64	rgx etandikidde te: {e}
+65	rgx etawadde biri
+66	rgx eguze ({status})
+67	rgx teyaddemu mu {}
+68	rgx ewedde nga tewadde ddamu
+69	terina biri bya “{}”
+70	tab “{tab}” filters {filters} · Ctrl+Tab okukyusa
+71	terina file za star n'akatono · nyiga Ctrl+D ku biri okuzissako star
+72	nyiga okununonya · > by'okukola · F1 bwa nnyingo
+73	egulawo era eggalira lininisi
+74	esemberiza okulonda
+75	eggalira obuyambi, preview, menu, n'oluvannyuma lininisi
+76	esangula ekigambo ekiri mu maaso ga caret
+77	esangula ekigambo ekiri mu maaso ga caret
+78	eronda biri byonna mu field
+79	esemberiza caret ku ntandikwa ya field
+80	esemberiza caret ku nkomerero ya field
+81	esemberiza caret ku ntandikwa y'ekigambo ekiri mu maaso gaago
+82	esemberiza caret ku nkomerero y'ekigambo ekiri mu maaso gaago
+83	okununonya okwakozesebwa mu maaso ga guno
+84	okununonya okwakozesebwa mu maaso ga guno
+85	esangula field
+86	esala biri ebirondeddwa
+87	eddamu okukola oba okudda mu edit ey'emabega
+88	eyongerayo okuronda n'ebigambo
+89	epasta okuva ku clipboard
+90	right-click field: endongo ya liste · right-click row: by'okukola
+91	egulawo emu ku biri 9 eby'oluberyeberye
+92	egulawo settings
+93	esalamu molongo empya (input.newline); egulawo folda n'ekisumuluzo ekirala n'ekiba newline
+94	epaja liste, oba preview ng'eyo eguddewo
+95	esangula ekyaluganda ekiri ku caret
+96	eronda row n'esemberiza: batch kopi (Ctrl+C) ne star (Ctrl+D)
+97	ekyusa ku tab 1–9
+98	esemberiza tab ey'okukola ku kkono / ddyo
+99	esemberiza caret: ekyaluganda ekimu, ntandikwa ne nkomerero, n'ebigambo
+100	esukula command oba ekigambo kya filtre
+101	okununonya okwakozesebwa mu maaso, emabega n'emaiso
+102	egulawo era eggalira obuyambi buno
+103	eronda row eri wansi wa pointer; ekola ekintu mu column ey'ebikolwa
+104	egulawo
+105	esemberiza okuronda malongo asatu; esoga preview ng'eyo eguddewo
+106	zoom in / out / reset (oba Ctrl+wheel)
+107	terina tab {n}
+108	terina biri {n}
+109	split preview ewetaaga obubiri obusukka 100 columns
+110	paste ye kili ya terminal (mbala mingi Ctrl+Shift+V)
+111	>daemon etandika
+112	etandika daemon…
+113	daemon etandika; field eddamu mangu ng'eyo etandise
+114	daemon ekyuse okukozesa te:
+115	rgy-autostart terina wano wansi wa launcher, daemon etandika te okuva wano
+116	login entry ya launcher ekuzibwa te: {}
+117	bili biri wano · Esc edda emabega
+118	Luka ba file, ba app oba ba command…
+119	{} eguddewo te ({})
+120	terina kifo bwa bikolwa
+121	lininisi eguze surface translucent
+124	clipboard eri mu kukola
+125	clipboard terina biri
+126	clipboard esangulwa te
+127	memory ya clipboard ewetaaga te
+128	memory ya clipboard ekuzibwa te
+129	ekubo ligenda te ku clipboard
+130	terina biri bya kupasta
+131	ekubo likoppyedwa
+132	erinnya likoppyedwa
+133	ekubo lya folda likoppyedwa
+134	content ekoppyedwa
+135	{count} ebikubo bikoppyedwa
+136	tab eterekezeddwa: {name}
+137	tab epiniddwa: {name}
+138	tab e-unpin: {name}
+139	tab eziguddewo: {name}
+140	terina tab eziggaliddwa mangu ez'okugulawo
+141	tab “{name}” epiniddwa (unpin mu maaso g'okuggalira)
+142	tab edduplikiddwa: {name}
+143	tab e-update: {name}
+144	ekuzibwa editor te: {e}
+145	terminal eguddewo
+146	okuronda kukoppyedwa
+147	terina biri
+148	terina biri birondeddwa
+149	histware esomeddwa te: {err}
+150	histware eterekezeddwa te: {reason}
+151	settings esomeddwa te: {err}
+152	shortcut ey'ensi yonna etandikiddwa te: {reason}
+153	histware
+154	histware ey'okununonya esomeddwa te: {err}
+155	histware ey'okununonya eterekezeddwa te: {reason}
+156	file esomeddwa te: {e}
+157	binary file · {}
+158	{} bytes
+159	{} byte
+160	{} entries
+161	{} entry
+162	(file ey'obusana)
+163	… {} malongo waggulu
+164	rgxy — luka ba file, ba app oba ba command
+166	Luka
+167	Settings
+168	Edit settings.json
+169	Teka
+170	print ekubo
+171	folda egikuumira
+172	ekubo, bwa kopi
+173	malongo g'oluberyeberye g'e file
+174	liste eno
+175	settings, mu file
+176	tandika daemon na: rgy-autostart install
+177	settings ziba wano mu {}
+178	bili
+179	etunu oba okuva mu session
+180	eggalira panel, oluvannyuma etunu liboso ya session okusooka
+181	okuva mu rgy?
+182	terminal edda emabega ku shell
+183	← → · y okuva · n kuggala · Esc okugulawo
+184	okuva
+185	kuggala
+186	↑ ↓ okuronda · Tab esukula · Enter ekola · Esc eggalira
+187	command etamanyiddwa
+188	terina biri by'okukola
+189	folda
+190	terminal egulawo folda te — eno y'egikuumira:
+191	kopi
+192	terminal terina clipboard — kopi ekubo wano:
+193	preview — {}
+194	eguddewo
+195	eguddewo {} na pulogulaamu yaayo ey'oluberyeberye
+196	ekuzibwa {} te: {}
+197	eguddewo folda egikuumira {}
+198	ekuzibwa folda ya {} te: {}
+199	gulawo terminal
+200	eguddewo terminal bwa {}
+201	ekuzibwa terminal bwa {} te: {}
+202	terminal egulawo shell te mu mode eno — folda: {}
+203	ekoppyedwa {} ku clipboard
+204	ewandiikiddwa {} ku clipboard ya terminal
+205	ekoppyedwa {} ku clipboard te: {}
+206	paste
+207	clipboard terina biri — paste na kili ya terminal yo
+208	by'okukola — {}
+209	↑ ↓ okuronda · Enter ekola · Esc eggalira
+210	← → kyusa · ↑ ↓ okuronda · Esc eggalira
+211	settings ziterekezeddwa
+212	settings ziterekezeddwa te: {}
+213	nyiga okununonya
+214	nyiga okununonya · > commands · / palette · F1 bili
+215	{} files ne folda
+216	{} file oba folda
+217	ntalo etamanyiddwa
+218	ezinonya…
+219	{} biri
+220	{} biri
+221	{} eyerekedwa · ezibaddewo endala
+222	{} eyerekedwa · ezibaddewo endala
+223	[cloud]
+225	ya "{query}"
+226	ba nnyinnya
+227	biri
+228	esoma…
+229	thread etunu daemon efudde
+230	rgx ewedde bubi: {e}
+231	by'okukola birina kili
+232	↑ ↓ okuronda · Tab esukula · Enter ekola · Esc eggalira
+233	Starred files
+234	Theme
+235	Kotyola mu .rgyignore
+236	Etiiddwa {pattern} mu .rgyignore
+237	Ekuzibwa .rgyignore te: {e}
+238	okuronda theme
+239	dark
+240	light
+241	Ba Themes
+242	↑ ↓ preview · Enter ekola · Esc eggalira
+243	theme etereddwa ku {name}
+244	theme etamanyiddwa: {name}
+245	--theme ewetaaga erinnya lya theme
+246	theme etereddwa mu settings.json
+247	oluberyeberye
+248	avg
+251	wandiika command: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	command etamanyiddwa: >{name}
+253	Settings
+254	theme
+255	width
+256	malongo
+257	posisiyo
+258	translucency
+260	ba tab
+261	+ ya ba tab
+262	kuma okununonya buli tab
+263	kkono
+264	ddyo
+265	erinnya lya tab
+266	filters ya tab
+267	langi ya tab
+268	tab ya nnyinnya
+269	langi ya default
+271	auto
+272	tab ey'emaiso
+273	tab ey'emabega
+274	tab empya
+275	ggalira tab
+276	star
+277	tab ey'emaiso
+278	tab ey'emabega
+279	tab empya
+280	eggalira tab ey'okukola
+281	esala star ku file ey'okukola, oba esala star
+282	e-star: {path}
+283	star esaliddwa: {path}
+284	esangula ekigambo
+285	esangula ekigambo mu maaso
+286	esangula
+287	eronda biri byonna
+288	caret ku ntandikwa
+289	caret ku nkomerero
+290	ekigambo ku kkono
+291	ekigambo ku ddyo
+292	histware ey'emabega
+293	histware ey'emaiso
+294	nyiga kili…
+295	kili eyo terina launcher gy'amanyi
+296	gulawo na
+297	double-tap lininisi
+298	theme ya terminal
+299	theme ya picker
+300	picker arguments
+301	auto dark theme
+302	auto light theme
+303	liboso ya bar ey'obusana
+304	layout ya preview
+305	auto
+306	hint
+307	nkadde
+308	stars
+309	overlay
+310	split
+311	fast scroll
+312	Esc esangula okununonya liboso
+313	kili ya multiline
+314	Shift+Enter
+317	Enter (Ctrl+Enter egulawo)
+319	erekedwa byonna
+320	kuma duplicates
+321	kuma byonna
+322	cloud files
+323	erekedwa byonna
+324	kuma cloud
+325	cloud kaka
+326	zongisa defaults
+327	nyiga Enter oba → lisusu okuzongisa defaults
+328	gulawo settings.json
+330	eguddewo {path}
+331	timing display
+332	graph + stats
+333	last + average
+334	last kaka
+335	stats kaka
+336	ebisikiddwa
+337	style ya graph ya timing
+338	vector bars
+339	unicode blocks
+340	corner ya lininisi
+341	rounded
+342	sharp
+343	mouse hover highlight
+344	resize edge guide
+345	width ekuzibwa mu settings.json
+346	width e-reset ku default
+347	zoom {pct}%
+348	zoom e-reset ku 100%
+349	overlay.zoom ekuzibwa mu settings.json
+350	advanced
+351	kuma daemon era oggalire buli searchd
+352	index
+353	sangula index era ozimbe lisusu
+354	nyiga Enter oba → lisusu okusangula
+355	esangula index…
+356	sync index kati
+357	index ezimbiddwa lisusu: {}
+358	index ezimbiddwa lisusu te: {}
+359	terina index ya kuzimba lisusu
+360	terminal ezimba lisusu index ey'eyo te
+361	export settings ne stars
+362	import settings ne stars
+363	nyiga Enter oba → lisusu okukyusa settings ne stars
+364	settings ne {} e-export mu {path}
+365	import: settings ne {} okuva mu {path} ekyuse biri ebibadde wano
+366	terina import, era terina biri byakyuse: {reason}
+367	1 star
+368	{} stars
+369	terina index
+370	esangulwa: {}
+371	terina biri by'okusangula: index ebadde ewedde
+372	index esangulwa te: {}
+373	{} file
+374	{} files
+375	okukuzibwa kulemye, yango wana terina kiggalirwa:
+376	nga administrator, tandika:
+377	service eziggaliddwa era terina searchd ey'okutandika eno etambula
+378	service eziggaliddwa, naye searchd etambula:
+379	buli searchd ey'okutandika eno ewedde, naye service eziggaliddwa te
+380	terina biri by'okukuzibwa: service eziggaliddwa te era searchd etambula:
+381	service eziggaliddwa te
+382	terina searchd eyasigaddeyo
+383	etambula:
+384	on
+385	off
+386	settings ziterekezeddwa te: {reason}
+387	hotkey ekuzibwa te: {reason}
+388	Wayland hotkey portal ewetaaga gdbus, eteyingiziddwa; gatta kili ku `rgxy --toggle` mu compositor yo
+389	session eno ey'e Wayland terina GlobalShortcuts portal; gatta kili ku `rgxy --toggle` mu compositor yo
+390	Wayland portal eguze hotkey; gatta kili ku `rgxy --toggle` mu compositor yo
+391	Wayland portal esuki okuyitamu, yango wana hotkey ewedde; gatta kili ku `rgxy --toggle` mu compositor yo
+392	okukyusa langi kugulawo te: {reason}
+393	{key} etereddwa mu settings.json: edite wano
+394	defaults zizongeddwa, okuggyako bili eby'eteddwa mu settings.json
+395	erinnya
+396	filters
+397	langi
+398	Up/Down okuronda filtre · Enter ekola · Tab esukula field · Esc eggalira
+399	Enter eterekeza tab · Tab esukula field · Esc eggalira
+400	strip ejjudde: {count} tabs z'ebiri eby'okwerekeka
+401	endongo ya liste
+402	boluki ey'okumanyi
+403	erinnya (A–Z)
+404	e-modify (empya liboso)
+405	endongo ya index
+406	✓
+407	--pick ewetaaga --query: picker esala ba biri by'okununonya
+408	adresse ya daemon etamanyiddwa: XDG_CACHE_HOME oba HOME etereddwa te
+409	--fzf-binary ewetaaga ekubo
+410	--fzf-arg ewetaaga argument
+411	--query ewetaaga biri
+412	--limit ewetaaga namba
+413	--limit ewetaaga namba: {value}
+414	--endpoint ewetaaga adresse
+415	option etamanyiddwa `{other}`
+416	endpoint etamanyiddwa: {text} (kozesa pipe:<name>, uds:<path> oba stdio)
+417	okuwandiika kulemye: {err}
+418	picker ewetaaga terminal
+419	okununonya tekutuuse ku picker: {e}
+420	terina lininisi ey'okwerekeka; terminal interface ye ndala
+421	lininisi ey'okulala erina backend mu Windows, Linux ne FreeBSD; terminal interface ye ndala wano
+422	rgxy: launcher etambula dda; etusiddwa okudda mu maaso
+423	rgxy: launcher etambula dda, ate n'eyitamu te; kozesa hotkey yayo oba icon yayo
+424	1 entry
+425	{} entries
+426	ago
+427	langi
+428	auto (system)
+429	langi: {}
+430	langi ekuzibwa mu settings.json

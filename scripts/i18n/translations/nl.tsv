@@ -1,0 +1,418 @@
+0	Openen
+1	Map openen
+2	Openen in editor
+3	Terminal hier openen
+4	Pad kopiëren
+5	Naam kopiëren
+6	Mappad kopiëren
+7	Voorbeeldinhoud kopiëren
+8	Voorbeeld
+9	Nieuw tabblad
+10	Tabblad bewerken
+11	Tabblad dupliceren
+12	Gesloten tabblad opnieuw openen
+13	Tabblad vastmaken / losmaken
+14	Tabblad sluiten
+15	Andere tabbladen sluiten
+16	Tabblad naar links verplaatsen
+17	Tabblad naar rechts verplaatsen
+18	Tabbladkleur wisselen
+19	Tabblad opslaan
+20	Zoekmodus wisselen
+21	Gesplitst voorbeeld wisselen
+22	Acties
+23	De daemon starten
+24	{} heeft geen voorbeeld
+25	een map
+26	een document
+27	een afbeelding
+28	een video
+29	een audiobestand
+30	een programma
+31	een bestand
+32	adapters
+34	geen inhoud
+35	geen verbinding met de daemon
+36	de daemon is aan het opstarten; de eerste index wordt opgebouwd
+37	de daemon antwoordde niet op tijd: {e}
+38	de daemon antwoordde slecht: {e}
+39	geen daemon in {}; {}
+40	namen worden lokaal doorzocht ({}); inhoud zoeken vereist de daemon; scope: {}
+41	index gelezen van schijf, {} oud, {}
+42	index opgebouwd, {} oud, {}
+43	opgebouwd in {}
+44	cache gelezen in {}
+45	Lokale index voorbereiden…
+46	Lokale index opbouwen…
+47	nog niet gescand: de eerste zoekopdracht bouwt deze op
+48	index wordt op de achtergrond gestart
+49	index wordt op de achtergrond voorbereid
+50	index wordt op de achtergrond opgebouwd
+51	het scannen mislukte: {}
+52	de boom wordt niet langer gevolgd door de daemon
+53	de daemon volgt deze boom niet: de index is een momentopname
+54	de naamzoekopdracht mislukte
+55	de inhoudzoekopdracht mislukte
+56	de naamhelft gaf geen resultaat; er zijn geen bestanden om te lezen
+57	rgx antwoordt alleen over de scope van een naamzoekopdracht, en zonder de daemon was er helemaal geen zoekopdracht
+58	de inhoudslaag heeft de daemon (searchd) of rgx op het PATH nodig
+59	er was geen tijd meer voor rgx
+60	de scope werd te laat gereed: het venster is {}
+61	de scope was niet gereed in {}
+62	de scope was niet gereed
+63	rgx beantwoordt geen symboolzoekopdrachten
+64	rgx kon niet worden uitgevoerd: {e}
+65	rgx gaf niets terug
+66	rgx mislukte ({status})
+67	rgx antwoordde niet in {}
+68	rgx eindigde zonder antwoord
+69	geen resultaten voor “{}”
+70	tabblad “{tab}” filters {filters} · Ctrl+Tab om te wisselen
+71	nog geen sterbestanden · druk op Ctrl+D op een resultaat om het te sterren
+72	typ om te zoeken · > voor opdrachten · F1 voor de toetsen
+73	opent en sluit het venster
+74	verplaatst de selectie
+75	sluit de hulp, het voorbeeld, het menu, en dan het venster
+76	verwijdert het woord voor het caret
+77	verwijdert het woord na het caret
+78	selecteert alle tekst in het veld
+79	verplaatst het caret naar het begin van het veld
+80	verplaatst het caret naar het einde van het veld
+81	verplaatst het caret naar het begin van het woord ervoor
+82	verplaatst het caret naar het einde van het woord erna
+83	de zoekopdracht gebruikt vóór deze
+84	de zoekopdracht gebruikt na deze
+85	maakt het veld leeg
+86	knipt de geselecteerde tekst
+87	maakt de laatste bewerking ongedaan of voert deze opnieuw uit
+88	breidt de selectie uit met woorden
+89	plakt vanuit het klembord
+90	rechtermuisklik veld: lijstvolgorde · rechtermuisklik rij: acties
+91	opent een van de eerste 9 resultaten
+92	opent instellingen
+93	voegt een nieuwe regel in (input.newline); opent de map wanneer een andere toets de nieuwe regel is
+94	paginaat de lijst, of het voorbeeld wanneer er een open is
+95	verwijdert het teken bij het caret
+96	markeert de rij en verplaatst: batch kopiëren (Ctrl+C) en sterren (Ctrl+D)
+97	wisselt naar tabblad 1–9
+98	verplaatst het actieve tabblad links / rechts
+99	verplaatst het caret: één teken, het begin en het einde, per woord
+100	voltooit een opdracht of een filterwoord
+101	de zoekopdrachten die u eerder gebruikte, terug en vooruit
+102	opent en sluit deze hulp
+103	selecteert de rij onder de aanwijzer; voert een actie uit in de actiekolom
+104	opent het
+105	verplaatst de selectie drie rijen per keer; scrollt door het voorbeeld wanneer er een open is
+106	in- / uitzoomen / resetten (of Ctrl+wiel)
+107	geen tabblad {n}
+108	geen resultaat {n}
+109	het gesplitste voorbeeld heeft ten minste 100 kolommen nodig
+110	plakken is de eigen toets van de terminal (vaak Ctrl+Shift+V)
+111	>daemon start het
+112	de daemon starten…
+113	de daemon is aan het opstarten; het veld antwoordt zodra deze is opgestart
+114	de daemon kon niet worden geregistreerd:
+115	rgy-autostart staat niet naast de launcher, dus de daemon kan hier niet vandaan worden gestart
+116	het inlogitem van de launcher kon niet worden geschreven: {}
+117	de toetsen staan hier vermeld · Esc gaat terug
+118	Zoek bestanden, apps of opdrachten…
+119	{} kon niet worden geopend ({})
+120	geen ruimte voor de acties
+121	het scherm weigerde het doorschijnende oppervlak
+124	het klembord is bezet
+125	het klembord bevat geen tekst
+126	het klembord kon niet worden geleegd
+127	het klembordgeheugen kon niet worden gereserveerd
+128	het klembordgeheugen kon niet worden vergrendeld
+129	het pad kon niet naar het klembord
+130	niets om te plakken
+131	pad gekopieerd
+132	naam gekopieerd
+133	mappad gekopieerd
+134	inhoud gekopieerd
+135	{count} paden gekopieerd
+136	tabblad opgeslagen: {name}
+137	vastgemaakt tabblad: {name}
+138	losgemaakt tabblad: {name}
+139	opnieuw geopend tabblad: {name}
+140	geen recent gesloten tabblad om opnieuw te openen
+141	tabblad “{name}” is vastgemaakt (losmaken voor sluiten)
+142	gedupliceerd tabblad: {name}
+143	bijgewerkt tabblad: {name}
+144	kon editor niet starten: {e}
+145	terminal geopend
+146	selectie gekopieerd
+147	geen resultaat
+148	geen resultaat geselecteerd
+149	de geschiedenis kon niet worden gelezen: {err}
+150	de geschiedenis is niet opgeslagen: {reason}
+151	de instellingen konden niet worden gelezen: {err}
+152	de globale sneltoets is niet geïnstalleerd: {reason}
+153	geschiedenis
+154	de zoekgeschiedenis kon niet worden gelezen: {err}
+155	de zoekgeschiedenis is niet opgeslagen: {reason}
+156	het bestand kon niet worden gelezen: {e}
+157	binair bestand · {}
+158	{} bytes
+159	{} byte
+160	{} vermeldingen
+161	{} vermelding
+162	(leeg bestand)
+163	… {} regels erboven
+164	rgxy — zoek bestanden, apps of opdrachten
+166	Zoeken
+167	Instellingen
+168	settings.json bewerken
+169	Afsluiten
+170	druk het pad af
+171	de map die het bevat
+172	het pad, om te kopiëren
+173	de eerste regels van het bestand
+174	deze lijst
+175	de instellingen, in het bestand
+176	start de daemon met: rgy-autostart install
+177	de instellingen bevinden zich in {}
+178	toetsen
+179	vraagt of de sessie moet worden verlaten
+180	sluit het paneel, vraagt dan voordat de sessie eindigt
+181	rgy verlaten?
+182	de terminal keert terug naar de shell
+183	← → · y verlaten · n blijven · Esc blijft
+184	verlaten
+185	blijven
+186	↑ ↓ kiezen · Tab voltooien · Enter uitvoeren · Esc sluiten
+187	onbekende opdracht
+188	niets om op te acteren
+189	map
+190	de terminal kan geen map openen — dit is de map die deze bevat:
+191	kopiëren
+192	de terminal heeft geen klembord — kopieer het pad van hier:
+193	voorbeeld — {}
+194	geopend
+195	{} geopend met het standaardprogramma
+196	kon {} niet openen: {}
+197	de map geopend die {} bevat
+198	kon de map van {} niet openen: {}
+199	terminal openen
+200	een terminal geopend voor {}
+201	kon geen terminal openen voor {}: {}
+202	de terminal kan in deze modus geen shell openen — map: {}
+203	{} gekopieerd naar het klembord
+204	{} geschreven naar het klembord van de terminal
+205	kon {} niet naar het klembord kopiëren: {}
+206	plakken
+207	het klembord bevat geen tekst — plak met de sneltoets van uw terminal
+208	acties — {}
+209	↑ ↓ verplaatsen · Enter uitvoeren · Esc sluiten
+210	← → wijzigen · ↑ ↓ verplaatsen · Esc sluiten
+211	de instellingen zijn opgeslagen
+212	de instellingen zijn niet opgeslagen: {}
+213	typ om te zoeken
+214	typ om te zoeken · > opdrachten · / palet · F1 toetsen
+215	{} bestanden en mappen
+216	{} bestand of map
+217	aantal niet bekend
+218	bezig met zoeken…
+219	{} resultaten
+220	{} resultaat
+221	{} getoond · er zijn er meer
+222	{} getoond · er zijn er meer
+223	[cloud]
+225	van "{query}"
+226	namen
+227	inhoud
+228	bezig met lezen…
+229	de thread die de daemon bevraagt, is gestorven
+230	rgx eindigde slecht: {e}
+231	de acties hebben het toetsenbord
+232	↑ ↓ kiezen · Tab voltooien · Enter uitvoeren · Esc sluiten
+233	Sterbestanden
+234	Thema
+235	Negeren in .rgyignore
+236	{pattern} toegevoegd aan .rgyignore
+237	Kon .rgyignore niet bijwerken: {e}
+238	kies thema
+239	donker
+240	licht
+241	Thema's
+242	↑ ↓ voorbeeld · Enter toepassen · Esc annuleren
+243	thema ingesteld op {name}
+244	onbekend thema: {name}
+245	--theme heeft een themanaam nodig
+246	thema is ingesteld in settings.json
+247	eerste
+248	gem
+251	schrijf een opdracht: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	onbekende opdracht: >{name}
+253	Instellingen
+254	thema
+255	breedte
+256	rijen
+257	positie
+258	doorschijnendheid
+260	tabbladen
+261	de + van de tabbladen
+262	zoekopdracht per tabblad behouden
+263	links
+264	rechts
+265	tabbladnaam
+266	tabbladfilters
+267	tabbladtalen
+268	tabbladvolgorde
+269	standaardtalen
+271	auto
+272	volgend tabblad
+273	vorig tabblad
+274	nieuw tabblad
+275	tabblad sluiten
+276	ster
+277	volgend tabblad
+278	vorig tabblad
+279	nieuw tabblad
+280	sluit het actieve tabblad
+281	ster het geselecteerde bestand, of verwijdert de ster
+282	gesterred: {path}
+283	de ster is verwijderd: {path}
+284	woord verwijderen
+285	woord na verwijderen
+286	wissen
+287	alles selecteren
+288	caret naar begin
+289	caret naar einde
+290	woord links
+291	woord rechts
+292	geschiedenis terug
+293	geschiedenis vooruit
+294	druk op een toets…
+295	die toets kent de launcher niet
+296	openen met
+297	dubbeltik venster
+298	terminalthema
+299	kiezer-thema
+300	kiezer-argumenten
+301	auto donker thema
+302	auto licht thema
+303	weergave lege balk
+304	voorbeeldlay-out
+305	auto
+306	hint
+307	recent
+308	sterren
+309	overlay
+310	splitsen
+311	snel scrollen
+312	Esc wist eerst de zoekopdracht
+313	meerdere regels toets
+314	Shift+Enter
+317	Enter (Ctrl+Enter opent)
+319	alles tonen
+320	dubbelen verbergen
+321	alles verbergen
+322	cloud-bestanden
+323	alles tonen
+324	cloud verbergen
+325	alleen cloud
+326	standaarden herstellen
+327	druk nogmaals op Enter of → om de standaarden te herstellen
+328	settings.json openen
+330	geopend {path}
+331	timing-weergave
+332	grafiek + statistieken
+333	laatste + gemiddelde
+334	alleen laatste
+335	alleen statistieken
+336	verborgen
+337	stijl timing-grafiek
+338	vectorbalken
+339	unicode-blokken
+340	vensterhoeken
+341	afgerond
+342	scherp
+343	markering muisaanwijzer
+344	gids voor randgrootte
+345	breedte is vergrendeld in settings.json
+346	breedte gereset naar standaard
+347	zoom {pct}%
+348	zoom gereset naar 100%
+349	overlay.zoom is vergrendeld in settings.json
+350	geavanceerd
+351	stop de daemon en sluit elke searchd
+352	index
+353	verwijder de index en bouw deze opnieuw op
+354	druk nogmaals op Enter of → om te verwijderen
+355	index verwijderen…
+356	synchroniseer de index nu
+357	index opnieuw opgebouwd: {}
+358	de index kon niet opnieuw worden opgebouwd: {}
+359	er is geen index om opnieuw op te bouwen
+360	de terminal kan een index die hij niet bezit niet opnieuw opbouwen
+361	instellingen en sterren exporteren
+362	instellingen en sterren importeren
+363	druk nogmaals op Enter of → om instellingen en sterren te vervangen
+364	instellingen en {} geëxporteerd naar {path}
+365	geïmporteerd: de instellingen en de {} van {path} hebben vervangen wat hier stond
+366	er is niets geïmporteerd, en er is niets gewijzigd: {reason}
+367	1 ster
+368	{} sterren
+369	er is geen index
+370	verwijderd: {}
+371	niets te verwijderen: de index was al weg
+372	de index is niet verwijderd: {}
+373	{} bestand
+374	{} bestanden
+375	de verhoging werd geweigerd, dus er werd niets gestopt:
+376	als beheerder, voer uit:
+377	de service is gestopt en er draait geen searchd van deze installatie
+378	de service is gestopt, maar er draait nog steeds een searchd:
+379	elke searchd van deze installatie is weg, maar de service is niet gestopt
+380	er is niets vrijgemaakt: de service is niet gestopt en er draait nog steeds een searchd:
+381	de service is niet gestopt
+382	geen searchd meer over
+383	draait nog steeds:
+384	aan
+385	uit
+386	de instellingen zijn niet opgeslagen: {reason}
+387	de sneltoets kon niet worden ingeschakeld: {reason}
+388	het Wayland sneltoetspoortaal heeft gdbus nodig, dat niet is geïnstalleerd; bind een toets aan `rgxy --toggle` in uw compositor
+389	deze Wayland-sessie heeft geen GlobalShortcuts-portaal; bind een toets aan `rgxy --toggle` in uw compositor
+390	het Wayland-portaal weigerde de sneltoets; bind een toets aan `rgxy --toggle` in uw compositor
+391	het Wayland-portaal antwoordde niet meer, dus de sneltoets is uit; bind een toets aan `rgxy --toggle` in uw compositor
+392	kleuroverschrijvingen zijn moeilijk leesbaar: {reason}
+393	{key} is ingesteld in settings.json: bewerk het daar
+394	standaarden hersteld, behalve de toetsen ingesteld in settings.json
+395	naam
+396	filters
+397	talen
+398	Up/Down kies een filter · Enter neemt het · Tab wisselt veld · Esc annuleert
+399	Enter slaat tabblad op · Tab wisselt veld · Esc annuleert
+400	de strook is vol: {count} tabbladen is het maximum dat wordt getoond
+401	lijstvolgorde
+402	beste overeenkomst
+403	naam (A–Z)
+404	gewijzigd (nieuwste eerst)
+405	indexvolgorde
+406	✓
+407	--pick heeft --query nodig: een kiezer filtert de resultaten van een zoekopdracht
+408	het adres van de daemon is onbekend: noch XDG_CACHE_HOME noch HOME is ingesteld
+409	--fzf-binary heeft een pad nodig
+410	--fzf-arg heeft een argument nodig
+411	--query heeft wat tekst nodig
+412	--limit heeft een getal nodig
+413	--limit heeft een getal nodig: {value}
+414	--endpoint heeft een adres nodig
+415	onbekende optie `{other}`
+416	onbekend eindpunt: {text} (gebruik pipe:<name>, uds:<path> of stdio)
+417	het schrijven mislukte: {err}
+418	een kiezer heeft een terminal nodig
+419	de resultaten bereikten de kiezer niet: {e}
+420	geen grafisch scherm; de terminal-interface is het alternatief
+421	het zwevende venster heeft een backend op Windows, Linux en FreeBSD; de terminal-interface is hier het alternatief
+422	rgxy: de launcher draait al; er werd gevraagd om naar de voorgrond te komen
+423	rgxy: de launcher draait al, en hij antwoordde niet; gebruik zijn sneltoets of zijn icoon
+424	1 vermelding
+425	{} vermeldingen
+426	geleden
+427	taal
+428	auto (systeem)
+429	taal: {}
+430	taal is vergrendeld in settings.json

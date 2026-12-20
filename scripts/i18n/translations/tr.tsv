@@ -1,0 +1,418 @@
+0	Aç
+1	Klasörü aç
+2	Düzenleyicide aç
+3	Terminali burada aç
+4	Yolu kopyala
+5	İsmi kopyala
+6	Klasör yolunu kopyala
+7	Önizleme içeriğini kopyala
+8	Önizleme
+9	Yeni sekme
+10	Sekmeyi düzenle
+11	Sekmeyi çoğalt
+12	Kapatılan sekmeyi yeniden aç
+13	Sekmeyi sabitle / sabitlemeyi kaldır
+14	Sekmeyi kapat
+15	Diğer sekmeleri kapat
+16	Sekmeyi sola taşı
+17	Sekmeyi sağa taşı
+18	Sekme rengini değiştir
+19	Sekmeyi kaydet
+20	Arama modunu değiştir
+21	Bölünmüş önizlemeyi aç/kapat
+22	Eylemler
+23	Arka plan sürecini (daemon) başlat
+24	{}-in önizlemesi yok
+25	bir klasör
+26	bir belge
+27	bir resim
+28	bir video
+29	bir ses dosyası
+30	bir program
+31	bir dosya
+32	adaptörler
+34	içerik yok
+35	arka plan sürecine (daemon) bağlantı yok
+36	arka plan süreci (daemon) başlatılıyor; ilk dizini oluşturuluyor
+37	arka plan süreci (daemon) zamanında yanıt vermedi: {e}
+38	arka plan süreci (daemon) hatalı yanıt verdi: {e}
+39	{}-de arka plan süreci (daemon) yok; {}
+40	isimler yerel olarak aranıyor ({}); içerik araması arka plan süreci (daemon) gerektirir; kapsam: {}
+41	dizin diskten okundu, {} eski, {}
+42	dizin oluşturuldu, {} eski, {}
+43	{} içinde oluşturuldu
+44	önbellek {} içinde okundu
+45	Yerel dizin hazırlanıyor…
+46	Yerel dizin oluşturuluyor…
+47	henüz taranmadı: ilk arama bunu oluşturur
+48	dizin arka planda başlatılıyor
+49	dizin arka planda hazırlanıyor
+50	dizin arka planda oluşturuluyor
+51	tarama başarısız: {}
+52	ağaç artık arka plan süreci (daemon) tarafından izlenmiyor
+53	arka plan süreci (daemon) bu ağacı izlemiyor: dizin bir anlık görüntüdür (snapshot)
+54	isim arama başarısız oldu
+55	içerik arama başarısız oldu
+56	isim kısmı sonuç vermedi; okunacak dosya yok
+57	rgx sadece bir isim aramasının kapsamı dahilinde yanıt verir ve arka plan süreci (daemon) olmadan hiç arama yapılmadı
+58	içerik katmanı arka plan süreci (daemon) (searchd) veya PATH üzerinde rgx gerektirir
+59	rgx için zaman kalmadı
+60	kapsam çok geç hazır oldu: pencere {}
+61	kapsam {} içinde hazır olmadı
+62	kapsam hazır olmadı
+63	rgx sembol sorgularını yanıtlamaz
+64	rgx çalıştırılamadı: {e}
+65	rgx hiçbir şey döndürmedi
+66	rgx başarısız oldu ({status})
+67	rgx {} içinde yanıt vermedi
+68	rgx yanıt vermeden sona erdi
+69	“{}” için sonuç bulunamadı
+70	“{tab}” sekmesi {filters} filtreleri · değiştirmek için Ctrl+Tab
+71	henüz yıldızlı dosya yok · yıldız eklemek için bir sonuç üzerinde Ctrl+D tuşuna basın
+72	aramak için yazın · komutlar için > · tuşlar için F1
+73	pencereyi açar ve kapatır
+74	seçimi taşır
+75	yardımı, önizlemeyi, menüyü ve ardından pencereyi kapatır
+76	imleçten önceki kelimeyi siler
+77	imleçten sonraki kelimeyi siler
+78	alandaki tüm metni seçer
+79	imleci alanın başına taşır
+80	imleci alanın sonuna taşır
+81	imleci önceki kelimenin başına taşır
+82	imleci sonraki kelimenin sonuna taşır
+83	bundan önce kullanılan sorgu
+84	bundan sonra kullanılan sorgu
+85	alanı boşaltır
+86	seçilen metni keser
+87	son düzenlemeyi geri alır veya yineler
+88	seçimi kelimelere göre genişletir
+89	panodan yapıştırır
+90	alana sağ tık: liste sırası · satıra sağ tık: eylemler
+91	ilk 9 sonuçtan birini açar
+92	ayarları açar
+93	yeni bir satır ekler (input.newline); başka bir tuş yeni satır olduğunda klasörü açar
+94	listeyi sayfalandırır veya biri açıksa önizlemeyi sayfalandırır
+95	imleçteki karakteri siler
+96	satırı işaretler ve taşır: toplu kopyalama (Ctrl+C) ve yıldız (Ctrl+D)
+97	1–9 arası sekmelere geçer
+98	aktif sekmeyi sola / sağa taşır
+99	imleci taşır: bir karakter, başı ve sonu, kelimelere göre
+100	bir komutu veya filtre kelimesini tamamlar
+101	daha önce kullandığınız sorgular, geri ve ileri
+102	bu yardımı açar ve kapatır
+103	işaretçinin altındaki satırı seçer; eylemler sütununda bir eylem çalıştırır
+104	onu açar
+105	seçimi üç satır kaydırır; biri açıksa önizlemeyi kaydırır
+106	yakınlaştır / uzaklaştır / sıfırla (veya Ctrl+tekerlek)
+107	{n} sekmesi yok
+108	{n} sonuç yok
+109	bölünmüş önizleme için en az 100 sütun gerekir
+110	yapıştırma terminalin kendi tuşudur (genellikle Ctrl+Shift+V)
+111	>daemon onu başlatır
+112	arka plan süreci (daemon) başlatılıyor…
+113	arka plan süreci (daemon) başlatılıyor; alan hazır olduğu anda yanıt verir
+114	arka plan süreci (daemon) kaydedilemedi:
+115	rgy-autostart başlatıcının yanında değil, bu yüzden arka plan süreci (daemon) buradan başlatılamaz
+116	başlatıcının giriş kaydı yazılamadı: {}
+117	tuşlar burada listelenmiştir · Esc geri gider
+118	Dosyaları, uygulamaları veya komutları arayın…
+119	{} açılamadı ({})
+120	eylemler için yer yok
+121	ekran yarı saydam yüzeyi reddetti
+124	pano meşgul
+125	panoda metin yok
+126	pano boşaltılamadı
+127	pano belleği ayrılamadı
+128	pano belleği kilitlenemedi
+129	yol panoya gidemedi
+130	yapıştırılacak bir şey yok
+131	yol kopyalandı
+132	isim kopyalandı
+133	klasör yolu kopyalandı
+134	içerik kopyalandı
+135	{count} yol kopyalandı
+136	sekme kaydedildi: {name}
+137	sabitlenmiş sekme: {name}
+138	sabitlemesi kaldırılan sekme: {name}
+139	yeniden açılan sekme: {name}
+140	yeniden açılacak yakın zamanda kapatılmış sekme yok
+141	“{name}” sekmesi sabitlenmiş (kapatmadan önce sabitlemeyi kaldırın)
+142	çoğaltılmış sekme: {name}
+143	güncellenmiş sekme: {name}
+144	düzenleyici başlatılamadı: {e}
+145	terminal açıldı
+146	seçim kopyalandı
+147	sonuç yok
+148	sonuç seçilmedi
+149	geçmiş okunamadı: {err}
+150	geçmiş kaydedilmedi: {reason}
+151	ayarlar okunamadı: {err}
+152	genel kısayol yüklenmedi: {reason}
+153	geçmiş
+154	sorgu geçmişi okunamadı: {err}
+155	sorgu geçmişi kaydedilmedi: {reason}
+156	dosya okunamadı: {e}
+157	ikili dosya · {}
+158	{} bayt
+159	{} bayt
+160	{} girdi
+161	{} girdi
+162	(boş dosya)
+163	… {} satır yukarıda
+164	rgxy — dosyaları, uygulamaları veya komutları arayın
+166	Arama
+167	Ayarlar
+168	settings.json dosyasını düzenle
+169	Çıkış
+170	yolu yazdır
+171	onu tutan klasör
+172	kopyalanacak yol
+173	dosyanın ilk satırları
+174	bu liste
+175	ayarlar, dosyada
+176	arka plan sürecini (daemon) şu komutla başlatın: rgy-autostart install
+177	ayarlar şurada bulunur: {}
+178	tuşlar
+179	oturumdan çıkılıp çıkılmayacağını sorar
+180	paneli kapatır, sonra oturum bitmeden önce sorar
+181	rgy'den çıkılsın mı?
+182	terminal kabuğa (shell) geri dönecek
+183	← → · y çık · n kal · Esc kal
+184	çık
+185	kal
+186	↑ ↓ seç · Tab tamamlar · Enter çalıştırır · Esc kapatır
+187	bilinmeyen komut
+188	üzerinde işlem yapılacak bir şey yok
+189	klasör
+190	terminal bir klasörü açamaz — onu tutan klasör budur:
+191	kopyala
+192	terminalin panosu yok — yolu buradan kopyalayın:
+193	önizleme — {}
+194	açıldı
+195	{} varsayılan programı ile açıldı
+196	{} açılamadı: {}
+197	{} dosyasını tutan klasör açıldı
+198	{} dosyasının klasörü açılamadı: {}
+199	terminali aç
+200	{} için bir terminal açıldı
+201	{} için bir terminal açılamadı: {}
+202	terminal bu modda bir kabuk (shell) açamaz — klasör: {}
+203	{} panoya kopyalandı
+204	{} terminalin panosuna yazıldı
+205	{} panoya kopyalanamadı: {}
+206	yapıştır
+207	panoda metin yok — terminalinizin kısayolu ile yapıştırın
+208	eylemler — {}
+209	↑ ↓ taşı · Enter çalıştırır · Esc kapatır
+210	← → değiştir · ↑ ↓ taşı · Esc kapatır
+211	ayarlar kaydedildi
+212	ayarlar kaydedilemedi: {}
+213	aramak için yazın
+214	aramak için yazın · > komutlar · / palet · F1 tuşlar
+215	{} dosya ve klasör
+216	{} dosya veya klasör
+217	sayı bilinmiyor
+218	aranıyor…
+219	{} sonuç
+220	{} sonuç
+221	{} gösteriliyor · daha fazlası var
+222	{} gösteriliyor · daha fazlası var
+223	[bulut]
+225	"{query}" hakkında
+226	isimler
+227	içerik
+228	okunuyor…
+229	arka plan sürecine (daemon) soran iş parçacığı öldü
+230	rgx kötü bitti: {e}
+231	eylemler klavyeyi aldı
+232	↑ ↓ seç · Tab tamamlar · Enter çalıştırır · Esc kapatır
+233	Yıldızlı dosyalar
+234	Tema
+235	.rgyignore dosyasında yoksay
+236	{pattern} .rgyignore dosyasına eklendi
+237	.rgyignore güncellenemedi: {e}
+238	tema seçin
+239	koyu
+240	açık
+241	Temalar
+242	↑ ↓ önizle · Enter uygular · Esc iptal eder
+243	tema {name} olarak ayarlandı
+244	bilinmeyen tema: {name}
+245	--theme bir tema ismi gerektirir
+246	tema settings.json dosyasında ayarlanır
+247	ilk
+248	ort
+251	bir komut yazın: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	bilinmeyen komut: >{name}
+253	Ayarlar
+254	tema
+255	genişlik
+256	satırlar
+257	konum
+258	yarı saydamlık
+260	sekmeler
+261	sekmelerin + işareti
+262	sekme başına sorguyu tut
+263	sol
+264	sağ
+265	sekme ismi
+266	sekme filtreleri
+267	sekme dilleri
+268	sekme sırası
+269	varsayılan diller
+271	otomatik
+272	sonraki sekme
+273	önceki sekme
+274	yeni sekme
+275	sekmeyi kapat
+276	yıldız
+277	sonraki sekme
+278	önceki sekme
+279	yeni sekme
+280	aktif sekmeyi kapatır
+281	seçilen dosyayı yıldızlar veya yıldızı geri alır
+282	yıldızlandı: {path}
+283	yıldız geri alındı: {path}
+284	kelimeyi sil
+285	sonrasındaki kelimeyi sil
+286	temizle
+287	tümünü seç
+288	imleci başa al
+289	imleci sona al
+290	sola kelime
+291	sağa kelime
+292	geçmiş geri
+293	geçmiş ileri
+294	bir tuşa basın…
+295	bu tuş başlatıcının bildiği bir tuş değil
+296	birlikte aç
+297	pencereye çift tıkla
+298	terminal teması
+299	seçici teması
+300	seçici argümanları
+301	otomatik koyu tema
+302	otomatik açık tema
+303	boş çubuk görünümü
+304	önizleme düzeni
+305	otomatik
+306	ipucu
+307	son
+308	yıldızlar
+309	katman (overlay)
+310	bölünmüş (split)
+311	hızlı kaydırma
+312	Esc önce sorguyu temizler
+313	çok satırlı tuş
+314	Shift+Enter
+317	Enter (Ctrl+Enter açar)
+319	tümünü göster
+320	kopyaları gizle
+321	tümünü gizle
+322	bulut dosyaları
+323	tümünü göster
+324	bulutu gizle
+325	sadece bulut
+326	varsayılanlara dön
+327	varsayılanlara dönmek için tekrar Enter veya → tuşuna basın
+328	settings.json dosyasını aç
+330	{path} açıldı
+331	zamanlama gösterimi
+332	grafik + istatistikler
+333	son + ortalama
+334	sadece son
+335	sadece istatistikler
+336	gizli
+337	zamanlama grafik stili
+338	vektör çubukları
+339	unicode blokları
+340	pencere köşeleri
+341	yuvarlatılmış
+342	keskin
+343	fare ile üzerine gelme vurgusu
+344	kenar boyutu kılavuzu
+345	genişlik settings.json dosyasında kilitli
+346	genişlik varsayılana sıfırlandı
+347	yakınlaştırma {pct}%
+348	yakınlaştırma %100'e sıfırlandı
+349	overlay.zoom settings.json dosyasında kilitli
+350	gelişmiş
+351	arka plan sürecini (daemon) durdur ve tüm searchd süreçlerini kapat
+352	dizin
+353	dizini sil ve yeniden oluştur
+354	silmek için tekrar Enter veya → tuşuna basın
+355	dizin siliniyor…
+356	dizini şimdi senkronize et
+357	dizin yeniden oluşturuldu: {}
+358	dizin yeniden oluşturulamadı: {}
+359	yeniden oluşturulacak dizin yok
+360	terminal sahip olmadığı bir dizini yeniden oluşturamaz
+361	ayarları ve yıldızları dışa aktar
+362	ayarları ve yıldızları içe aktar
+363	ayarları ve yıldızları değiştirmek için tekrar Enter veya → tuşuna basın
+364	ayarlar ve {} şuraya aktarıldı: {path}
+365	içe aktarıldı: {path} dosyasından gelen ayarlar ve {} buradakilerin yerini aldı
+366	hiçbir şey içe aktarılmadı ve hiçbir şey değişmedi: {reason}
+367	1 yıldız
+368	{} yıldız
+369	dizin yok
+370	silindi: {}
+371	silinecek bir şey yok: dizin zaten gitmişti
+372	dizin silinmedi: {}
+373	{} dosya
+374	{} dosya
+375	yükseltme reddedildi, bu yüzden hiçbir şey durdurulmadı:
+376	yönetici olarak çalıştırın:
+377	servis durduruldu ve bu kurulumun hiçbir searchd süreci çalışmıyor
+378	servis durduruldu, ancak bir searchd süreci hala çalışıyor:
+379	bu kurulumun her searchd süreci gitti, ancak servis durdurulmadı
+380	hiçbir şey serbest bırakılmadı: servis durdurulmadı ve bir searchd süreci hala çalışıyor:
+381	servis durdurulmadı
+382	searchd süreci kalmadı
+383	hala çalışıyor:
+384	açık
+385	kapalı
+386	ayarlar kaydedilmedi: {reason}
+387	kısayol tuşu silahlandırılamadı: {reason}
+388	Wayland kısayol tuşu portalı, yüklü olmayan gdbus'a ihtiyaç duyar; bir tuşu bestecinizde (compositor) `rgxy --toggle` komutuna bağlayın
+389	bu Wayland oturumunda GlobalShortcuts portalı yok; bir tuşu bestecinizde (compositor) `rgxy --toggle` komutuna bağlayın
+390	Wayland portalı kısayol tuşunu reddetti; bir tuşu bestecinizde (compositor) `rgxy --toggle` komutuna bağlayın
+391	Wayland portalı yanıt vermeyi bıraktı, bu yüzden kısayol tuşu kapalı; bir tuşu bestecinizde (compositor) `rgxy --toggle` komutuna bağlayın
+392	renk geçersiz kılmaları (overrides) okunması zor: {reason}
+393	{key} ayarı settings.json dosyasında yapılmış: oradan düzenleyin
+394	ayarlar settings.json dosyasında yapılan tuşlar hariç varsayılanlara geri döndürüldü
+395	isim
+396	filtreler
+397	diller
+398	Yukarı/Aşağı filtre seç · Enter alır · Tab alanı değiştirir · Esc iptal eder
+399	Enter sekmeyi kaydeder · Tab alanı değiştirir · Esc iptal eder
+400	şerit dolu: gösterdiği en fazla {count} sekme
+401	liste sırası
+402	en iyi eşleşme
+403	isim (A–Z)
+404	değiştirilme tarihi (önce en yeni)
+405	dizin sırası
+406	✓
+407	--pick --query gerektirir: bir seçici, bir aramanın sonuçlarını filtreler
+408	arka plan sürecinin (daemon) adresi bilinmiyor: ne XDG_CACHE_HOME ne de HOME ayarlanmış
+409	--fzf-binary bir yol gerektirir
+410	--fzf-arg bir argüman gerektirir
+411	--query biraz metin gerektirir
+412	--limit bir sayı gerektirir
+413	--limit bir sayı gerektirir: {value}
+414	--endpoint bir adres gerektirir
+415	bilinmeyen seçenek `{other}`
+416	bilinmeyen uç nokta (endpoint): {text} (pipe:<name>, uds:<path> veya stdio kullanın)
+417	yazma başarısız oldu: {err}
+418	bir seçici (picker) bir terminal gerektirir
+419	sonuçlar seçiciye (picker) ulaşmadı: {e}
+420	grafik ekran yok; alternatif terminal arayüzüdür
+421	kayan pencerenin Windows, Linux ve FreeBSD'de bir arka ucu var; burada alternatif terminal arayüzüdür
+422	rgxy: başlatıcı zaten çalışıyor; öne gelmesi istendi
+423	rgxy: başlatıcı zaten çalışıyor ve yanıt vermedi; kısayol tuşunu veya simgesini kullanın
+424	1 girdi
+425	{} girdi
+426	önce
+427	dil
+428	otomatik (sistem)
+429	dil: {}
+430	dil settings.json dosyasında kilitli

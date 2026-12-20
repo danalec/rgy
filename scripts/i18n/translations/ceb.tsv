@@ -1,0 +1,418 @@
+0	Ablihi
+1	Ablihi ang folder
+2	Ablihi sa editor
+3	Ablihi ang terminal dinhi
+4	Kopyaha ang agianan
+5	Kopyaha ang ngalan
+6	Kopyaha ang agianan sa folder
+7	Kopyaha ang sulod sa preview
+8	Preview
+9	Bag-ong tab
+10	Edit tab
+11	Duplika ang tab
+12	Ablihi pag-usab ang siradong tab
+13	Pin / unpin tab
+14	Siradoi ang tab
+15	Siradoi ang ubang tab
+16	Ibalhin ang tab sa wala
+17	Ibalhin ang tab sa tuo
+18	Ilisdi ang kolor sa tab
+19	I-save ang tab
+20	Ilisdi ang mode sa pagpangita
+21	I-toggle ang split preview
+22	Mga aksyon
+23	Sugdi ang daemon
+24	{} walay preview
+25	usa ka folder
+26	usa ka dokumento
+27	usa ka hulagway
+28	usa ka video
+29	usa ka audio file
+30	usa ka programa
+31	usa ka file
+32	mga adapter
+34	walay sulod
+35	walay koneksyon sa daemon
+36	ang daemon nagsugod na; ang unang index niini gitukod
+37	ang daemon wala mitubag sa oras: {e}
+38	ang daemon mitubag og daotan: {e}
+39	walay daemon sa {}; {}
+40	ang mga ngalan gipangita sa lokal ({}); ang pagpangita sa sulod nagkinahanglan og daemon; sakop: {}
+41	ang index nabasa gikan sa disk, {} karaan, {}
+42	ang index natukod, {} karaan, {}
+43	natukod sa {}
+44	ang cache nabasa sa {}
+45	Nag-andam sa lokal nga index…
+46	Nagtukod sa lokal nga index…
+47	wala pa ma-scan: ang unang pagpangita magtukod niini
+48	ang index nagsugod sa background
+49	nag-andam sa index sa background
+50	nagtukod sa index sa background
+51	ang scan napakyas: {}
+52	ang kahoy wala na gisunod sa daemon
+53	ang daemon wala nagsunod niini nga kahoy: ang index usa ka snapshot
+54	ang pagpangita sa ngalan napakyas
+55	ang pagpangita sa sulod napakyas
+56	ang tunga sa ngalan walay resulta; walay mga file nga mabasa
+57	ang rgx motubag lamang sa sakop sa pagpangita sa ngalan, ug walay daemon walay pagpangita nga nahitabo
+58	ang layer sa sulod nagkinahanglan og daemon (searchd) o rgx sa PATH
+59	walay oras nga nahabilin alang sa rgx
+60	ang sakop nahimong andam na kaayo: ang bintana mao ang {}
+61	ang sakop wala andam sa {}
+62	ang sakop wala andam
+63	ang rgx wala motubag sa mga pangutana sa simbolo
+64	ang rgx wala mapadagan: {e}
+65	ang rgx walay gibalik
+66	ang rgx napakyas ({status})
+67	ang rgx wala mitubag sa {}
+68	ang rgx nahuman nga walay tubag
+69	walay resulta alang sa “{}”
+70	tab “{tab}” mga filter {filters} · Ctrl+Tab para mag-ilis
+71	walay mga starred file pa · pindota ang Ctrl+D sa usa ka resulta aron i-star kini
+72	pag-type aron mangita · > alang sa mga sugo · F1 alang sa mga yawe
+73	nag-abli ug nag-sirado sa bintana
+74	nagbalhin sa pagpili
+75	nag-sirado sa tabang, preview, menu, unya ang bintana
+76	nag-delete sa pulong sa wala pa ang caret
+77	nag-delete sa pulong pagkahuman sa caret
+78	nagpili sa tanang text sa field
+79	nagbalhin sa caret sa sinugdanan sa field
+80	nagbalhin sa caret sa katapusan sa field
+81	nagbalhin sa caret sa sinugdanan sa pulong sa wala pa kini
+82	nagbalhin sa caret sa katapusan sa pulong pagkahuman niini
+83	ang pangutana nga gigamit sa wala pa kini
+84	ang pangutana nga gigamit pagkahuman niini
+85	nag-empty sa field
+86	nag-cut sa piniling text
+87	nag-undo o nag-redo sa kataposang edit
+88	nag-extend sa pagpili pinaagi sa mga pulong
+89	nag-paste gikan sa clipboard
+90	right-click field: lista sa pagkahan-ay · right-click row: mga aksyon
+91	nag-abli sa usa sa unang 9 nga resulta
+92	nag-abli sa mga setting
+93	nag-insert og bag-ong linya (input.newline); nag-abli sa folder kung laing yawe ang newline
+94	nag-page sa lista, o ang preview kung usa ang abli
+95	nag-delete sa karakter sa caret
+96	nag-marka sa row ug nagbalhin: batch copy (Ctrl+C) ug star (Ctrl+D)
+97	nag-switch sa tab 1–9
+98	nagbalhin sa aktibong tab sa wala / tuo
+99	nagbalhin sa caret: usa ka karakter, ang sinugdanan ug katapusan, pinaagi sa mga pulong
+100	naghuman sa sugo o pulong sa filter
+101	ang mga pangutana nga gigamit kaniadto, balik ug abante
+102	nag-abli ug nag-sirado niini nga tabang
+103	nagpili sa row sa ilawom sa pointer; nagpadagan og aksyon sa column sa mga aksyon
+104	nag-abli niini
+105	nagbalhin sa pagpili og tulo ka row; nag-scroll sa preview kung usa ang abli
+106	zoom in / out / reset (o Ctrl+wheel)
+107	walay tab {n}
+108	walay resulta {n}
+109	ang split preview nagkinahanglan og labing menos 100 ka column
+110	ang paste mao ang kaugalingong yawe sa terminal (kasagaran Ctrl+Shift+V)
+111	>daemon magsugod niini
+112	nagsugod sa daemon…
+113	ang daemon nagsugod na; ang field motubag sa diha nga kini na-up
+114	ang daemon wala marehistro:
+115	ang rgy-autostart wala sa kilid sa launcher, busa ang daemon dili masugdan gikan dinhi
+116	ang login entry sa launcher wala masulat: {}
+117	ang mga yawe gilista dinhi · Esc mobalik
+118	Pangitaa ang mga file, app o sugo…
+119	ang {} wala maablihi ({})
+120	walay luna alang sa mga aksyon
+121	ang screen mibalibad sa translucent surface
+124	ang clipboard busy
+125	ang clipboard walay text
+126	ang clipboard wala ma-empty
+127	ang memory sa clipboard wala ma-reserve
+128	ang memory sa clipboard wala ma-lock
+129	ang agianan wala maadto sa clipboard
+130	walay i-paste
+131	kopyado ang agianan
+132	kopyado ang ngalan
+133	kopyado ang agianan sa folder
+134	kopyado ang sulod
+135	{count} nga mga agianan ang gikopya
+136	na-save ang tab: {name}
+137	na-pin ang tab: {name}
+138	na-unpin ang tab: {name}
+139	na-ablihan pag-usab ang tab: {name}
+140	walay bag-o lang siradong tab nga ablihan pag-usab
+141	ang tab “{name}” naka-pin (i-unpin una pa i-sirado)
+142	na-duplicate ang tab: {name}
+143	na-update ang tab: {name}
+144	dili maablihan ang editor: {e}
+145	abli na ang terminal
+146	gikopya ang pagpili
+147	walay resulta
+148	walay napiling resulta
+149	ang kasaysayan wala mabasa: {err}
+150	ang kasaysayan wala ma-save: {reason}
+151	ang mga setting wala mabasa: {err}
+152	ang global shortcut wala ma-install: {reason}
+153	kasaysayan
+154	ang kasaysayan sa pangutana wala mabasa: {err}
+155	ang kasaysayan sa pangutana wala ma-save: {reason}
+156	ang file wala mabasa: {e}
+157	binary file · {}
+158	{} ka byte
+159	{} ka byte
+160	{} ka entry
+161	{} ka entry
+162	(empty file)
+163	… {} ka linya sa ibabaw
+164	rgxy — pangitaa ang mga file, app o sugo
+166	Pangitaa
+167	Mga Setting
+168	Edit settings.json
+169	Pahawa
+170	i-print ang agianan
+171	ang folder nga naghupot niini
+172	ang agianan, aron kopyahon
+173	ang unang mga linya sa file
+174	kini nga lista
+175	ang mga setting, sa file
+176	sugdi ang daemon uban ang: rgy-autostart install
+177	ang mga setting anaa sa {}
+178	mga yawe
+179	nangutana kung mobiya na ba sa sesyon
+180	nag-sirado sa panel, unya nangutana sa dili pa matapos ang sesyon
+181	biyaan ang rgy?
+182	ang terminal mobalik sa shell
+183	← → · y biya · n pabilin · Esc pabilin
+184	biya
+185	pabilin
+186	↑ ↓ pilia · Tab kompletoha · Enter padagana · Esc siradoi
+187	wala mailhing sugo
+188	walay buhaton
+189	folder
+190	ang terminal dili makaabli og folder — kini ang naghupot niini:
+191	kopya
+192	ang terminal walay clipboard — kopyaha ang agianan gikan dinhi:
+193	preview — {}
+194	abli na
+195	na-ablihan ang {} sa iyang default nga programa
+196	dili maablihan ang {}: {}
+197	na-ablihan ang folder nga naghupot sa {}
+198	dili maablihan ang folder sa {}: {}
+199	ablihi ang terminal
+200	na-ablihan ang terminal alang sa {}
+201	dili maablihan ang terminal alang sa {}: {}
+202	ang terminal dili makaabli og shell niini nga mode — folder: {}
+203	gikopya ang {} sa clipboard
+204	gisulat ang {} sa clipboard sa terminal
+205	dili makopya ang {} sa clipboard: {}
+206	paste
+207	ang clipboard walay text — i-paste gamit ang shortcut sa imong terminal
+208	mga aksyon — {}
+209	↑ ↓ balhin · Enter padagana · Esc siradoi
+210	← → ilisdi · ↑ ↓ balhin · Esc siradoi
+211	ang mga setting na-save
+212	ang mga setting wala ma-save: {}
+213	pag-type aron mangita
+214	pag-type aron mangita · > mga sugo · / palette · F1 mga yawe
+215	{} mga file ug folder
+216	{} file o folder
+217	wala mahibal-i ang ihap
+218	nagpangita…
+219	{} mga resulta
+220	{} resulta
+221	{} gipakita · naay pa
+222	{} gipakita · naay pa
+223	[cloud]
+225	sa "{query}"
+226	mga ngalan
+227	sulod
+228	nagbasa…
+229	namatay ang thread nga nangutana sa daemon
+230	ang rgx nahuman nga daotan: {e}
+231	ang mga aksyon ang adunay keyboard
+232	↑ ↓ pilia · Tab kompletoha · Enter padagana · Esc siradoi
+233	Starred files
+234	Tema
+235	Isalikway sa .rgyignore
+236	Gidugang ang {pattern} sa .rgyignore
+237	Dili ma-update ang .rgyignore: {e}
+238	pilia ang tema
+239	itom
+240	hayag
+241	Mga Tema
+242	↑ ↓ preview · Enter i-apply · Esc kanselaha
+243	ang tema na-set sa {name}
+244	wala mailhing tema: {name}
+245	--theme nagkinahanglan og ngalan sa tema
+246	ang tema gi-set sa settings.json
+247	una
+248	avg
+251	pagsulat og sugo: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	wala mailhing sugo: >{name}
+253	Mga Setting
+254	tema
+255	gilapdon
+256	mga row
+257	posisyon
+258	translucency
+260	mga tab
+261	ang + sa mga tab
+262	ipadayon ang pangutana matag tab
+263	wala
+264	tuo
+265	ngalan sa tab
+266	mga filter sa tab
+267	mga pinulongan sa tab
+268	pagkahan-ay sa tab
+269	default nga mga pinulongan
+271	awto
+272	sunod nga tab
+273	miaging tab
+274	bag-ong tab
+275	siradoi ang tab
+276	star
+277	sunod nga tab
+278	miaging tab
+279	bag-ong tab
+280	nag-sirado sa aktibong tab
+281	nag-star sa piniling file, o kuhaon ang star
+282	starred: {path}
+283	ang star gikuha: {path}
+284	delete ang pulong
+285	delete ang pulong pagkahuman
+286	clear
+287	pilia ang tanan
+288	caret sa sinugdanan
+289	caret sa katapusan
+290	pulong sa wala
+291	pulong sa tuo
+292	kasaysayan balik
+293	kasaysayan abante
+294	pindota ang yawe…
+295	kana nga yawe dili usa sa nahibal-an sa launcher
+296	ablihi uban ang
+297	double-tap sa bintana
+298	tema sa terminal
+299	tema sa picker
+300	mga argumento sa picker
+301	awto nga itom nga tema
+302	awto nga hayag nga tema
+303	tan-aw sa empty bar
+304	layout sa preview
+305	awto
+306	hint
+307	bag-o lang
+308	mga star
+309	overlay
+310	split
+311	paspas nga scroll
+312	Esc i-clear ang pangutana una
+313	multiline nga yawe
+314	Shift+Enter
+317	Enter (Ctrl+Enter nag-abli)
+319	ipakita ang tanan
+320	tagoa ang mga duplicate
+321	tagoa ang tanan
+322	cloud files
+323	ipakita ang tanan
+324	tagoa ang cloud
+325	cloud lang
+326	ibalik ang defaults
+327	pindota ang Enter o → pag-usab aron ibalik ang defaults
+328	ablihi ang settings.json
+330	na-ablihan ang {path}
+331	timing display
+332	graph + mga estadistika
+333	katapusan + average
+334	katapusan lang
+335	estadistika lang
+336	gitago
+337	estilo sa timing graph
+338	vector bars
+339	unicode blocks
+340	mga kanto sa bintana
+341	lingin
+342	hait
+343	mouse hover highlight
+344	giya sa resize edge
+345	ang gilapdon naka-lock sa settings.json
+346	ang gilapdon gibalik sa default
+347	zoom {pct}%
+348	zoom gibalik sa 100%
+349	overlay.zoom naka-lock sa settings.json
+350	advanced
+351	hunonga ang daemon ug siradoi ang matag searchd
+352	index
+353	delete ang index ug tukora pag-usab
+354	pindota ang Enter o → pag-usab aron i-delete
+355	nag-delete sa index…
+356	i-sync ang index karon
+357	ang index natukod pag-usab: {}
+358	ang index wala matukod pag-usab: {}
+359	walay index nga tukoron pag-usab
+360	ang terminal dili makatukod pag-usab og index nga dili iyaha
+361	i-export ang mga setting ug star
+362	i-import ang mga setting ug star
+363	pindota ang Enter o → pag-usab aron ilisan ang mga setting ug star
+364	ang mga setting ug {} gi-export sa {path}
+365	na-import: ang mga setting ug ang {} gikan sa {path} mibalhin sa kung unsa ang ania
+366	walay na-import, ug walay nausab: {reason}
+367	1 star
+368	{} mga star
+369	walay index
+370	na-delete: {}
+371	walay i-delete: ang index wala na
+372	ang index wala ma-delete: {}
+373	{} file
+374	{} mga file
+375	ang elevation gibalibaran, busa walay mihunong:
+376	isip administrator, padagana ang:
+377	ang serbisyo mihunong ug walay searchd niini nga installation ang nagdagan
+378	ang serbisyo mihunong, apan ang searchd nagdagan pa:
+379	ang matag searchd niini nga installation wala na, apan ang serbisyo wala mihunong
+380	walay nabakante: ang serbisyo wala mihunong ug ang searchd nagdagan pa:
+381	ang serbisyo wala mihunong
+382	walay searchd nga nahabilin
+383	nagdagan pa:
+384	on
+385	off
+386	ang mga setting wala ma-save: {reason}
+387	ang hotkey wala ma-arm: {reason}
+388	ang Wayland hotkey portal nagkinahanglan og gdbus, nga wala ma-install; i-bind ang yawe sa `rgxy --toggle` sa imong compositor
+389	kini nga Wayland sesyon walay GlobalShortcuts portal; i-bind ang yawe sa `rgxy --toggle` sa imong compositor
+390	ang Wayland portal mibalibad sa hotkey; i-bind ang yawe sa `rgxy --toggle` sa imong compositor
+391	ang Wayland portal mihunong sa pagtubag, busa ang hotkey off; i-bind ang yawe sa `rgxy --toggle` sa imong compositor
+392	ang kolor overrides lisod basahon: {reason}
+393	ang {key} gi-set sa settings.json: i-edit kini didto
+394	ibalik ang mga default, gawas sa mga yawe nga gi-set sa settings.json
+395	ngalan
+396	mga filter
+397	mga pinulongan
+398	Up/Down pilia ang filter · Enter i-take kini · Tab switch field · Esc kanselaha
+399	Enter i-save ang tab · Tab switch field · Esc kanselaha
+400	ang strip puno na: {count} tabs ang labing daghan nga gipakita niini
+401	lista sa pagkahan-ay
+402	labing maayo nga tugma
+403	ngalan (A–Z)
+404	gi-modify (bag-o lang una)
+405	pagkahan-ay sa index
+406	✓
+407	--pick nagkinahanglan og --query: ang picker mosala sa mga resulta sa pagpangita
+408	ang address sa daemon wala mahibal-i: walay XDG_CACHE_HOME o HOME nga gi-set
+409	--fzf-binary nagkinahanglan og agianan
+410	--fzf-arg nagkinahanglan og argumento
+411	--query nagkinahanglan og text
+412	--limit nagkinahanglan og numero
+413	--limit nagkinahanglan og numero: {value}
+414	--endpoint nagkinahanglan og address
+415	wala mailhing opsyon `{other}`
+416	wala mailhing endpoint: {text} (gamita ang pipe:<name>, uds:<path> o stdio)
+417	ang pagsulat napakyas: {err}
+418	ang picker nagkinahanglan og terminal
+419	ang mga resulta wala makaabot sa picker: {e}
+420	walay graphical screen; ang terminal interface ang alternatibo
+421	ang floating window adunay backend sa Windows, Linux ug FreeBSD; ang terminal interface ang alternatibo dinhi
+422	rgxy: nagdagan na ang launcher; gihangyo kini nga moabante
+423	rgxy: nagdagan na ang launcher, ug wala kini motubag; gamita ang hotkey niini o ang icon niini
+424	1 entry
+425	{} mga entry
+426	kini nga mga adlaw
+427	pinulongan
+428	awto (sistém)
+429	pinulongan: {}
+430	ang pinulongan naka-lock sa settings.json
