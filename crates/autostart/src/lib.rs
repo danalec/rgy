@@ -80,6 +80,9 @@ pub const LAUNCHER_HAS_NO_LOGIN_ENTRY: &str = "the floating window is Windows-on
 
 /// Entry names removed by uninstall: explicit `named`, recorded launcher, recorded entries,
 /// or all three platform defaults (daemon, launcher, retrieval daemon) so none stay armed.
+///
+/// The record has no line for the retrieval daemon, whose entry name is always the
+/// platform's default, so it is added to the recorded names.
 pub fn uninstall_targets(
     named: Option<&str>,
     launcher_only: bool,
@@ -93,8 +96,12 @@ pub fn uninstall_targets(
         return vec![launcher_entry_name(recorded, platform)];
     }
     if let Some(recorded) = recorded {
-        let names = recorded.names();
+        let mut names = recorded.names();
         if !names.is_empty() {
+            let retrieval = retrieval_default_name(platform);
+            if !names.iter().any(|name| name == retrieval) {
+                names.push(retrieval.to_string());
+            }
             return names;
         }
     }
@@ -1113,8 +1120,8 @@ mod tests {
         };
         assert_eq!(
             uninstall_targets(None, false, Platform::Windows, Some(&recorded)),
-            vec!["my-entry".to_string()],
-            "the entry the install registered is the one that goes"
+            vec!["my-entry".to_string(), "rgy-retrieve".to_string()],
+            "the entry the install registered goes, and the retrieval daemon with it"
         );
         assert_eq!(
             stop_targets(None, false, Platform::Windows, Some(&recorded)),
@@ -1124,15 +1131,19 @@ mod tests {
     }
 
     #[test]
-    fn a_record_of_two_entries_takes_both_out() {
+    fn a_record_of_two_entries_takes_both_out_and_the_retrieval_daemon() {
         let recorded = record::Entries {
             daemon: Some("my-entry".to_string()),
             launcher: Some("rgy-rgxy".to_string()),
         };
         assert_eq!(
             uninstall_targets(None, false, Platform::Windows, Some(&recorded)),
-            vec!["my-entry".to_string(), "rgy-rgxy".to_string()],
-            "the daemon and the launcher, both of them"
+            vec![
+                "my-entry".to_string(),
+                "rgy-rgxy".to_string(),
+                "rgy-retrieve".to_string()
+            ],
+            "the daemon, the launcher and the retrieval daemon"
         );
     }
 

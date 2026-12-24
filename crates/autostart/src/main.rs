@@ -749,6 +749,26 @@ fn arm_the_retrieval(platform: Platform, paths: &rgy_autostart::EntryPaths) -> R
         Some(cache) => display_path(&cache.join("rgy")),
         None => String::from("."),
     };
+    let name = retrieval_default_name(platform);
+    // The daemon has nothing to serve before the first `rgy sync`: it says
+    // so and exits with an error, and a supervisor restarts it for ever.
+    // So the entry waits for the index, and an entry that an earlier
+    // install wrote without one is taken out.
+    if !has_retrieval_index(Path::new(&index)) {
+        let mut report = not_armed("there is no retrieval index yet, so there is nothing to serve");
+        report.notes.push(
+            "to have it: build the index with `rgy sync --root <dir>`, then run this install again"
+                .to_string(),
+        );
+        match remove_entry(platform, name) {
+            Ok(removal) if removal.removed => report.notes.extend(removal.notes),
+            Ok(_) => {}
+            Err(reason) => report.notes.push(format!(
+                "the entry an earlier install wrote could not be removed: {reason}"
+            )),
+        }
+        return RetrievalArming { report };
+    }
     let args = retrieval_args(&endpoint, &index);
     // On Windows the retrieval daemon's diagnostics go to a file: the task
     // scheduler starts it in the user's own session, where the console it
@@ -762,7 +782,6 @@ fn arm_the_retrieval(platform: Platform, paths: &rgy_autostart::EntryPaths) -> R
         ),
         _ => args,
     };
-    let name = retrieval_default_name(platform);
     let report = match platform {
         Platform::Windows => install_windows(name, &binary, &args),
         Platform::Linux => install_linux(name, &binary, &args),
@@ -781,6 +800,16 @@ fn arm_the_retrieval(platform: Platform, paths: &rgy_autostart::EntryPaths) -> R
         report.notes.push(note);
     }
     RetrievalArming { report }
+}
+
+/// Whether a `rgy sync` has published a retrieval index in this directory.
+///
+/// The generation pointer is the last file a sync writes
+/// (`rgy_store::store::Layout::pointer`), so its presence is the index's.
+/// The name index of the other daemon lives in the same directory and is
+/// not one.
+fn has_retrieval_index(index: &Path) -> bool {
+    index.join("GENERATION").is_file()
 }
 
 /// The command line the retrieval daemon's entry runs.
@@ -1681,13 +1710,7 @@ fn uninstall(options: &Options) -> Result<ExitCode, String> {
     );
 
     for (index, name) in names.iter().enumerate() {
-        let removal = match platform {
-            Platform::Windows => uninstall_windows(name)?,
-            Platform::Linux => uninstall_linux(name)?,
-            Platform::FreeBsd => uninstall_freebsd(name)?,
-            Platform::MacOs => uninstall_macos(name)?,
-            Platform::Unsupported => return Err("autostart is not implemented here".to_string()),
-        };
+        let removal = remove_entry(platform, name)?;
 
         if index > 0 {
             println!();
@@ -1718,6 +1741,17 @@ fn uninstall(options: &Options) -> Result<ExitCode, String> {
         }
     }
     Ok(ExitCode::SUCCESS)
+}
+
+/// Take one entry out, the platform's own way.
+fn remove_entry(platform: Platform, name: &str) -> Result<Removal, String> {
+    match platform {
+        Platform::Windows => uninstall_windows(name),
+        Platform::Linux => uninstall_linux(name),
+        Platform::FreeBsd => uninstall_freebsd(name),
+        Platform::MacOs => uninstall_macos(name),
+        Platform::Unsupported => Err("autostart is not implemented here".to_string()),
+    }
 }
 
 /// The Windows side: the task, and the registry value that may stand in
@@ -2136,6 +2170,33 @@ fn doctor(options: &Options) -> Result<ExitCode, String> {
             println!("  state:   not registered");
             println!("  to register it: rgy-autostart install --launcher");
         }
+
+        // The retrieval daemon is a third entry, and one that is
+        // registered and not up is the one that keeps restarting.
+        let retrieval = retrieval_default_name(platform);
+        let registered = retrieval_registered(platform, retrieval);
+        println!();
+        println!("retrieval: {retrieval}");
+        if registered {
+            println!("  state:   registered");
+            println!(
+                "  running: {}",
+                match retrieval_is_up() {
+                    Some(true) => "yes",
+                    Some(false) => "no",
+                    None => "unknown",
+                }
+            );
+        } else {
+            println!("  state:   not registered");
+        }
+        let has_index = cache_dir().is_some_and(|cache| has_retrieval_index(&cache.join("rgy")));
+        if !has_index {
+            println!("  index:   none; build it with `rgy sync --root <dir>`");
+        }
+        if registered != has_index {
+            println!("  fix:     rgy-autostart install");
+        }
     }
     Ok(ExitCode::SUCCESS)
 }
@@ -2144,6 +2205,23 @@ fn doctor(options: &Options) -> Result<ExitCode, String> {
 fn daemon_is_up() -> Option<bool> {
     let endpoint = rgy_proto::endpoint::Endpoint::registered()?;
     Some(rgy_proto::Client::connect(&endpoint).is_ok())
+}
+
+/// Whether the retrieval daemon is up, as the daemon itself says.
+fn retrieval_is_up() -> Option<bool> {
+    let endpoint = rgy_proto::endpoint::Endpoint::registered_retrieval()?;
+    Some(rgy_proto::Client::connect(&endpoint).is_ok())
+}
+
+/// Whether the retrieval daemon's entry is registered, on this platform.
+fn retrieval_registered(platform: Platform, name: &str) -> bool {
+    match platform {
+        Platform::Windows => windows::status(name, name).registered(),
+        Platform::Linux => linux::Linux::detect().status(name).file,
+        Platform::FreeBsd => rgy_autostart::freebsd::FreeBsd::detect().status(name).file,
+        Platform::MacOs => macos::status(&rgy_autostart::home_dir(), name).file,
+        Platform::Unsupported => false,
+    }
 }
 
 /// Check whether the executable named by a registered command exists on disk.
@@ -2484,6 +2562,19 @@ mod tests {
         assert_eq!(args[3], "--index");
         assert_eq!(args[4], "/home/u/.cache/rgy", "the index is named");
         assert_eq!(args[5], "--lexical", "the dense arm is behind a flag");
+    }
+
+    /// The name daemon's index lives in the same directory, and it is not
+    /// the index the retrieval daemon serves.
+    #[test]
+    fn only_a_published_generation_is_a_retrieval_index() {
+        let dir = std::env::temp_dir().join(format!("rgy-autostart-index-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("gen")).expect("a directory");
+        std::fs::write(dir.join("0123.idx"), "names").expect("a name index");
+        assert!(!has_retrieval_index(&dir), "a sync has not run yet");
+        std::fs::write(dir.join("GENERATION"), "1").expect("a pointer");
+        assert!(has_retrieval_index(&dir), "a sync published an index");
+        std::fs::remove_dir_all(&dir).expect("cleaned up");
     }
 
     use super::*;

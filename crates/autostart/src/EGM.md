@@ -205,13 +205,20 @@ the entry is called.
   about the wrong tree. The lexical arm is the default: the dense arm is
   behind a flag, and a daemon that started with it would pay for the
   model's ninety megabytes on every login for a reader who never asked.
+- `[main.rs:has_retrieval_index]` — the retrieval daemon's entry waits for
+  the index: without one the daemon exits with an error and its supervisor
+  restarts it for ever. An install that finds no index registers no
+  retrieval entry, takes out the one an earlier install wrote, says how to
+  build the index, and still exits 0: the retrieval is the optional half.
 - `[lib.rs:uninstall_targets]` — an uninstall removes the daemon, the
   launcher and the retrieval daemon entries together unless a name was
   given: an uninstall that leaves the retrieval daemon starting at every
   login is a daemon the user asked to have gone. The **record** is the
   answer when there is one: the entries it names are the entries that are
   there, so an entry registered under a name the user picked is the entry
-  that goes. Without a record the platform's default names are the answer
+  that goes. The record has no line for the retrieval daemon, whose entry
+  always has the platform's default name, so that name is added to the
+  recorded ones. Without a record the platform's default names are the answer
   — which is what every uninstall did before the record existed.
 - `[lib.rs:stop_targets]` — a stop takes the same entries, with the launcher
   **first** (it is a client of the daemon, and a window still asking a daemon
