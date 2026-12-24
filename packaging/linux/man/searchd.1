@@ -1,0 +1,30 @@
+.TH SEARCHD 1 "2026-12-23" "rgy 0.6.0" "User Commands"
+.SH NAME
+searchd \- optional, offline, per-user filename index cache for rgy
+.SH SYNOPSIS
+.B searchd
+\fB\-\-root\fR \fIdir\fR \fB\-\-listen\fR \fIuds:path\fR [\fB\-\-idle-timeout\fR \fIdur\fR] [\fIOPTIONS\fR]
+.SH DESCRIPTION
+\fBsearchd is NOT part of systemd and does NOT require systemd or root privileges.\fR
+.PP
+It is an optional, unprivileged, completely offline cache process (~20\-30 MB RAM) that keeps your filename index warm in memory and applies live filesystem updates (via \fBfanotify\fR or pruned \fBinotify\fR capped at 25% of \fIfs.inotify.max_user_watches\fR, skipping \fI.git\fR, \fInode_modules\fR, \fItarget\fR, \fI.cache\fR, and virtual/FUSE/network mounts). This lets \fBrgxy\fR(1) answer keystrokes in under 2 ms instead of re-walking hundreds of thousands of files.
+.PP
+You do \fBnot\fR need to run \fBsearchd\fR to use \fBrgy\fR(1). If you dislike resident background processes, enable on-demand socket activation (\fBrgy-autostart install --on-demand\fR) or pass \fB--idle-timeout 15m\fR so \fBsearchd\fR uses 0 MB RAM at boot and hibernates automatically when idle.
+.SH SECURITY AND RESOURCE LIMITS
+.IP \(bu 2
+Runs as your regular user account; never requires root.
+.IP \(bu 2
+Listens only on a private mode-0600 local Unix domain socket (\fI~/.cache/rgy/searchd.sock\fR).
+.IP \(bu 2
+The shipped systemd user unit enforces \fBNice=15\fR, \fBIOSchedulingClass=idle\fR, \fBNoNewPrivileges=yes\fR, \fBUMask=0077\fR, and \fBRestrictAddressFamilies=AF_UNIX\fR (blocking TCP/UDP in the kernel).
+.SH OPTIONS
+.TP
+.B \-\-idle-timeout \fIdur\fR
+Exit cleanly after \fIdur\fR (e.g. \fI15m\fR, \fI300s\fR) with no active queries. Works seamlessly with \fIrgy-searchd.socket\fR socket activation (\fBSD_LISTEN_FDS\fR).
+.TP
+.B \-\-index-once
+Walk the tree, write the snapshot, and exit (no resident process).
+.SH SEE ALSO
+.BR rgy (1),
+.BR rgxy (1),
+.BR rgy-autostart (1)

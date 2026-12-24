@@ -1,0 +1,418 @@
+0	Baenz
+1	Baenz gwnz
+2	Baenz youq gwnz editor
+3	Baenz terminal gwnz
+4	Fak path
+5	Fak nyinh
+6	Fak path gwnz
+7	Fak nyinh preview
+8	Preview
+9	Tab sin
+10	Edit tab
+11	Duplicated tab
+12	Baenz tab fat
+13	Pin / unpin tab
+14	Fat tab
+15	Fat tab seiz
+16	Tab left
+17	Tab right
+18	Cycle tab color
+19	Save tab
+20	Switch mode search
+21	Toggle split preview
+22	Gwnz
+23	Start daemon
+24	{} mbouj miz preview
+25	gwnz
+26	gwnz document
+27	gwnz image
+28	gwnz video
+29	gwnz audio file
+30	gwnz program
+31	gwnz file
+32	adapters
+34	mbouj miz gwnz
+35	mbouj miz connection daemon
+36	daemon starting; index building
+37	daemon mbouj nzang: {e}
+38	daemon nzang mbouj bae: {e}
+39	mbouj miz daemon youq {}; {}
+40	names search locally ({}); content search need daemon; scope: {}
+41	index read, {} old, {}
+42	index built, {} old, {}
+43	built youq {}
+44	cache read youq {}
+45	Preparing local index…
+46	Building local index…
+47	mbouj scanned yet: first search builds
+48	index starting background
+49	preparing index background
+50	building index background
+51	scan failed: {}
+52	tree mbouj followed daemon
+53	daemon mbouj follow tree: index snapshot
+54	name search failed
+55	content search failed
+56	name half mbouj miz result; mbouj miz file read
+57	rgx only answers scope name search, mbouj miz daemon mbouj miz search
+58	content layer need daemon (searchd) or rgx youq PATH
+59	mbouj miz cib rgx
+60	scope ready mbouj cib: window youq {}
+61	scope mbouj ready youq {}
+62	scope mbouj ready
+63	rgx mbouj answer symbol queries
+64	rgx mbouj run: {e}
+65	rgx returned mbouj miz
+66	rgx failed ({status})
+67	rgx mbouj answer youq {}
+68	rgx ended mbouj answering
+69	mbouj miz result “{}”
+70	tab “{tab}” filters {filters} · Ctrl+Tab switch
+71	mbouj miz starred files · Ctrl+D result star
+72	type search · > commands · F1 keys
+73	opens closes window
+74	moves selection
+75	closes help, preview, menu, window
+76	deletes word caret
+77	deletes word caret
+78	selects text field
+79	moves caret start field
+80	moves caret end field
+81	moves caret start word
+82	moves caret end word
+83	query used
+84	query used
+85	empties field
+86	cuts selected text
+87	undoes redoes edit
+88	extends selection
+89	pastes clipboard
+90	right-click field: order · right-click row: actions
+91	opens 9 results
+92	opens settings
+93	inserts line (input.newline); opens folder
+94	pages list, preview
+95	deletes character caret
+96	marks row moves: batch copy (Ctrl+C) star (Ctrl+D)
+97	switches tab 1–9
+98	moves active tab
+99	moves caret: character, start end, word
+100	finishes command filter word
+101	queries used, back forward
+102	opens closes help
+103	selects row pointer; runs action
+104	opens
+105	moves selection three rows; scrolls preview
+106	zoom in / out / reset (or Ctrl+wheel)
+107	mbouj miz tab {n}
+108	mbouj miz result {n}
+109	split preview need 100 columns
+110	paste terminal's key (Ctrl+Shift+V)
+111	>daemon starts
+112	starting daemon…
+113	daemon starting; field answers
+114	daemon mbouj registered:
+115	rgy-autostart mbouj beside launcher, daemon mbouj started
+116	launcher's login entry mbouj written: {}
+117	keys listed · Esc back
+118	Search files, apps commands…
+119	{} mbouj opened ({})
+120	mbouj room actions
+121	screen refused translucent surface
+124	clipboard busy
+125	clipboard mbouj miz text
+126	clipboard mbouj emptied
+127	clipboard memory mbouj reserved
+128	clipboard memory mbouj locked
+129	path mbouj clipboard
+130	mbouj paste
+131	path copied
+132	name copied
+133	folder path copied
+134	content copied
+135	{count} paths copied
+136	tab saved: {name}
+137	pinned tab: {name}
+138	unpinned tab: {name}
+139	reopened tab: {name}
+140	mbouj recently closed tab
+141	tab “{name}” pinned (unpin before closing)
+142	duplicated tab: {name}
+143	updated tab: {name}
+144	mbouj launch editor: {e}
+145	terminal opened
+146	selection copied
+147	mbouj result
+148	mbouj result selected
+149	history mbouj read: {err}
+150	history mbouj saved: {reason}
+151	settings mbouj read: {err}
+152	global shortcut mbouj installed: {reason}
+153	history
+154	query history mbouj read: {err}
+155	query history mbouj saved: {reason}
+156	file mbouj read: {e}
+157	binary file · {}
+158	{} bytes
+159	{} byte
+160	{} entries
+161	{} entry
+162	(empty file)
+163	… {} lines
+164	rgxy — search files, apps commands
+166	Search
+167	Settings
+168	Edit settings.json
+169	Quit
+170	print path
+171	folder holds
+172	path, copy
+173	first lines file
+174	list
+175	settings, file
+176	start daemon: rgy-autostart install
+177	settings live {}
+178	keys
+179	asks leave session
+180	closes panel, asks session ends
+181	leave rgy?
+182	terminal back shell
+183	← → · y leave · n stay · Esc stays
+184	leave
+185	stay
+186	↑ ↓ choose · Tab completes · Enter runs · Esc closes
+187	unknown command
+188	mbouj act
+189	folder
+190	terminal mbouj open folder — holds:
+191	copy
+192	terminal mbouj clipboard — copy path:
+193	preview — {}
+194	opened
+195	opened {} default program
+196	mbouj open {}: {}
+197	opened folder holds {}
+198	mbouj open folder {}: {}
+199	open terminal
+200	opened terminal {}
+201	mbouj open terminal {}: {}
+202	terminal mbouj open shell — folder: {}
+203	copied {} clipboard
+204	wrote {} terminal's clipboard
+205	mbouj copy {} clipboard: {}
+206	paste
+207	clipboard mbouj text — paste terminal's shortcut
+208	actions — {}
+209	↑ ↓ move · Enter runs · Esc closes
+210	← → change · ↑ ↓ move · Esc closes
+211	settings saved
+212	settings mbouj saved: {}
+213	type search
+214	type search · > commands · / palette · F1 keys
+215	{} files folders
+216	{} file folder
+217	count mbouj known
+218	searching…
+219	{} results
+220	{} result
+221	{} shown · more
+222	{} shown · more
+223	[cloud]
+225	"{query}"
+226	names
+227	content
+228	reading…
+229	thread asks daemon died
+230	rgx ended: {e}
+231	actions keyboard
+232	↑ ↓ choose · Tab completes · Enter runs · Esc closes
+233	Starred files
+234	Theme
+235	Ignore .rgyignore
+236	Added {pattern} .rgyignore
+237	mbouj update .rgyignore: {e}
+238	choose theme
+239	dark
+240	light
+241	Themes
+242	↑ ↓ preview · Enter applies · Esc cancels
+243	theme set {name}
+244	unknown theme: {name}
+245	--theme need theme name
+246	theme set settings.json
+247	first
+248	avg
+251	write command: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	unknown command: >{name}
+253	Settings
+254	theme
+255	width
+256	rows
+257	position
+258	translucency
+260	tabs
+261	+ tabs
+262	keep query tab
+263	left
+264	right
+265	tab name
+266	tab filters
+267	tab languages
+268	tab order
+269	default languages
+271	auto
+272	next tab
+273	previous tab
+274	new tab
+275	close tab
+276	star
+277	next tab
+278	previous tab
+279	new tab
+280	closes active tab
+281	stars selected file
+282	starred: {path}
+283	star away: {path}
+284	delete word
+285	delete word after
+286	clear
+287	select all
+288	caret start
+289	caret end
+290	word left
+291	word right
+292	history back
+293	history forward
+294	press key…
+295	key mbouj known
+296	open
+297	double-tap window
+298	terminal theme
+299	picker theme
+300	picker arguments
+301	auto dark theme
+302	auto light theme
+303	empty bar view
+304	preview layout
+305	auto
+306	hint
+307	recent
+308	stars
+309	overlay
+310	split
+311	fast scroll
+312	Esc clears query
+313	multiline key
+314	Shift+Enter
+317	Enter (Ctrl+Enter opens)
+319	show
+320	hide duplicates
+321	hide
+322	cloud files
+323	show
+324	hide cloud
+325	cloud
+326	restore defaults
+327	press Enter → restore defaults
+328	open settings.json
+330	opened {path}
+331	timing display
+332	graph stats
+333	last average
+334	last
+335	stats
+336	hidden
+337	timing graph style
+338	vector bars
+339	unicode blocks
+340	window corners
+341	rounded
+342	sharp
+343	mouse hover highlight
+344	resize edge guide
+345	width locked settings.json
+346	width reset default
+347	zoom {pct}%
+348	zoom reset 100%
+349	overlay.zoom locked settings.json
+350	advanced
+351	stop daemon close searchd
+352	index
+353	delete index rebuild
+354	press Enter → delete
+355	deleting index…
+356	sync index
+357	index rebuilt: {}
+358	index mbouj rebuilt: {}
+359	index mbouj
+360	terminal mbouj rebuild index
+361	export settings stars
+362	import settings stars
+363	press Enter → replace settings stars
+364	settings {} exported {path}
+365	imported: settings {} {path} replaced
+366	mbouj imported: {reason}
+367	1 star
+368	{} stars
+369	index mbouj
+370	deleted: {}
+371	mbouj delete: index gone
+372	index mbouj deleted: {}
+373	{} file
+374	{} files
+375	elevation refused, mbouj stopped:
+376	administrator, run:
+377	service stopped searchd running
+378	service stopped, searchd running:
+379	searchd gone, service mbouj stopped
+380	mbouj freed: service mbouj stopped searchd running:
+381	service mbouj stopped
+382	searchd left
+383	running:
+384	on
+385	off
+386	settings mbouj saved: {reason}
+387	hotkey mbouj armed: {reason}
+388	Wayland hotkey portal need gdbus, mbouj installed; bind key `rgxy --toggle` compositor
+389	Wayland session mbouj GlobalShortcuts portal; bind key `rgxy --toggle` compositor
+390	Wayland portal refused hotkey; bind key `rgxy --toggle` compositor
+391	Wayland portal stopped answering, hotkey off; bind key `rgxy --toggle` compositor
+392	colour overrides read: {reason}
+393	{key} set settings.json: edit
+394	defaults restored, keys set settings.json
+395	name
+396	filters
+397	languages
+398	Up/Down choose filter · Enter takes · Tab switches field · Esc cancels
+399	Enter saves tab · Tab switches field · Esc cancels
+400	strip full: {count} tabs
+401	list order
+402	best match
+403	name (A–Z)
+404	modified (newest)
+405	index order
+406	✓
+407	--pick need --query: picker filters results search
+408	daemon's address unknown: XDG_CACHE_HOME HOME mbouj set
+409	--fzf-binary need path
+410	--fzf-arg need argument
+411	--query need text
+412	--limit need number
+413	--limit need number: {value}
+414	--endpoint need address
+415	unknown option `{other}`
+416	unknown endpoint: {text} (pipe:<name>, uds:<path> stdio)
+417	write failed: {err}
+418	picker need terminal
+419	results mbouj reach picker: {e}
+420	mbouj graphical screen; terminal interface alternative
+421	floating window backend Windows, Linux FreeBSD; terminal interface alternative
+422	rgxy: launcher running; asked front
+423	rgxy: launcher running, mbouj answered; hotkey icon
+424	1 entry
+425	{} entries
+426	ago
+427	language
+428	auto (system)
+429	language: {}
+430	language locked settings.json

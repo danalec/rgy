@@ -1,0 +1,46 @@
+#compdef rgy searchctl rgxy rgy-autostart
+
+case "$service" in
+  rgy|searchctl)
+    _arguments \
+      '--root[Root directory to index/search]:dir:_files -/' \
+      '--index[Explicit index file path]:file:_files' \
+      '--reindex[Force a full tree walk]' \
+      '--max-age[Snapshot reuse age]:duration:' \
+      '--count[Print only match count]' \
+      '--json[Emit JSON lines]' \
+      '--limit[Maximum matches]:count:' \
+      '--semantic[Enable opt-in semantic search]' \
+      '--rerank[Rerank semantic results]' \
+      '--mcp[Run MCP server over stdio]' \
+      '--cpu[Report optimal SIMD tier]' \
+      '(-h --help)'{-h,--help}'[Show help]' \
+      '(-V --version)'{-V,--version}'[Show version]'
+    ;;
+  rgxy)
+    _arguments \
+      '--tui[Launch terminal UI]' \
+      '--show[Show launcher window]' \
+      '--toggle[Toggle running launcher window]' \
+      '--doctor[Inspect stores, DE/WM shortcut, Wayland, and inotify]' \
+      '--query[One-shot query]:query:' \
+      '--endpoint[Explicit searchd endpoint]:endpoint:' \
+      '--theme[Override session theme]:theme:' \
+      '--no-hook[Disable global shortcut hook]' \
+      '--register-shortcut[Register COSMIC global shortcut]:combo:' \
+      '--unregister-shortcut[Remove COSMIC global shortcut]' \
+      '(-h --help)'{-h,--help}'[Show help]' \
+      '(-V --version)'{-V,--version}'[Show version]'
+    ;;
+  rgy-autostart)
+    _arguments \
+      '1:command:(install start stop restart status doctor uninstall)' \
+      '--on-demand[Enable socket activation (0 MB RAM at boot)]' \
+      '--idle-timeout[Hibernate searchd after inactivity]:duration:' \
+      '--launcher[Include rgxy desktop autostart]' \
+      '--launcher-only[Register rgxy without searchd]' \
+      '--all[Stop all searchd processes under this install]' \
+      '--root[Root directory]:dir:_files -/' \
+      '--exclude-profile[Exclusion profile]:profile:(none minimal developer cloud)'
+    ;;
+esac

@@ -1,0 +1,81 @@
+Licensing
+=========
+
+This repository is dual-licensed under:
+
+- **GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)** — full
+  verbatim text in `LICENSE`.
+- **Commercial License** — terms and contact (`danalec@gmail.com`) in
+  `LICENSE-COMMERCIAL`.
+
+Every Rust source file carries `SPDX-License-Identifier: AGPL-3.0-only` on its
+first line, and every crate manifest declares `license = "AGPL-3.0-only"`.
+Package managers and Cargo manifests declare `AGPL-3.0-only` because standard
+SPDX package metadata does not have a single identifier for proprietary
+commercial terms; the commercial option is granted only by separate written
+agreement with Dan Alec Yamaguchi (`danalec@gmail.com`).
+
+`tests/license.rs` audits every Rust source file in the trees listed below, as
+well as `LICENSE`, `LICENSE-COMMERCIAL`, and this file.
+
+Product trees (`AGPL-3.0-only` OR Commercial)
+---------------------------------------------
+
+    crates/core/                       the portable no_std core: formats, codecs, BM25, RRF, planner, traits
+    crates/platform/                   the platform adapters: filesystem, change sources, clock, ids
+    crates/ann/                        the approximate nearest neighbour indexes: HNSW and IVF-PQ
+    crates/embed/                      the local embedding and reranking adapters
+    crates/query/                      the plan executor: runs a plan over injected retrievers
+    crates/store/                      the on-disk store: segments, the write-ahead log, generations
+    crates/index/                      the ingestion coordinator: change events in, a durable index out
+    crates/cli/                        the command line: parsing, the command surface, rendering
+    crates/name-core/                  the name index, the query engine, the fuzzy ranker
+    crates/par/                        the parallelism: split the work, run the pieces
+    crates/discovery/                  the discovery seam
+    crates/discovery-windows/          MFT + USN discovery
+    crates/discovery-linux/            getdents64 walk
+    crates/discovery-macos/            FSEvents + getattrlistbulk
+    crates/discovery-freebsd/          the FreeBSD walk
+    crates/discovery-dispatch/         the per-OS chooser
+    crates/engine/                     orchestration: keep-warm, TV pack store glue
+    crates/proto/                      the daemon protocol
+    crates/autostart/                  the login-item registration (parity row 4.13)
+    crates/launcher/                   the launcher's model: query, results, actions, geometry
+    crates/launcher-windows/           the launcher's window on Windows: Win32 + GDI
+    crates/launcher-x11/               the launcher's window on Linux/FreeBSD: Wayland + X11 + tray
+    crates/pick/                       the hand-off to an external picker (fzf and its family)
+    crates/adapters/                   the rgx adapter registry: the formats a search reads into
+    bins/searchctl/                    the CLI
+    bins/searchd/                      the daemon
+    bins/search-ui/                    the terminal UI
+    bins/zen-rs/                       the zen CLI (NTFS indexer)
+    bins/rgxy/                         the launcher over the daemon
+    tests/                             the end-to-end harness over the user-facing bins
+    .winget/                           the winget package manifests
+    Formula/                           the Homebrew formula
+
+Vendored rgx crates (`AGPL-3.0-only` OR Commercial)
+---------------------------------------------------
+
+    crates/rgx-core/                   the content engine, the codecs, the pack store
+    crates/rar-codec/                  the RAR decoder
+    crates/rgx-adapters-archive/       archives: 7z, tar, zip, rar, ar, lz4, ...
+    crates/rgx-adapters-docs/          soffice and tesseract adapters
+    crates/rgx-adapters-inspect/       PE, ELF, Mach-O, x509, CAD, CRAM, ...
+    crates/rgx-adapters-llm/           gguf, safetensors, npy, protobuf, ...
+    crates/rgx-adapters-mail/          mbox, eml, msg, pst, ...
+    crates/rgx-adapters-media/         EXIF/TIFF, avi, asf, flv, mpeg, ...
+    crates/rgx-adapters-office/        docx, pptx, xlsx, rtf, tex, visio, ...
+    crates/rgx-adapters-pdf/           the PDF reader, JBIG2, fax, security
+    crates/rgx-adapters-tabular/       dbf, mdb, hdf5, netcdf, zarr, ...
+    crates/rgx-adapters-threed/        glb, stl, ply, fbx, blend, nifti, ...
+
+Tooling (`AGPL-3.0-only` OR Commercial)
+---------------------------------------
+
+    scripts/                           the tooling: vendoring, drift, the protocol harness
+    tools/                             helper programs
+    benchmark/                         the measured tables and the write-ups behind them
+    install.sh, install.ps1            the one-line installers (one per platform)
+
+Third-party attributions and notices remain in `NOTICE`.

@@ -1,0 +1,42 @@
+--- a/crates/rgx-core/src/fuzzkit.rs
++++ b/crates/rgx-core/src/fuzzkit.rs
+@@ -84,9 +84,13 @@
+     v
+ }
+ 
+-/// Default per-round wall-clock timeout before terminating as hung.
++/// Default per-round wall-clock timeout (60s in debug for slower KVM/dev builds, 10s in release).
+ #[cfg(feature = "std")]
+-pub const ROUND_BUDGET: std::time::Duration = std::time::Duration::from_secs(10);
++pub const ROUND_BUDGET: std::time::Duration = if cfg!(debug_assertions) {
++    std::time::Duration::from_secs(60)
++} else {
++    std::time::Duration::from_secs(10)
++};
+ 
+ /// Process exit code emitted when a fuzz round exceeds its watchdog budget.
+ #[cfg(feature = "std")]
+@@ -146,12 +150,21 @@
+                     );
+                 }
+                 Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+-                    // Rust threads cannot be forcefully killed; print repro and terminate process.
+-                    std::eprintln!(
++                    // Rust threads cannot be forcefully killed; save repro and print from an uncaptured thread before exit.
++                    let report = format!(
+                         "{name}: hung on round {round} (seed '{seed_name}')\n\
+                          repro hex: {}\n",
+                         repro_hex(&input)
+                     );
++                    let path = std::env::temp_dir().join(format!("rgy-fuzz-hang-{name}.hex"));
++                    let _ = std::fs::write(&path, &report);
++                    let printed = report.clone();
++                    let where_it_is = path.clone();
++                    let said = std::thread::spawn(move || {
++                        std::eprint!("{printed}");
++                        std::eprintln!("the report was written to {}", where_it_is.display());
++                    });
++                    let _ = said.join();
+                     std::process::exit(HANG_EXIT_CODE);
+                 }
+             }

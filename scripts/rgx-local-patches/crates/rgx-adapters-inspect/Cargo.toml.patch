@@ -1,0 +1,36 @@
+--- a/crates/rgx-adapters-inspect/Cargo.toml
++++ b/crates/rgx-adapters-inspect/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+-name = "rgx-adapters-inspect"
+-version = "0.7.0"
++name = "rgy-vendored-adapters-inspect"
++version = "0.6.0"
+ edition = "2024"
+ authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
+ description = "rgx adapter: forensic binary inspection — magic identification, embedded-structure carving, strings, entropy"
+@@ -8,7 +8,7 @@
+ readme = "README.md"
+ keywords = ["forensics", "carving", "strings", "metadata"]
+ categories = ["parser-implementations", "filesystem"]
+-repository = "https://github.com/danalec/rgx"
++repository = "https://github.com/danalec/rgy"
+ include = [
+     "/src/**",
+     "!/src/**/EGM.md",
+@@ -19,10 +19,13 @@
+ ]
+ 
+ [dependencies]
+-rgx-core = { path = "../rgx-core", version = "0.7.0", default-features = false, features = ["sha256-hw"] }
++rgx-core = { path = "../rgx-core", version = "0.6.0", default-features = false, features = ["sha256-hw"], package = "rgy-vendored-core" }
+ 
+ [dev-dependencies]
+-rgx-core = { path = "../rgx-core", version = "0.7.0", default-features = false, features = ["encoders"] }
++rgx-core = { path = "../rgx-core", version = "0.6.0", default-features = false, features = ["encoders"], package = "rgy-vendored-core" }
++
++[lib]
++name = "rgx_adapters_inspect"
+ 
+ [features]
+ default = [

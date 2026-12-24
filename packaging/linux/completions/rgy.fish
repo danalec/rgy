@@ -1,0 +1,31 @@
+# Fish completions for rgy, searchctl, rgxy, and rgy-autostart
+for cmd in rgy searchctl
+    complete -c $cmd -l root -r -a "(__fish_complete_directories)" -d "Root directory to search"
+    complete -c $cmd -l index -r -F -d "Index file path"
+    complete -c $cmd -l reindex -d "Force index rebuild"
+    complete -c $cmd -l max-age -r -d "Snapshot reuse age"
+    complete -c $cmd -l count -d "Print match count only"
+    complete -c $cmd -l json -d "Emit JSON lines"
+    complete -c $cmd -l limit -r -d "Max results"
+    complete -c $cmd -l semantic -d "Enable semantic search"
+    complete -c $cmd -l mcp -d "Run MCP server"
+    complete -c $cmd -l cpu -d "Print CPU SIMD tier"
+    complete -c $cmd -s h -l help -d "Show help"
+    complete -c $cmd -s V -l version -d "Show version"
+end
+
+complete -c rgxy -l tui -d "Launch terminal UI"
+complete -c rgxy -l show -d "Show window"
+complete -c rgxy -l toggle -d "Toggle running window"
+complete -c rgxy -l doctor -d "Check stores, DE/WM shortcut, Wayland, and inotify"
+complete -c rgxy -l register-shortcut -r -d "Register COSMIC shortcut"
+complete -c rgxy -l unregister-shortcut -d "Remove COSMIC shortcut"
+complete -c rgxy -l theme -r -d "Override session theme"
+complete -c rgxy -l no-hook -d "Disable global shortcut hook"
+
+complete -c rgy-autostart -n "__fish_use_subcommand" -a "install start stop restart status doctor uninstall"
+complete -c rgy-autostart -l on-demand -d "Socket activation (0 MB RAM at boot)"
+complete -c rgy-autostart -l idle-timeout -r -d "Hibernate after inactivity (e.g. 15m)"
+complete -c rgy-autostart -l launcher -d "Also register rgxy desktop autostart"
+complete -c rgy-autostart -l launcher-only -d "Register rgxy without searchd"
+complete -c rgy-autostart -l all -d "Stop all searchd processes under this install"

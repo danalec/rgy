@@ -1,0 +1,418 @@
+0	Otevřít
+1	Otevřít složku
+2	Otevřít v editoru
+3	Otevřít terminál zde
+4	Kopírovat cestu
+5	Kopírovat název
+6	Kopírovat cestu ke složce
+7	Kopírovat obsah náhledu
+8	Náhled
+9	Nová karta
+10	Upravit kartu
+11	Duplikovat kartu
+12	Znovu otevřít zavřenou kartu
+13	Připnout / odepnout kartu
+14	Zavřít kartu
+15	Zavřít ostatní karty
+16	Přesunout kartu doleva
+17	Přesunout kartu doprava
+18	Cyklovat barvu karty
+19	Uložit kartu
+20	Přepnout režim hledání
+21	Přepnout dělený náhled
+22	Akce
+23	Spustit démona
+24	{} nemá náhled
+25	složka
+26	dokument
+27	obrázek
+28	video
+29	zvukový soubor
+30	program
+31	soubor
+32	adaptéry
+34	žádný obsah
+35	žádné připojení k démonovi
+36	démon se spouští; buduje se jeho první index
+37	démon včas neodpověděl: {e}
+38	démon odpověděl chybně: {e}
+39	žádný démon v {}; {}
+40	názvy se hledají lokálně ({}); hledání obsahu vyžaduje démona; rozsah: {}
+41	index načten z disku, {} starý, {}
+42	index vybudován, {} starý, {}
+43	vybudováno za {}
+44	mezipaměť načtena za {}
+45	Připravuje se lokální index…
+46	Buduje se lokální index…
+47	zatím neprohledáno: první hledání to vybuduje
+48	index se spouští na pozadí
+49	připravuje se index na pozadí
+50	buduje se index na pozadí
+51	skenování selhalo: {}
+52	strom už démon nesleduje
+53	démon tento strom nesleduje: index je snímek
+54	hledání názvu selhalo
+55	hledání obsahu selhalo
+56	polovina s názvy neposkytla žádný výsledek; nejsou žádné soubory ke čtení
+57	rgx odpovídá pouze v rámci hledání názvu a bez démona neproběhlo žádné hledání
+58	vrstva obsahu vyžaduje démona (searchd) nebo rgx v PATH
+59	pro rgx nezbyl žádný čas
+60	rozsah se připravil příliš pozdě: okno je {}
+61	rozsah nebyl připraven za {}
+62	rozsah nebyl připraven
+63	rgx neodpovídá na dotazy symbolů
+64	rgx se nepodařilo spustit: {e}
+65	rgx nevrátilo nic
+66	rgx selhalo ({status})
+67	rgx neodpověděl za {}
+68	rgx skončilo bez odpovědi
+69	žádné výsledky pro „{}“
+70	karta „{tab}“ filtruje {filters} · Ctrl+Tab pro přepnutí
+71	zatím žádné označené soubory · stiskněte Ctrl+D na výsledku pro označení
+72	pište pro hledání · > pro příkazy · F1 pro klávesy
+73	otevře a zavře okno
+74	přesune výběr
+75	zavře nápovědu, náhled, nabídku, poté okno
+76	smaže slovo před kurzorem
+77	smaže slovo za kurzorem
+78	vybere všechen text v poli
+79	přesune kurzor na začátek pole
+80	přesune kurzor na konec pole
+81	přesune kurzor na začátek slova před ním
+82	přesune kurzor na konec slova za ním
+83	dotaz použitý před tímto
+84	dotaz použitý po tomto
+85	vyprázdní pole
+86	vyjme vybraný text
+87	zruší nebo znovu provede poslední úpravu
+88	rozšíří výběr po slovech
+89	vloží ze schránky
+90	kliknutí pravým na pole: pořadí seznamu · kliknutí pravým na řádek: akce
+91	otevře jeden z prvních 9 výsledků
+92	otevře nastavení
+93	vloží nový řádek (input.newline); otevře složku, když je newline jiná klávesa
+94	stránkuje seznam, nebo náhled, když je otevřený
+95	smaže znak na kurzoru
+96	označí řádek a přesune: dávkové kopírování (Ctrl+C) a označení (Ctrl+D)
+97	přepne na kartu 1–9
+98	přesune aktivní kartu doleva / doprava
+99	přesune kurzor: jeden znak, začátek a konec, po slovech
+100	dokončí příkaz nebo slovo filtru
+101	dotazy, které jste použili dříve, zpět a vpřed
+102	otevře a zavře tuto nápovědu
+103	vybere řádek pod ukazatelem; spustí akci ve sloupci akcí
+104	otevře to
+105	přesune výběr o tři řádky; posouvá náhled, když je otevřený
+106	přiblížit / oddálit / resetovat (nebo Ctrl+kolečko)
+107	žádná karta {n}
+108	žádný výsledek {n}
+109	dělený náhled vyžaduje alespoň 100 sloupců
+110	vložení je vlastní klávesa terminálu (často Ctrl+Shift+V)
+111	>daemon to spustí
+112	spouští se démon…
+113	démon se spouští; pole odpovídá, jakmile bude připraven
+114	démona se nepodařilo zaregistrovat:
+115	rgy-autostart není vedle spouštěče, takže démona nelze odsud spustit
+116	přihlašovací položku spouštěče se nepodařilo zapsat: {}
+117	klávesy jsou uvedeny zde · Esc se vrátí zpět
+118	Hledat soubory, aplikace nebo příkazy…
+119	{} se nepodařilo otevřít ({})
+120	žádný prostor pro akce
+121	obrazovka odmítla průsvitný povrch
+124	schránka je zaneprázdněna
+125	schránka neobsahuje žádný text
+126	schránku se nepodařilo vyprázdnit
+127	paměť schránky se nepodařilo rezervovat
+128	paměť schránky se nepodařilo uzamknout
+129	cestu se nepodařilo přenést do schránky
+130	nic k vložení
+131	cesta zkopírována
+132	název zkopírován
+133	cesta ke složce zkopírována
+134	obsah zkopírován
+135	{count} cest zkopírováno
+136	karta uložena: {name}
+137	připnutá karta: {name}
+138	odepnutá karta: {name}
+139	znovu otevřená karta: {name}
+140	žádná nedávno zavřená karta k znovuotevření
+141	karta „{name}“ je připnutá (před zavřením odepněte)
+142	duplikovaná karta: {name}
+143	aktualizovaná karta: {name}
+144	nepodařilo se spustit editor: {e}
+145	terminál otevřen
+146	výběr zkopírován
+147	žádný výsledek
+148	žádný vybraný výsledek
+149	historii se nepodařilo načíst: {err}
+150	historie nebyla uložena: {reason}
+151	nastavení se nepodařilo načíst: {err}
+152	globální zkratka nebyla nainstalována: {reason}
+153	historie
+154	historii dotazů se nepodařilo načíst: {err}
+155	historie dotazů nebyla uložena: {reason}
+156	soubor se nepodařilo přečíst: {e}
+157	binární soubor · {}
+158	{} bajtů
+159	{} bajt
+160	{} položek
+161	{} položka
+162	(prázdný soubor)
+163	… {} řádků nad
+164	rgxy — hledání souborů, aplikací nebo příkazů
+166	Hledat
+167	Nastavení
+168	Upravit settings.json
+169	Ukončit
+170	vytisknout cestu
+171	složka, která ji obsahuje
+172	cesta, ke zkopírování
+173	první řádky souboru
+174	tento seznam
+175	nastavení, v souboru
+176	spustit démona pomocí: rgy-autostart install
+177	nastavení žije v {}
+178	klávesy
+179	ptá se, zda opustit relaci
+180	zavře panel, poté se zeptá před koncem relace
+181	opustit rgy?
+182	terminál se vrátí do shellu
+183	← → · y opustit · n zůstat · Esc zůstat
+184	opustit
+185	zůstat
+186	↑ ↓ vybrat · Tab dokončit · Enter spustit · Esc zavřít
+187	neznámý příkaz
+188	nic, na co reagovat
+189	složka
+190	terminál nemůže otevřít složku — toto je ta, která ji obsahuje:
+191	kopírovat
+192	terminál nemá schránku — zkopírujte cestu odtud:
+193	náhled — {}
+194	otevřeno
+195	otevřeno {} výchozím programem
+196	nepodařilo se otevřít {}: {}
+197	otevřena složka obsahující {}
+198	nepodařilo se otevřít složku {}: {}
+199	otevřít terminál
+200	otevřen terminál pro {}
+201	nepodařilo se otevřít terminál pro {}: {}
+202	terminál nemůže v tomto režimu otevřít shell — složka: {}
+203	zkopírováno {} do schránky
+204	zapsáno {} do schránky terminálu
+205	nepodařilo se zkopírovat {} do schránky: {}
+206	vložit
+207	schránka nemá žádný text — vložte pomocí zkratky terminálu
+208	akce — {}
+209	↑ ↓ pohyb · Enter spustit · Esc zavřít
+210	← → změna · ↑ ↓ pohyb · Esc zavřít
+211	nastavení byla uložena
+212	nastavení nebyla uložena: {}
+213	pište pro hledání
+214	pište pro hledání · > příkazy · / paleta · F1 klávesy
+215	{} souborů a složek
+216	{} soubor nebo složka
+217	počet neznámý
+218	hledá se…
+219	{} výsledků
+220	{} výsledek
+221	{} zobrazeno · je jich více
+222	{} zobrazeno · je jich více
+223	[cloud]
+225	z „{query}“
+226	názvy
+227	obsah
+228	čtení…
+229	vlákno, které se ptá démona, zemřelo
+230	rgx skončilo špatně: {e}
+231	akce mají klávesnici
+232	↑ ↓ vybrat · Tab dokončit · Enter spustit · Esc zavřít
+233	Označené soubory
+234	Motiv
+235	Ignorovat v .rgyignore
+236	Přidáno {pattern} do .rgyignore
+237	Nepodařilo se aktualizovat .rgyignore: {e}
+238	vybrat motiv
+239	tmavý
+240	světlý
+241	Motivy
+242	↑ ↓ náhled · Enter aplikovat · Esc zrušit
+243	motiv nastaven na {name}
+244	neznámý motiv: {name}
+245	--theme vyžaduje název motivu
+246	motiv je nastaven v settings.json
+247	první
+248	průměr
+251	napište příkaz: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	neznámý příkaz: >{name}
+253	Nastavení
+254	motiv
+255	šířka
+256	řádky
+257	pozice
+258	průsvitnost
+260	karty
+261	+ karet
+262	zachovat dotaz na kartu
+263	vlevo
+264	vpravo
+265	název karty
+266	filtry karty
+267	jazyky karty
+268	pořadí karet
+269	výchozí jazyky
+271	auto
+272	následující karta
+273	předchozí karta
+274	nová karta
+275	zavřít kartu
+276	označit
+277	následující karta
+278	předchozí karta
+279	nová karta
+280	zavře aktivní kartu
+281	označí vybraný soubor, nebo zruší označení
+282	označeno: {path}
+283	označení bylo zrušeno: {path}
+284	smazat slovo
+285	smazat slovo za
+286	vymazat
+287	vybrat vše
+288	kurzor na začátek
+289	kurzor na konec
+290	slovo vlevo
+291	slovo vpravo
+292	historie zpět
+293	historie vpřed
+294	stiskněte klávesu…
+295	tato klávesa není jednou z těch, které spouštěč zná
+296	otevřít pomocí
+297	dvojité klepnutí okna
+298	motiv terminálu
+299	motiv výběru
+300	argumenty výběru
+301	automatický tmavý motiv
+302	automatický světlý motiv
+303	pohled prázdného pruhu
+304	rozvržení náhledu
+305	auto
+306	nápověda
+307	nedávné
+308	hvězdičky
+309	překrytí
+310	dělené
+311	rychlý posun
+312	Esc nejprve vymaže dotaz
+313	víceřádková klávesa
+314	Shift+Enter
+317	Enter (Ctrl+Enter otevře)
+319	zobrazit vše
+320	skrýt duplikáty
+321	skrýt vše
+322	cloudové soubory
+323	zobrazit vše
+324	skrýt cloud
+325	pouze cloud
+326	obnovit výchozí
+327	stiskněte Enter nebo → znovu pro obnovení výchozích nastavení
+328	otevřít settings.json
+330	otevřeno {path}
+331	zobrazení časování
+332	graf + statistiky
+333	poslední + průměr
+334	pouze poslední
+335	pouze statistiky
+336	skryté
+337	styl grafu časování
+338	vektorové pruhy
+339	unicode bloky
+340	rohy okna
+341	zaoblené
+342	ostré
+343	zvýraznění při najetí myší
+344	vodítko okraje změny velikosti
+345	šířka je zamčena v settings.json
+346	šířka resetována na výchozí
+347	přiblížení {pct}%
+348	přiblížení resetováno na 100%
+349	overlay.zoom je zamčen v settings.json
+350	pokročilé
+351	zastavit démona a zavřít každý searchd
+352	index
+353	smazat index a znovu vybudovat
+354	stiskněte Enter nebo → znovu pro smazání
+355	maže se index…
+356	synchronizovat index nyní
+357	index vybudován: {}
+358	index se nepodařilo znovu vybudovat: {}
+359	není zde žádný index k vybudování
+360	terminál nemůže znovu vybudovat index, který nevlastní
+361	exportovat nastavení a hvězdičky
+362	importovat nastavení a hvězdičky
+363	stiskněte Enter nebo → znovu pro nahrazení nastavení a hvězdiček
+364	nastavení a {} exportováno do {path}
+365	importováno: nastavení a {} z {path} nahradilo to, co zde bylo
+366	nic nebylo importováno a nic nebylo změněno: {reason}
+367	1 hvězdička
+368	{} hvězdiček
+369	není zde žádný index
+370	smazáno: {}
+371	nic ke smazání: index již neexistoval
+372	index nebyl smazán: {}
+373	{} soubor
+374	{} souborů
+375	povýšení bylo odmítnuto, takže nic nebylo zastaveno:
+376	jako správce spusťte:
+377	služba je zastavena a žádný searchd této instalace neběží
+378	služba je zastavena, ale searchd stále běží:
+379	každý searchd této instalace je pryč, ale služba není zastavena
+380	nic nebylo uvolněno: služba není zastavena a searchd stále běží:
+381	služba není zastavena
+382	žádný searchd nezbývá
+383	stále běží:
+384	zap
+385	vyp
+386	nastavení nebyla uložena: {reason}
+387	klávesovou zkratku se nepodařilo aktivovat: {reason}
+388	Wayland portál klávesových zkratek potřebuje gdbus, který není nainstalován; svažte klávesu s `rgxy --toggle` ve svém správci oken
+389	tato Wayland relace nemá portál GlobalShortcuts; svažte klávesu s `rgxy --toggle` ve svém správci oken
+390	Wayland portál odmítl klávesovou zkratku; svažte klávesu s `rgxy --toggle` ve svém správci oken
+391	Wayland portál přestal odpovídat, takže zkratka je vypnutá; svažte klávesu s `rgxy --toggle` ve svém správci oken
+392	přepsání barev je těžké číst: {reason}
+393	{key} je nastaveno v settings.json: upravte to tam
+394	výchozí nastavení obnovena, kromě kláves nastavených v settings.json
+395	název
+396	filtry
+397	jazyky
+398	Nahoru/Dolů vybrat filtr · Enter přijmout · Tab přepnout pole · Esc zrušit
+399	Enter uložit kartu · Tab přepnout pole · Esc zrušit
+400	pruh je plný: {count} karet je maximum, které zobrazuje
+401	pořadí seznamu
+402	nejlepší shoda
+403	název (A–Z)
+404	upraveno (nejnovější první)
+405	pořadí indexu
+406	✓
+407	--pick vyžaduje --query: výběr filtruje výsledky hledání
+408	adresa démona je neznámá: není nastaven ani XDG_CACHE_HOME ani HOME
+409	--fzf-binary vyžaduje cestu
+410	--fzf-arg vyžaduje argument
+411	--query vyžaduje nějaký text
+412	--limit vyžaduje číslo
+413	--limit vyžaduje číslo: {value}
+414	--endpoint vyžaduje adresu
+415	neznámá volba `{other}`
+416	neznámý koncový bod: {text} (použijte pipe:<name>, uds:<path> nebo stdio)
+417	zápis selhal: {err}
+418	výběr vyžaduje terminál
+419	výsledky se nedostaly do výběru: {e}
+420	žádná grafická obrazovka; terminálové rozhraní je alternativou
+421	plovoucí okno má backend na Windows, Linuxu a FreeBSD; terminálové rozhraní je zde alternativou
+422	rgxy: spouštěč již běží; bylo požádáno o přesun do popředí
+423	rgxy: spouštěč již běží a neodpověděl; použijte jeho zkratku nebo ikonu
+424	1 položka
+425	{} položek
+426	před
+427	jazyk
+428	auto (systém)
+429	jazyk: {}
+430	jazyk je zamčen v settings.json

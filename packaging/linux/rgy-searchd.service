@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Optional rgy search index cache (user session only — no root, no network).
+# rgy works without this service; enabling it keeps the filename index warm
+# in RAM (~20-30 MB) so rgxy answers in < 2 ms instead of re-walking disk.
+#
+# Enable:  systemctl --user enable --now rgy-searchd.service
+# Status:  systemctl --user status rgy-searchd.service
+# Disable: systemctl --user disable --now rgy-searchd.service
+[Unit]
+Description=rgy local search index cache (optional, user-only, offline)
+After=default.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/searchd --root %h --listen uds:%h/.cache/rgy/searchd.sock
+WorkingDirectory=%h
+Restart=on-failure
+RestartSec=5s
+# Stay invisible to interactive apps, builds, and games:
+Nice=15
+IOSchedulingClass=idle
+# Kernel-enforced offline sandbox (no privilege escalation, UNIX sockets only — no TCP/UDP):
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+UMask=0077
+
+[Install]
+WantedBy=default.target

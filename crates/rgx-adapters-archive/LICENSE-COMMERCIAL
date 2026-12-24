@@ -1,0 +1,29 @@
+Commercial License — rgy
+========================
+
+Copyright (c) 2026 Dan Alec Yamaguchi
+
+rgy is dual-licensed:
+
+1. **GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)**
+   You may use, modify, and redistribute rgy under the terms of the GNU
+   Affero General Public License, Version 3, provided verbatim in `LICENSE`.
+   In particular, if you distribute modified versions or offer a modified
+   version as a network service, you must make the corresponding source code
+   available under AGPL-3.0-only.
+
+2. **Commercial License**
+   If you wish to embed, modify, redistribute, or operate rgy as part of a
+   proprietary product or closed-source service without fulfilling the copyleft
+   and source-disclosure obligations of AGPL-3.0-only, you may obtain a
+   separate commercial license from the copyright holder:
+
+     Licensor: Dan Alec Yamaguchi
+     Contact:  danalec@gmail.com
+     Project:  https://github.com/danalec/rgy
+
+Third-party components and attributions remain governed by their respective
+licenses as documented in `NOTICE`.
+
+No commercial license rights are granted unless you hold a signed written
+commercial license agreement with Dan Alec Yamaguchi.

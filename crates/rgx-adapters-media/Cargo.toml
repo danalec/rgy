@@ -1,0 +1,68 @@
+[package]
+name = "rgy-vendored-adapters-media"
+version = "0.9.0"
+edition = "2024"
+authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
+description = "rgx adapters for media metadata (EXIF/TIFF, audio tags, FITS, DICOM)"
+license = "AGPL-3.0-only"
+readme = "README.md"
+keywords = ["exif", "jpeg", "png", "tiff", "font"]
+categories = ["parser-implementations", "multimedia"]
+repository = "https://github.com/danalec/rgy"
+include = [
+    "/src/**",
+    "!/src/**/EGM.md",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE",
+    "/LICENSE-COMMERCIAL",
+    "/NOTICE",
+]
+
+[lib]
+name = "rgx_adapters_media"
+
+[features]
+default = [
+    "exif",
+    "tiff",
+    "gif",
+    "bmp",
+    "psd",
+    "jpeg2000",
+    "jpegxl",
+    "openexr",
+    "avi",
+    "asf",
+    "flv",
+    "mpeg",
+    "audio-tags",
+    "fits",
+    "dicom",
+    "font",
+    "woff",
+    "mobi",
+    "video-tags",
+]
+exif = []
+tiff = []
+gif = []
+bmp = []
+psd = []
+jpeg2000 = []
+jpegxl = []
+openexr = []
+avi = []
+asf = []
+flv = []
+mpeg = []
+audio-tags = []
+fits = []
+dicom = []
+font = []
+woff = []
+mobi = []
+video-tags = []
+
+[dependencies]
+rgx-core = { path = "../rgx-core", version = "0.9.0", default-features = false, features = ["sha256-hw"], package = "rgy-vendored-core" }

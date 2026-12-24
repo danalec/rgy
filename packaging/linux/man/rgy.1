@@ -1,0 +1,34 @@
+.TH RGY 1 "2026-12-23" "rgy 0.6.0" "User Commands"
+.SH NAME
+rgy, searchctl \- whole-filesystem filename search and embedded content search
+.SH SYNOPSIS
+.B rgy
+[\fB\-\-root\fR \fIdir\fR] [\fIOPTIONS\fR] \fIQUERY\fR
+.SH DESCRIPTION
+\fBrgy\fR (an alias for \fBsearchctl\fR) searches filenames across a directory tree and can filter by file contents in the same query using the embedded \fBrgx\fR engine.
+.PP
+\fBNo daemon or systemd is required.\fR Running \fBrgy\fR directly walks or reuses a local snapshot cache in \fI~/.cache/rgy/\fR and exits immediately. For sub-2ms interactive lookups in the graphical launcher \fBrgxy\fR(1), you may optionally enable the per-user offline cache \fBsearchd\fR(1) (either on-demand via socket activation with 0 MB RAM at boot, or resident at login).
+.SH EXAMPLES
+.TP
+\fBrgy --root ~ "invoice ext:pdf"\fR
+Find PDF files matching "invoice" (typo-tolerant fuzzy search).
+.TP
+\fBrgy --root ~ "invoice ext:pdf grep:tesla"\fR
+Find matching PDF files and search inside their text in one command.
+.TP
+\fBrgy --root ~ --reindex --count '*'\fR
+Refresh the on-disk filename snapshot manually without any background process.
+.SH EXIT STATUS
+.TP
+.B 0
+One or more matches found.
+.TP
+.B 1
+No matches found.
+.TP
+.B 2
+Invalid arguments or I/O error.
+.SH SEE ALSO
+.BR rgxy (1),
+.BR searchd (1),
+.BR rgy-autostart (1)

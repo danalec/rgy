@@ -1,0 +1,418 @@
+0	Buka
+1	Buka folder
+2	Buka di editor
+3	Buka terminal di sini
+4	Salin path
+5	Salin nama
+6	Salin path folder
+7	Salin konten pratinjau
+8	Pratinjau
+9	Tab baru
+10	Edit tab
+11	Duplikat tab
+12	Buka kembali tab yang ditutup
+13	Pin / unpin tab
+14	Tutup tab
+15	Tutup tab lainnya
+16	Pindahkan tab ke kiri
+17	Pindahkan tab ke kanan
+18	Putar warna tab
+19	Simpan tab
+20	Ubah mode pencarian
+21	Toggle pratinjau terpisah
+22	Tindakan
+23	Mulai daemon
+24	{} tidak ada pratinjau
+25	folder
+26	dokumen
+27	gambar
+28	video
+29	file audio
+30	program
+31	file
+32	adaptor
+34	tidak ada konten
+35	tidak ada koneksi ke daemon
+36	daemon sedang dimulai; indeks pertamanya sedang dibangun
+37	daemon tidak menjawab tepat waktu: {e}
+38	daemon menjawab dengan buruk: {e}
+39	tidak ada daemon di {}; {}
+40	nama dicari secara lokal ({}); pencarian konten membutuhkan daemon; cakupan: {}
+41	indeks dibaca dari disk, {} lama, {}
+42	indeks dibangun, {} lama, {}
+43	dibangun dalam {}
+44	cache dibaca dalam {}
+45	Menyiapkan indeks lokal…
+46	Membangun indeks lokal…
+47	belum dipindai: pencarian pertama akan membangunnya
+48	indeks dimulai di latar belakang
+49	menyiapkan indeks di latar belakang
+50	membangun indeks di latar belakang
+51	pemindaian gagal: {}
+52	pohon tidak lagi diikuti oleh daemon
+53	daemon tidak mengikuti pohon ini: indeks adalah snapshot
+54	pencarian nama gagal
+55	pencarian konten gagal
+56	pencarian nama tidak memberikan hasil; tidak ada file untuk dibaca
+57	rgx hanya menjawab dalam cakupan pencarian nama, dan tanpa daemon tidak ada pencarian sama sekali
+58	lapisan konten membutuhkan daemon (searchd) atau rgx di PATH
+59	tidak ada waktu tersisa untuk rgx
+60	cakupan menjadi siap terlambat: window adalah {}
+61	cakupan tidak siap dalam {}
+62	cakupan tidak siap
+63	rgx tidak menjawab kueri simbol
+64	rgx tidak dapat dijalankan: {e}
+65	rgx tidak mengembalikan apa pun
+66	rgx gagal ({status})
+67	rgx tidak menjawab dalam {}
+68	rgx berakhir tanpa menjawab
+69	tidak ada hasil untuk “{}”
+70	tab “{tab}” filter {filters} · Ctrl+Tab untuk beralih
+71	belum ada file dibintangi · tekan Ctrl+D pada hasil untuk membintanginya
+72	ketik untuk mencari · > untuk perintah · F1 untuk tombol
+73	membuka dan menutup window
+74	memindahkan pilihan
+75	menutup bantuan, pratinjau, menu, lalu window
+76	menghapus kata sebelum caret
+77	menghapus kata setelah caret
+78	memilih semua teks di field
+79	memindahkan caret ke awal field
+80	memindahkan caret ke akhir field
+81	memindahkan caret ke awal kata sebelumnya
+82	memindahkan caret ke akhir kata berikutnya
+83	kueri yang digunakan sebelum ini
+84	kueri yang digunakan setelah ini
+85	mengosongkan field
+86	memotong teks yang dipilih
+87	membatalkan atau mengulang edit terakhir
+88	memperluas pilihan berdasarkan kata
+89	menempel dari clipboard
+90	klik kanan field: urutan daftar · klik kanan baris: tindakan
+91	membuka salah satu dari 9 hasil pertama
+92	membuka pengaturan
+93	menyisipkan baris baru (input.newline); membuka folder ketika tombol lain adalah newline
+94	membuat halaman daftar, atau pratinjau saat terbuka
+95	menghapus karakter di caret
+96	menandai baris dan pindah: salin batch (Ctrl+C) dan bintang (Ctrl+D)
+97	beralih ke tab 1–9
+98	memindahkan tab aktif ke kiri / kanan
+99	memindahkan caret: satu karakter, awal dan akhir, berdasarkan kata
+100	menyelesaikan perintah atau kata filter
+101	kueri yang Anda gunakan sebelumnya, mundur dan maju
+102	membuka dan menutup bantuan ini
+103	memilih baris di bawah penunjuk; menjalankan tindakan di kolom tindakan
+104	membukanya
+105	memindahkan pilihan tiga baris sekaligus; menggulir pratinjau saat terbuka
+106	zoom in / out / reset (atau Ctrl+wheel)
+107	tidak ada tab {n}
+108	tidak ada hasil {n}
+109	pratinjau terpisah membutuhkan setidaknya 100 kolom
+110	paste adalah kunci terminal itu sendiri (sering Ctrl+Shift+V)
+111	>daemon memulainya
+112	memulai daemon…
+113	daemon sedang dimulai; field menjawab segera setelah aktif
+114	daemon tidak dapat didaftarkan:
+115	rgy-autostart tidak berada di samping peluncur, jadi daemon tidak dapat dimulai dari sini
+116	entri login peluncur tidak dapat ditulis: {}
+117	kunci tercantum di sini · Esc kembali
+118	Cari file, aplikasi atau perintah…
+119	{} tidak dapat dibuka ({})
+120	tidak ada ruang untuk tindakan
+121	layar menolak permukaan transparan
+124	clipboard sibuk
+125	clipboard tidak ada teks
+126	clipboard tidak dapat dikosongkan
+127	memori clipboard tidak dapat dicadangkan
+128	memori clipboard tidak dapat dikunci
+129	path tidak dapat masuk ke clipboard
+130	tidak ada yang ditempel
+131	path disalin
+132	nama disalin
+133	path folder disalin
+134	konten disalin
+135	{count} path disalin
+136	tab disimpan: {name}
+137	tab dipin: {name}
+138	tab tidak dipin: {name}
+139	tab dibuka kembali: {name}
+140	tidak ada tab yang baru saja ditutup untuk dibuka kembali
+141	tab “{name}” dipin (lepaskan pin sebelum menutup)
+142	tab diduplikasi: {name}
+143	tab diperbarui: {name}
+144	tidak dapat meluncurkan editor: {e}
+145	terminal dibuka
+146	pilihan disalin
+147	tidak ada hasil
+148	tidak ada hasil yang dipilih
+149	riwayat tidak dapat dibaca: {err}
+150	riwayat tidak disimpan: {reason}
+151	pengaturan tidak dapat dibaca: {err}
+152	pintasan global tidak diinstal: {reason}
+153	riwayat
+154	riwayat kueri tidak dapat dibaca: {err}
+155	riwayat kueri tidak disimpan: {reason}
+156	file tidak dapat dibaca: {e}
+157	file biner · {}
+158	{} byte
+159	{} byte
+160	{} entri
+161	{} entri
+162	(file kosong)
+163	… {} baris di atas
+164	rgxy — cari file, aplikasi atau perintah
+166	Cari
+167	Pengaturan
+168	Edit settings.json
+169	Keluar
+170	cetak path
+171	folder yang menahannya
+172	path, untuk disalin
+173	baris pertama file
+174	daftar ini
+175	pengaturan, di dalam file
+176	mulai daemon dengan: rgy-autostart install
+177	pengaturan ada di {}
+178	kunci
+179	menanyakan apakah akan meninggalkan sesi
+180	menutup panel, lalu menanyakan sebelum sesi berakhir
+181	meninggalkan rgy?
+182	terminal akan kembali ke shell
+183	← → · y tinggalkan · n tetap · Esc tetap
+184	tinggalkan
+185	tetap
+186	↑ ↓ pilih · Tab selesaikan · Enter jalankan · Esc tutup
+187	perintah tidak dikenal
+188	tidak ada tindakan
+189	folder
+190	terminal tidak dapat membuka folder — ini adalah yang menahannya:
+191	salin
+192	terminal tidak ada clipboard — salin path dari sini:
+193	pratinjau — {}
+194	dibuka
+195	membuka {} dengan program default
+196	tidak dapat membuka {}: {}
+197	membuka folder yang menahan {}
+198	tidak dapat membuka folder {}: {}
+199	buka terminal
+200	membuka terminal untuk {}
+201	tidak dapat membuka terminal untuk {}: {}
+202	terminal tidak dapat membuka shell dalam mode ini — folder: {}
+203	menyalin {} ke clipboard
+204	menulis {} ke clipboard terminal
+205	tidak dapat menyalin {} ke clipboard: {}
+206	tempel
+207	clipboard tidak ada teks — tempel dengan pintasan terminal Anda
+208	tindakan — {}
+209	↑ ↓ pindahkan · Enter jalankan · Esc tutup
+210	← → ubah · ↑ ↓ pindahkan · Esc tutup
+211	pengaturan disimpan
+212	pengaturan tidak disimpan: {}
+213	ketik untuk mencari
+214	ketik untuk mencari · > perintah · / palet · F1 kunci
+215	{} file dan folder
+216	{} file atau folder
+217	jumlah tidak diketahui
+218	mencari…
+219	{} hasil
+220	{} hasil
+221	{} ditampilkan · ada lebih banyak
+222	{} ditampilkan · ada lebih banyak
+223	[cloud]
+225	dari "{query}"
+226	nama
+227	konten
+228	membaca…
+229	thread yang menanyakan daemon mati
+230	rgx berakhir dengan buruk: {e}
+231	tindakan memiliki keyboard
+232	↑ ↓ pilih · Tab selesaikan · Enter jalankan · Esc tutup
+233	File dibintangi
+234	Tema
+235	Abaikan di .rgyignore
+236	Menambahkan {pattern} ke .rgyignore
+237	Tidak dapat memperbarui .rgyignore: {e}
+238	pilih tema
+239	gelap
+240	terang
+241	Tema
+242	↑ ↓ pratinjau · Enter terapkan · Esc batalkan
+243	tema diatur ke {name}
+244	tema tidak dikenal: {name}
+245	--theme membutuhkan nama tema
+246	tema diatur dalam settings.json
+247	pertama
+248	avg
+251	tulis perintah: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	perintah tidak dikenal: >{name}
+253	Pengaturan
+254	tema
+255	lebar
+256	baris
+257	posisi
+258	transparansi
+260	tab
+261	+ tab
+262	simpan kueri per tab
+263	kiri
+264	kanan
+265	nama tab
+266	filter tab
+267	bahasa tab
+268	urutan tab
+269	bahasa default
+271	otomatis
+272	tab berikutnya
+273	tab sebelumnya
+274	tab baru
+275	tutup tab
+276	bintang
+277	tab berikutnya
+278	tab sebelumnya
+279	tab baru
+280	menutup tab aktif
+281	membintangi file yang dipilih, atau mengambil bintang
+282	dibintangi: {path}
+283	bintang diambil: {path}
+284	hapus kata
+285	hapus kata setelah
+286	bersihkan
+287	pilih semua
+288	caret ke awal
+289	caret ke akhir
+290	kata kiri
+291	kata kanan
+292	riwayat kembali
+293	riwayat maju
+294	tekan tombol…
+295	kunci itu tidak dikenal oleh peluncur
+296	buka dengan
+297	ketuk ganda window
+298	tema terminal
+299	tema pemilih
+300	argumen pemilih
+301	tema gelap otomatis
+302	tema terang otomatis
+303	tampilan bar kosong
+304	tata letak pratinjau
+305	otomatis
+306	petunjuk
+307	terbaru
+308	bintang
+309	overlay
+310	terpisah
+311	gulir cepat
+312	Esc membersihkan kueri dulu
+313	kunci multiline
+314	Shift+Enter
+317	Enter (Ctrl+Enter membuka)
+319	tampilkan semua
+320	sembunyikan duplikat
+321	sembunyikan semua
+322	file cloud
+323	tampilkan semua
+324	sembunyikan cloud
+325	hanya cloud
+326	kembalikan default
+327	tekan Enter atau → lagi untuk mengembalikan default
+328	buka settings.json
+330	membuka {path}
+331	tampilan waktu
+332	grafik + statistik
+333	terakhir + rata-rata
+334	terakhir saja
+335	statistik saja
+336	tersembunyi
+337	gaya grafik waktu
+338	batang vektor
+339	blok unicode
+340	sudut window
+341	bulat
+342	tajam
+343	sorotan hover mouse
+344	panduan tepi ukuran
+345	lebar dikunci di settings.json
+346	lebar dikembalikan ke default
+347	zoom {pct}%
+348	zoom diatur ulang ke 100%
+349	overlay.zoom dikunci di settings.json
+350	tingkat lanjut
+351	hentikan daemon dan tutup setiap searchd
+352	indeks
+353	hapus indeks dan bangun kembali
+354	tekan Enter atau → lagi untuk menghapus
+355	menghapus indeks…
+356	sinkronkan indeks sekarang
+357	indeks dibangun kembali: {}
+358	indeks tidak dapat dibangun kembali: {}
+359	tidak ada indeks untuk dibangun kembali
+360	terminal tidak dapat membangun kembali indeks yang tidak dimilikinya
+361	ekspor pengaturan dan bintang
+362	impor pengaturan dan bintang
+363	tekan Enter atau → lagi untuk mengganti pengaturan dan bintang
+364	pengaturan dan {} diekspor ke {path}
+365	diimpor: pengaturan dan {} dari {path} menggantikan apa yang ada di sini
+366	tidak ada yang diimpor, dan tidak ada yang diubah: {reason}
+367	1 bintang
+368	{} bintang
+369	tidak ada indeks
+370	dihapus: {}
+371	tidak ada yang dihapus: indeks sudah hilang
+372	indeks tidak dihapus: {}
+373	{} file
+374	{} file
+375	elevasi ditolak, jadi tidak ada yang dihentikan:
+376	sebagai administrator, jalankan:
+377	layanan dihentikan dan tidak ada searchd dari instalasi ini yang berjalan
+378	layanan dihentikan, tetapi searchd masih berjalan:
+379	setiap searchd dari instalasi ini hilang, tetapi layanan tidak dihentikan
+380	tidak ada yang dibebaskan: layanan tidak dihentikan dan searchd masih berjalan:
+381	layanan tidak dihentikan
+382	no searchd is left
+383	masih berjalan:
+384	nyala
+385	mati
+386	pengaturan tidak disimpan: {reason}
+387	hotkey tidak dapat dipersenjatai: {reason}
+388	portal hotkey Wayland membutuhkan gdbus, yang tidak diinstal; ikat tombol ke `rgxy --toggle` di compositor Anda
+389	sesi Wayland ini tidak memiliki portal GlobalShortcuts; ikat tombol ke `rgxy --toggle` di compositor Anda
+390	portal Wayland menolak hotkey; ikat tombol ke `rgxy --toggle` di compositor Anda
+391	portal Wayland berhenti menjawab, jadi hotkey mati; ikat tombol ke `rgxy --toggle` di compositor Anda
+392	penimpaan warna sulit dibaca: {reason}
+393	{key} diatur di settings.json: edit di sana
+394	default dikembalikan, kecuali kunci yang diatur di settings.json
+395	nama
+396	filter
+397	bahasa
+398	Atas/Bawah pilih filter · Enter ambil · Tab ganti field · Esc batalkan
+399	Enter simpan tab · Tab ganti field · Esc batalkan
+400	strip penuh: {count} tab adalah yang paling banyak ditampilkannya
+401	urutan daftar
+402	kecocokan terbaik
+403	nama (A–Z)
+404	diubah (terbaru dulu)
+405	urutan indeks
+406	✓
+407	--pick membutuhkan --query: pemilih memfilter hasil pencarian
+408	alamat daemon tidak diketahui: XDG_CACHE_HOME maupun HOME tidak diatur
+409	--fzf-binary membutuhkan path
+410	--fzf-arg membutuhkan argumen
+411	--query membutuhkan teks
+412	--limit membutuhkan angka
+413	--limit membutuhkan angka: {value}
+414	--endpoint membutuhkan alamat
+415	opsi tidak dikenal `{other}`
+416	endpoint tidak dikenal: {text} (gunakan pipe:<name>, uds:<path> atau stdio)
+417	penulisan gagal: {err}
+418	pemilih membutuhkan terminal
+419	hasil tidak mencapai pemilih: {e}
+420	tidak ada layar grafis; antarmuka terminal adalah alternatifnya
+421	window mengambang memiliki backend di Windows, Linux dan FreeBSD; antarmuka terminal adalah alternatifnya di sini
+422	rgxy: peluncur sudah berjalan; ia diminta untuk maju ke depan
+423	rgxy: peluncur sudah berjalan, dan tidak menjawab; gunakan hotkey atau ikonnya
+424	1 entri
+425	{} entri
+426	yang lalu
+427	bahasa
+428	otomatis (sistem)
+429	bahasa: {}
+430	bahasa dikunci di settings.json

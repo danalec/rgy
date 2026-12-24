@@ -1,0 +1,418 @@
+0	Bani
+1	Maadaala bani
+2	Gulaalaa keessatti bani
+3	Terminal kana keessatti bani
+4	Daandii kooppii godhi
+5	Maqaa kooppii godhi
+6	Daandii maadaala kooppii godhi
+7	Qabiyyee raawwii kooppii godhi
+8	Raawwii
+9	Tabii haaraa
+10	Tabii gulaali
+11	Tabii dachaa godhi
+12	Tabii cufame irra deebi'ii bani
+13	Tabii maxxansi / hiiki
+14	Tabii cufi
+15	Tabiiwwan biroo cufi
+16	Tabii gara bitaatti sochi
+17	Tabii gara mirgatti sochi
+18	Bifa tabii jijjiiri
+19	Tabii olkaayi
+20	Haala barbaacha jijjiiri
+21	Raawwii qoodame wal jijjiiri
+22	Gochaalee
+23	Daemon jalqabi
+24	{} raawwii hin qabu
+25	maadaala
+26	doikmantii
+27	fakkii
+28	viidiyoo
+29	faayila sagalee
+30	pirograamii
+31	faayila
+32	adaptaroota
+34	qabiyyee hin qabu
+35	daemon wajjin wal quunnamtii hin qabu
+36	daemon jalqabaa jira; indaaksii isaa isa jalqabaa ijaaraa jira
+37	daemon yeroon hin deebisne: {e}
+38	daemon hamaa deebise: {e}
+39	daemon {} keessatti hin jiru; {}
+40	Maqaan naannoo qofa barbaadama ({}); qabiyyee barbaaduuf daemon barbaachisa; daangaan: {}
+41	Indaaksiin diskii irraa dubbifame, {} durii, {}
+42	Indaksiin ijaarame, {} durii, {}
+43	{} keessatti ijaarame
+44	Keashiin {} keessatti dubbifame
+45	Indaaksii naannoo qopheessaa jira…
+46	Indaaksii naannoo ijaaraa jira…
+47	hin sakatta'amne: barbaacha jalqabaa isa ijaara
+48	Indaksiin duubatti jalqabaa jira
+49	Indaaksii duubatti qopheessaa jira
+50	Indaaksii duubatti ijaaraa jira
+51	Sakatta'iinsi kufe: {}
+52	Muka daemon hordofamu dhiise
+53	Daemon muka kana hin hordofu: indaksiin suuraa qofa
+54	Barbaacha maqaa kufe
+55	Barbaacha qabiyyee kufe
+56	Barbaacha maqaa bu'aa hin argine; dubbisuuf faayila hin jiru
+57	rgx maqaa barbaadu qofa deebisa, daemon malee barbaacha hin turre
+58	Qabiyyee barbaaduuf daemon (searchd) ykn rgx PATH irratti barbaachisa
+59	rgx'f yeroon hin turre
+60	Daangaan yeroo booda qophaa'e: fooyyessituun {} dha
+61	Daangaan {} keessatti hin qophoofne
+62	Daangaan hin qophoofne
+63	rgx gaaffii mallattoo hin deebisu
+64	rgx gaggeessuu hin dandeenye: {e}
+65	rgx homaa hin deebisne
+66	rgx kufe ({status})
+67	rgx {} keessatti hin deebisne
+68	rgx utuu hin deebisin dhaabate
+69	“{}”f bu'aan hin jiru
+70	Tabii “{tab}” {filters} qulqulleessa · jijjiiruuf Ctrl+Tab
+71	Faayila maxxanfame hin jiru · maxxansuuf Ctrl+D tuqi
+72	Barbaaduuf barreessi · > ajajaaf · F1 furtuuleef
+73	Fooyyessituu banaafi cufa
+74	Filannoo sochaasa
+75	Gargaarsa, raawwii, menii, sana booda fooyyessituu cufa
+76	Jecha mallattoo dura jiru haqa
+77	Jecha mallattoo booda jiru haqa
+78	Qabiyyee hunda keessatti filata
+79	Mallattoo gara jalqaba qabiyyee geessa
+80	Mallattoo gara dhuma qabiyyee geessa
+81	Mallattoo gara jalqaba jecha dura jiru geessa
+82	Mallattoo gara dhuma jecha booda jiru geessa
+83	Gaaffii kana dura ture
+84	Gaaffii kana booda ture
+85	Qabiyyee qulqulleessa
+86	Qabiyyee filame mura
+87	Gulaallii dhumaa ni deebisa ykn ni haaromsa
+88	Filannoo jechaan diriirsa
+89	Kooppii irraa maxxansa
+90	Mirga tuqi: tartiiba tarree · mirga tuqi: gochaalee
+91	Bu'aa 9 jalqabaa keessaa tokko bana
+92	Qindiiwwan bana
+93	Sarara haaraa galcha (input.newline); yeroo furtuun biraa sarara haaraa ta'u maadaala bana
+94	Tarree qulqulleessa, ykn raawwii yeroo tokko bana
+95	Mallattoo irra jiru haqa
+96	Tarree maxxansaafi sochaasa: kooppii (Ctrl+C) fi maxxansaa (Ctrl+D)
+97	Tabii 1–9tti jijjiira
+98	Tabii hojjechaa jiru gara bitaatti / mirgatti sochaasa
+99	Mallattoo sochaasa: qubee tokko, jalqabaafi dhuma, jechaan
+100	Ajaja ykn jecha qulqulleessituu xumura
+101	Gaaffiiwwan dura turan, duubattiifi fulduratti
+102	Gargaarsa kana banaafi cufa
+103	Tarree tuqaa jala jiru filata; tarree gochaalee keessatti gocha raawwata
+104	Bana
+105	Filannoo tarree sadii sochaasa; yeroo raawwii tokko bana scroll godha
+106	Guddina / xiqqeessa / deebisi (ykn Ctrl+wheel)
+107	Tabii {n} hin jiru
+108	Bu'aan {n} hin jiru
+109	Raawwii qoodamee tarree 100 barbaada
+110	Maxxansuun furtuu terminal mataa isaati (yeroo baay'ee Ctrl+Shift+V)
+111	>daemon isa jalqaba
+112	Daemon jalqabaa jira…
+113	Daemon jalqabaa jira; yeroo inni hojii jalqabu qabiyyee deebisa
+114	Daemon galmeessuu hin dandeenye:
+115	rgy-autostart fooyyessituu biratti hin jiru, daemon asirraa jalqabuu hin danda'amu
+116	Galtee seenuu fooyyessituu barreessuu hin dandeenye: {}
+117	Furtuuleen asii tarreeffamaniiru · Esc gara duubatti deebi'a
+118	Faayila, appii ykn ajaja barbaadi…
+119	{} banuu hin dandeenye ({})
+120	Gochaaleef iddoon hin jiru
+121	Fooyyessituun bifa ifaatu dide
+124	Kooppii busy dha
+125	Kooppii keessatti qabiyyee hin jiru
+126	Kooppii qulqulleessuu hin dandeenye
+127	Kooppii yaadannoo qabachuu hin dandeenye
+128	Kooppii yaadannoo cufuu hin dandeenye
+129	Daandii kooppii godhuu hin dandeenye
+130	Maxxansuuf homaa hin jiru
+131	Daandii kooppii godhame
+132	Maqaa kooppii godhame
+133	Daandii maadaala kooppii godhame
+134	Qabiyyee kooppii godhame
+135	Daandii {count} kooppii godhame
+136	Tabii olkaayame: {name}
+137	Tabii maxxanfame: {name}
+138	Tabii hiikame: {name}
+139	Tabii irra deebi'ii baname: {name}
+140	Tabii cufame irra deebi'ii banuuf hin jiru
+141	Tabiin “{name}” maxxanfameera (cufuu dura hiiki)
+142	Tabii dachaa godhame: {name}
+143	Tabii haarome: {name}
+144	Gulaalaa jalqabuu hin dandeenye: {e}
+145	Terminal baname
+146	Filannoo kooppii godhame
+147	Bu'aan hin jiru
+148	Bu'aan hin filamne
+149	Seenaa dubbisuu hin dandeenye: {err}
+150	Seenaa olkaayuu hin dandeenye: {reason}
+151	Qindiiwwan dubbisuu hin dandeenye: {err}
+152	Furtuu gabaabaa hunda hin dhaabne: {reason}
+153	Seenaa
+154	Seenaa gaaffii dubbisuu hin dandeenye: {err}
+155	Seenaa gaaffii olkaayuu hin dandeenye: {reason}
+156	Faayila dubbisuu hin dandeenye: {e}
+157	Faayila binary · {}
+158	{} bytes
+159	{} byte
+160	{} indaaksii
+161	{} indaaksii
+162	(faayila duwwaa)
+163	… {} sarara ol
+164	rgxy — faayila, appii ykn ajaja barbaadi
+166	Barbaadi
+167	Qindiiwwan
+168	settings.json gulaali
+169	Ba'i
+170	Daandii maxxansi
+171	Maadaala isa qabate
+172	Daandii, kooppii godhuuf
+173	Sarara faayila jalqabaa
+174	Tarree kana
+175	Qindiiwwan, faayila keessatti
+176	Daemon jalqabi: rgy-autostart install
+177	Qindiiwwan {} keessatti jiru
+178	Furtuulee
+179	Yaada keessaa ba'uu gaafata
+180	Gola cufa, sana booda yaada keessaa ba'uu gaafata
+181	rgy keessaa ba'uu?
+182	Terminal gara shell deebi'a
+183	← → · y ba'i · n turi · Esc turi
+184	Ba'i
+185	Turi
+186	↑ ↓ filadhu · Tab guuti · Enter jalqabi · Esc cufa
+187	Ajaja hin beekamne
+188	Raawwachuuf homaa hin jiru
+189	Maadaala
+190	Terminal maadaala banuu hin danda'u — kan isa qabate kana:
+191	Kooppii
+192	Terminal kooppii hin qabu — daandii asirraa kooppii godhi:
+193	Raawwii — {}
+194	Baname
+195	{} pirograamii isaatiin baname
+196	{}: {} banuu hin dandeenye
+197	Maadaala {} qabate baname
+198	Maadaala {}: {} banuu hin dandeenye
+199	Terminal bani
+200	Terminal {}'f baname
+201	Terminal {}: {}'f banuu hin dandeenye
+202	Terminal haala kanaan shell banuu hin danda'u — maadaala: {}
+203	{} kooppii kooppii godhame
+204	{} terminal kooppii keessatti barreessame
+205	{}: {} kooppii godhuu hin dandeenye
+206	Maxxansi
+207	Kooppii keessatti qabiyyee hin jiru — terminal kooppii kee fayyadami
+208	Gochaalee — {}
+209	↑ ↓ sochi · Enter jalqabi · Esc cufa
+210	← → jijjiiri · ↑ ↓ sochi · Esc cufa
+211	Qindiiwwan olkaayamaniiru
+212	Qindiiwwan hin olkaayamne: {}
+213	Barbaaduuf barreessi
+214	Barbaaduuf barreessi · > ajaja · / paalette · F1 furtuulee
+215	{} faayilaafi maadaala
+216	{} faayila ykn maadaala
+217	Lakkofsi hin beekamu
+218	Barbaadaa jira…
+219	{} bu'aa
+220	{} bu'aa
+221	{} argisiifame · kan biroo jiru
+222	{} argisiifame · kan biroo jiru
+223	[cloud]
+225	"{query}"'f
+226	Maqaa
+227	Qabiyyee
+228	Dubbisaa jira…
+229	Daemon gaafatu du'e
+230	rgx hamaa dhaabate: {e}
+231	Gochaalee furtuu qabu
+232	↑ ↓ filadhu · Tab guuti · Enter jalqabi · Esc cufa
+233	Faayila maxxanfame
+234	Bifa
+235	.rgyignore keessatti dagadhu
+236	{pattern} .rgyignore'tti dabalamte
+237	.rgyignore haaromsuu hin dandeenye: {e}
+238	Bifa filadhu
+239	Dukkana
+240	Ifa
+241	Bifoota
+242	↑ ↓ raawwii · Enter fayyadami · Esc haq
+243	Bifa {name}'tti jijjiirame
+244	Bifa hin beekamne: {name}
+245	--theme maqaa bifa barbaada
+246	Bifni settings.json keessatti taa'e
+247	Jalqaba
+248	Jiddu-galeessa
+251	Ajaja barreessi: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	Ajaja hin beekamne: >{name}
+253	Qindiiwwan
+254	Bifa
+255	Gudina
+256	Tarree
+257	Iddoo
+258	Ifa
+260	Tabiiwwan
+261	Tabiiwwan +
+262	Tabii tokko tokkoo gaaffii qabachuu
+263	Bitaa
+264	Mirga
+265	Maqaa tabii
+266	Qulqulleessituu tabii
+267	Tabii afaanota
+268	Tartiiba tabii
+269	Afaanota default
+271	Tajaajila
+272	Tabii itti aanu
+273	Tabii duraa
+274	Tabii haaraa
+275	Tabii cufi
+276	Maxxansi
+277	Tabii itti aanu
+278	Tabii duraa
+279	Tabii haaraa
+280	Tabii hojjechaa jiru cufa
+281	Faayila filame maxxansa, ykn maxxansa hiika
+282	Maxxanfame: {path}
+283	Maxxansi hiikame: {path}
+284	Jecha haqa
+285	Jecha booda haqa
+286	Qulqulleessi
+287	Hunda filadhu
+288	Mallattoo gara jalqaba
+289	Mallattoo gara dhuma
+290	Jecha gara bitaa
+291	Jecha gara mirga
+292	Seenaa gara duubaa
+293	Seenaa gara fulduraa
+294	Furtuu tuqi…
+295	Furtuu sana fooyyessituun hin beeku
+296	Banama
+297	Fooyyessituu dachaa tuqi
+298	Bifa terminal
+299	Bifa filannoo
+300	Argumantii filannoo
+301	Bifa dukkanaa تلقائي
+302	Bifa ifaa تلقائي
+303	Bifa sarara duwwaa
+304	Raawwii qindeessi
+305	Tajaajila
+306	Gorsa
+307	Dhiheenya
+308	Maxxansaa
+309	Gubbaa
+310	Qoodama
+311	Scroll saffisaa
+312	Esc gaaffii jalqaba qulqulleessa
+313	Furtuu sarara hedduu
+314	Shift+Enter
+317	Enter (Ctrl+Enter bana)
+319	Hunda argisiisi
+320	Madaala dhoksi
+321	Hunda dhoksi
+322	Faayila cloud
+323	Hunda argisiisi
+324	Cloud dhoksi
+325	Cloud qofa
+326	Default deebisi
+327	Default deebisuuf Enter ykn → irra deebi'i
+328	settings.json bani
+330	{path} baname
+331	Yeroo argisiisi
+332	Giraafii + stats
+333	Dhiheenya + jiddu-galeessa
+334	Dhiheenya qofa
+335	Stats qofa
+336	Dhokataa
+337	Bifa giraafii yeroo
+338	Sarara vector
+339	Block unicode
+340	Gola fooyyessituu
+341	Gola
+342	Qara
+343	Tuqaa fakkii
+344	Qajeelcha cinaacha
+345	Gudinni settings.json keessatti cufame
+346	Gudinni gara default deebi'e
+347	Gudina {pct}%
+348	Gudina gara 100% deebisi
+349	overlay.zoom settings.json keessatti cufame
+350	Gadi fageenyaan
+351	Daemon dhaabi searchd hunda cufi
+352	Indaaksii
+353	Indaaksii haqa ijaari
+354	Enter ykn → irra deebi'i haquuf
+355	Indaaksii haquu…
+356	Indaaksii amma zam godhi
+357	Indaaksii ijaarame: {}
+358	Indaaksii ijaaruu hin dandeenye: {}
+359	Indaaksii ijaaruuf hin jiru
+360	Terminal indaaksii inni hin qabne ijaaruu hin danda'u
+361	Qindiiwwanfi maxxansaa ergi
+362	Qindiiwwanfi maxxansaa galchi
+363	Enter ykn → irra deebi'i qindiiwwanfi maxxansaa bakka buusuuf
+364	Qindiiwwanfi {} {path}tti ergamanii jiru
+365	Galchuun raawwatame: {path} keessaa qindiiwwanfi {} kan turan bakka bu'aniiru
+366	Homaa hin galchine, homaa hin jijjiirre: {reason}
+367	1 maxxansaa
+368	{} maxxansaa
+369	Indaaksii hin jiru
+370	Haquu: {}
+371	Haquu hin jiru: indaksiin cufamee ture
+372	Indaaksiin hin haqamne: {}
+373	{} faayila
+374	{} faayila
+375	Olkaayinsi dide, homaa hin dhaabne:
+376	Administrator ta'uun, raawwata:
+377	Tajaajilli dhaabate searchd gosa kanaa hin jiru
+378	Tajaajilli dhaabate, garuu searchd hojjechaa jira:
+379	Searchd gosa kanaa hundi hin jiru, garuu tajaajilli hin dhaabne
+380	Homaa hin gadhiifne: tajaajilli hin dhaabne searchd hojjechaa jira:
+381	Tajaajilli hin dhaabne
+382	Searchd hin jiru
+383	Hojjechaa jira:
+384	On
+385	Off
+386	Qindiiwwan hin olkaayamne: {reason}
+387	Furtuu gabaabaa dhaabuu hin dandeenye: {reason}
+388	Wayland furtuu gabaabaa portal gdbus barbaada, hin jiru; compositoota keessatti furtuu `rgxy --toggle` itti kenni
+389	Wayland qoonqoon GlobalShortcuts portal hin qabu; compositoota keessatti furtuu `rgxy --toggle` itti kenni
+390	Wayland portal furtuu gabaabaa dide; compositoota keessatti furtuu `rgxy --toggle` itti kenni
+391	Wayland portal deebisuu dhaabe, furtuun gabaabaa off dha; compositoota keessatti furtuu `rgxy --toggle` itti kenni
+392	Bifni dubbisuuf ulfaataa dha: {reason}
+393	{key} settings.json keessatti taa'e: achitti gulaali
+394	Default deebi'e, settings.json keessatti kan taa'an alatti
+395	Maqaa
+396	Qulqulleessituu
+397	Afaanota
+398	Up/Down qulqulleessituu filadhu · Enter fudhadhu · Tab jijjiiri · Esc haq
+399	Enter olkaayi tabii · Tab jijjiiri · Esc haq
+400	Tarreen guute: {count} tabiiwwan hunda ol argisiisa
+401	Tartiiba tarree
+402	Walitti dhufeenya gaarii
+403	Maqaa (A–Z)
+404	Haarome (haaraa jalqaba)
+405	Tartiiba indaaksii
+406	✓
+407	--pick --query barbaada: filannoon bu'aa barbaacha qulqulleessa
+408	Daemon teessoon hin beekamu: XDG_CACHE_HOME ykn HOME hin jiru
+409	--fzf-binary daandii barbaada
+410	--fzf-arg argumantii barbaada
+411	--query qabiyyee barbaada
+412	--limit lakkoofsa barbaada
+413	--limit lakkoofsa barbaada: {value}
+414	--endpoint teessoo barbaada
+415	Filannoo hin beekamne `{other}`
+416	Teessoon hin beekamu: {text} (pipe:<name>, uds:<path> ykn stdio fayyadami)
+417	Barreessuun kufe: {err}
+418	Filannoon terminal barbaada
+419	Bu'aan filannoo hin geenye: {e}
+420	Fooyyessituun fakkii hin jiru; terminaliitu bakka bu'a
+421	Fooyyessituun Windows, Linux fi FreeBSD irratti backend qaba; terminaliitu bakka bu'a
+422	rgxy: fooyyessituun hojjechaa jira; fulduratti akka dhufu gaafame
+423	rgxy: fooyyessituun hojjechaa jira, garuu hin deebisne; furtuu gabaabaa ykn fakkii isaa fayyadami
+424	1 indaaksii
+425	{} indaaksii
+426	ago
+427	Afaan
+428	Tajaajila (system)
+429	Afaan: {}
+430	Afaan settings.json keessatti cufame

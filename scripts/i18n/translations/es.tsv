@@ -1,0 +1,418 @@
+0	Abrir
+1	Abrir carpeta
+2	Abrir en editor
+3	Abrir terminal aquí
+4	Copiar ruta
+5	Copiar nombre
+6	Copiar ruta de la carpeta
+7	Copiar contenido de la vista previa
+8	Vista previa
+9	Nueva pestaña
+10	Editar pestaña
+11	Duplicar pestaña
+12	Reabrir pestaña cerrada
+13	Fijar / desfijar pestaña
+14	Cerrar pestaña
+15	Cerrar otras pestañas
+16	Mover pestaña a la izquierda
+17	Mover pestaña a la derecha
+18	Cambiar color de pestaña
+19	Guardar pestaña
+20	Cambiar modo de búsqueda
+21	Alternar vista previa dividida
+22	Acciones
+23	Iniciar el daemon
+24	{} no tiene vista previa
+25	una carpeta
+26	un documento
+27	una imagen
+28	un video
+29	un archivo de audio
+30	un programa
+31	un archivo
+32	adaptadores
+34	sin contenido
+35	sin conexión al daemon
+36	el daemon se está iniciando; su primer índice se está construyendo
+37	el daemon no respondió a tiempo: {e}
+38	el daemon respondió incorrectamente: {e}
+39	no hay daemon en {}; {}
+40	las búsquedas de nombres son locales ({}); la búsqueda de contenido requiere el daemon; alcance: {}
+41	índice leído desde el disco, {} antiguo, {}
+42	índice construido, {} antiguo, {}
+43	construido en {}
+44	caché leída en {}
+45	Preparando índice local…
+46	Construyendo índice local…
+47	aún no escaneado: la primera búsqueda lo construye
+48	índice iniciando en segundo plano
+49	preparando el índice en segundo plano
+50	construyendo el índice en segundo plano
+51	el escaneo falló: {}
+52	el daemon ya no sigue el árbol
+53	el daemon no sigue este árbol: el índice es una instantánea
+54	la búsqueda de nombres falló
+55	la búsqueda de contenido falló
+56	la parte de nombres no dio resultados; no hay archivos que leer
+57	rgx solo responde sobre el alcance de una búsqueda de nombres, y sin el daemon no hubo búsqueda en absoluto
+58	la capa de contenido necesita el daemon (searchd) o rgx en el PATH
+59	no quedó tiempo para rgx
+60	el alcance estuvo listo demasiado tarde: la ventana es {}
+61	el alcance no estuvo listo en {}
+62	el alcance no estuvo listo
+63	rgx no responde a consultas de símbolos
+64	no se pudo ejecutar rgx: {e}
+65	rgx no devolvió nada
+66	rgx falló ({status})
+67	rgx no respondió en {}
+68	rgx terminó sin responder
+69	sin resultados para “{}”
+70	pestaña “{tab}” filtros {filters} · Ctrl+Tab para cambiar
+71	aún no hay archivos destacados · presiona Ctrl+D en un resultado para destacarlo
+72	escribe para buscar · > para comandos · F1 para las teclas
+73	abre y cierra la ventana
+74	mueve la selección
+75	cierra la ayuda, la vista previa, el menú y luego la ventana
+76	elimina la palabra antes del cursor
+77	elimina la palabra después del cursor
+78	selecciona todo el texto en el campo
+79	mueve el cursor al inicio del campo
+80	mueve el cursor al final del campo
+81	mueve el cursor al inicio de la palabra anterior
+82	mueve el cursor al final de la palabra posterior
+83	la consulta utilizada antes de esta
+84	la consulta utilizada después de esta
+85	vacía el campo
+86	corta el texto seleccionado
+87	deshace o rehace la última edición
+88	extiende la selección por palabras
+89	pega desde el portapapeles
+90	clic derecho en campo: orden de lista · clic derecho en fila: acciones
+91	abre uno de los primeros 9 resultados
+92	abre configuración
+93	inserta una nueva línea (input.newline); abre la carpeta cuando otra tecla es el salto de línea
+94	pasa la lista, o la vista previa cuando hay una abierta
+95	elimina el carácter en el cursor
+96	marca la fila y mueve: copia por lotes (Ctrl+C) y destaca (Ctrl+D)
+97	cambia a la pestaña 1–9
+98	mueve la pestaña activa izquierda / derecha
+99	mueve el cursor: un carácter, el inicio y el final, por palabras
+100	finaliza un comando o una palabra de filtro
+101	las consultas que usaste antes, atrás y adelante
+102	abre y cierra esta ayuda
+103	selecciona la fila bajo el puntero; ejecuta una acción en la columna de acciones
+104	abrirlo
+105	mueve la selección tres filas; desplaza la vista previa cuando hay una abierta
+106	zoom in / out / reset (o Ctrl+rueda)
+107	sin pestaña {n}
+108	sin resultado {n}
+109	la vista previa dividida necesita al menos 100 columnas
+110	pegar es la tecla propia del terminal (a menudo Ctrl+Shift+V)
+111	>daemon lo inicia
+112	iniciando el daemon…
+113	el daemon se está iniciando; el campo responde tan pronto como esté listo
+114	no se pudo registrar el daemon:
+115	rgy-autostart no está junto al lanzador, por lo que el daemon no puede iniciarse desde aquí
+116	no se pudo escribir la entrada de inicio de sesión del lanzador: {}
+117	las teclas se enumeran aquí · Esc vuelve atrás
+118	Buscar archivos, aplicaciones o comandos…
+119	no se pudo abrir {} ({})
+120	sin espacio para las acciones
+121	la pantalla rechazó la superficie translúcida
+124	el portapapeles está ocupado
+125	el portapapeles no tiene texto
+126	no se pudo vaciar el portapapeles
+127	no se pudo reservar la memoria del portapapeles
+128	no se pudo bloquear la memoria del portapapeles
+129	no se pudo enviar la ruta al portapapeles
+130	nada para pegar
+131	ruta copiada
+132	nombre copiado
+133	ruta de carpeta copiada
+134	contenido copiado
+135	{count} rutas copiadas
+136	pestaña guardada: {name}
+137	pestaña fijada: {name}
+138	pestaña desfijada: {name}
+139	pestaña reabierta: {name}
+140	no hay pestaña cerrada recientemente para reabrir
+141	la pestaña “{name}” está fijada (desfija antes de cerrar)
+142	pestaña duplicada: {name}
+143	pestaña actualizada: {name}
+144	no se pudo iniciar el editor: {e}
+145	terminal abierto
+146	selección copiada
+147	sin resultado
+148	ningún resultado seleccionado
+149	no se pudo leer el historial: {err}
+150	no se guardó el historial: {reason}
+151	no se pudo leer la configuración: {err}
+152	no se instaló el atajo global: {reason}
+153	historial
+154	no se pudo leer el historial de consultas: {err}
+155	no se guardó el historial de consultas: {reason}
+156	no se pudo leer el archivo: {e}
+157	archivo binario · {}
+158	{} bytes
+159	{} byte
+160	{} entradas
+161	{} entrada
+162	(archivo vacío)
+163	… {} líneas arriba
+164	rgxy — buscar archivos, aplicaciones o comandos
+166	Buscar
+167	Configuración
+168	Editar settings.json
+169	Salir
+170	imprimir la ruta
+171	la carpeta que lo contiene
+172	la ruta, para copiar
+173	las primeras líneas del archivo
+174	esta lista
+175	la configuración, en el archivo
+176	iniciar el daemon con: rgy-autostart install
+177	la configuración vive en {}
+178	teclas
+179	pregunta si dejar la sesión
+180	cierra el panel, luego pregunta antes de terminar la sesión
+181	¿dejar rgy?
+182	el terminal volverá al shell
+183	← → · y dejar · n quedarse · Esc se queda
+184	dejar
+185	quedarse
+186	↑ ↓ elegir · Tab completa · Enter ejecuta · Esc cierra
+187	comando desconocido
+188	nada sobre qué actuar
+189	carpeta
+190	el terminal no puede abrir una carpeta — esta es la que la contiene:
+191	copiar
+192	el terminal no tiene portapapeles — copia la ruta desde aquí:
+193	vista previa — {}
+194	abierto
+195	abrió {} con su programa predeterminado
+196	no se pudo abrir {}: {}
+197	abrió la carpeta que contiene {}
+198	no se pudo abrir la carpeta de {}: {}
+199	abrir terminal
+200	abrió un terminal para {}
+201	no se pudo abrir un terminal para {}: {}
+202	el terminal no puede abrir un shell en este modo — carpeta: {}
+203	copió {} al portapapeles
+204	escribió {} en el portapapeles del terminal
+205	no se pudo copiar {} al portapapeles: {}
+206	pegar
+207	el portapapeles no tiene texto — pega con el atajo de tu terminal
+208	acciones — {}
+209	↑ ↓ mover · Enter ejecuta · Esc cierra
+210	← → cambiar · ↑ ↓ mover · Esc cierra
+211	se guardó la configuración
+212	no se guardó la configuración: {}
+213	escribe para buscar
+214	escribe para buscar · > comandos · / paleta · F1 teclas
+215	{} archivos y carpetas
+216	{} archivo o carpeta
+217	recuento desconocido
+218	buscando…
+219	{} resultados
+220	{} resultado
+221	{} mostrado · hay más
+222	{} mostrado · hay más
+223	[nube]
+225	de "{query}"
+226	nombres
+227	contenido
+228	leyendo…
+229	el hilo que consulta al daemon murió
+230	rgx terminó mal: {e}
+231	las acciones tienen el teclado
+232	↑ ↓ elegir · Tab completa · Enter ejecuta · Esc cierra
+233	Archivos destacados
+234	Tema
+235	Ignorar en .rgyignore
+236	Se añadió {pattern} a .rgyignore
+237	No se pudo actualizar .rgyignore: {e}
+238	elegir tema
+239	oscuro
+240	claro
+241	Temas
+242	↑ ↓ vista previa · Enter aplica · Esc cancela
+243	tema establecido a {name}
+244	tema desconocido: {name}
+245	--theme necesita un nombre de tema
+246	el tema se establece en settings.json
+247	primero
+248	promedio
+251	escribe un comando: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	comando desconocido: >{name}
+253	Configuración
+254	tema
+255	ancho
+256	filas
+257	posición
+258	translucidez
+260	pestañas
+261	el + de las pestañas
+262	mantener consulta por pestaña
+263	izquierda
+264	derecha
+265	nombre de pestaña
+266	filtros de pestaña
+267	idiomas de pestaña
+268	orden de pestaña
+269	idiomas predeterminados
+271	auto
+272	siguiente pestaña
+273	pestaña anterior
+274	nueva pestaña
+275	cerrar pestaña
+276	destacar
+277	siguiente pestaña
+278	pestaña anterior
+279	nueva pestaña
+280	cierra la pestaña activa
+281	destaca el archivo seleccionado, o quita la marca
+282	destacado: {path}
+283	se quitó la marca: {path}
+284	eliminar palabra
+285	eliminar palabra después
+286	limpiar
+287	seleccionar todo
+288	cursor al inicio
+289	cursor al final
+290	palabra izquierda
+291	palabra derecha
+292	historial atrás
+293	historial adelante
+294	presiona una tecla…
+295	esa tecla no es una que el lanzador conozca
+296	abrir con
+297	doble toque en ventana
+298	tema de terminal
+299	tema de selector
+300	argumentos de selector
+301	tema oscuro automático
+302	tema claro automático
+303	vista de barra vacía
+304	diseño de vista previa
+305	auto
+306	pista
+307	reciente
+308	destacados
+309	superposición
+310	dividida
+311	desplazamiento rápido
+312	Esc limpia consulta primero
+313	tecla multilínea
+314	Shift+Enter
+317	Enter (Ctrl+Enter abre)
+319	mostrar todo
+320	ocultar duplicados
+321	ocultar todo
+322	archivos en la nube
+323	mostrar todo
+324	ocultar nube
+325	solo nube
+326	restaurar valores predeterminados
+327	presiona Enter o → de nuevo para restaurar valores predeterminados
+328	abrir settings.json
+330	abrió {path}
+331	visualización de tiempo
+332	gráfico + estadísticas
+333	último + promedio
+334	último solo
+335	estadísticas solo
+336	oculto
+337	estilo de gráfico de tiempo
+338	barras vectoriales
+339	bloques unicode
+340	esquinas de ventana
+341	redondeadas
+342	afiladas
+343	resaltado al pasar el ratón
+344	guía de borde de cambio de tamaño
+345	el ancho está bloqueado en settings.json
+346	ancho restablecido al predeterminado
+347	zoom {pct}%
+348	zoom restablecido al 100%
+349	overlay.zoom está bloqueado en settings.json
+350	avanzado
+351	detener el daemon y cerrar cada searchd
+352	índice
+353	eliminar el índice y reconstruir
+354	presiona Enter o → de nuevo para eliminar
+355	eliminando índice…
+356	sincronizar el índice ahora
+357	índice reconstruido: {}
+358	no se pudo reconstruir el índice: {}
+359	no hay índice para reconstruir
+360	el terminal no puede reconstruir un índice que no posee
+361	exportar configuración y destacados
+362	importar configuración y destacados
+363	presiona Enter o → de nuevo para reemplazar configuración y destacados
+364	configuración y {} exportados a {path}
+365	importado: la configuración y {} de {path} reemplazaron lo que había aquí
+366	no se importó nada, y nada cambió: {reason}
+367	1 destacado
+368	{} destacados
+369	no hay índice
+370	eliminado: {}
+371	nada para eliminar: el índice ya no existía
+372	no se eliminó el índice: {}
+373	{} archivo
+374	{} archivos
+375	se rechazó la elevación, así que no se detuvo nada:
+376	como administrador, ejecuta:
+377	el servicio está detenido y no se está ejecutando ningún searchd de esta instalación
+378	el servicio está detenido, pero un searchd sigue ejecutándose:
+379	todos los searchd de esta instalación se han ido, pero el servicio no está detenido
+380	no se liberó nada: el servicio no está detenido y un searchd sigue ejecutándose:
+381	el servicio no está detenido
+382	no queda ningún searchd
+383	sigue ejecutándose:
+384	encendido
+385	apagado
+386	no se guardó la configuración: {reason}
+387	no se pudo armar el atajo: {reason}
+388	el portal de atajos de Wayland necesita gdbus, que no está instalado; vincula una tecla a `rgxy --toggle` en tu compositor
+389	esta sesión de Wayland no tiene portal de GlobalShortcuts; vincula una tecla a `rgxy --toggle` en tu compositor
+390	el portal de Wayland rechazó el atajo; vincula una tecla a `rgxy --toggle` en tu compositor
+391	el portal de Wayland dejó de responder, así que el atajo está apagado; vincula una tecla a `rgxy --toggle` en tu compositor
+392	los reemplazos de color son difíciles de leer: {reason}
+393	{key} está establecido en settings.json: edítalo allí
+394	valores predeterminados restaurados, excepto las teclas establecidas en settings.json
+395	nombre
+396	filtros
+397	idiomas
+398	Up/Down elige un filtro · Enter lo toma · Tab cambia campo · Esc cancela
+399	Enter guarda pestaña · Tab cambia campo · Esc cancela
+400	la franja está llena: {count} pestañas es lo máximo que muestra
+401	orden de lista
+402	mejor coincidencia
+403	nombre (A–Z)
+404	modificado (más reciente primero)
+405	orden de índice
+406	✓
+407	--pick necesita --query: un selector filtra los resultados de una búsqueda
+408	la dirección del daemon es desconocida: ni XDG_CACHE_HOME ni HOME están establecidos
+409	--fzf-binary necesita una ruta
+410	--fzf-arg necesita un argumento
+411	--query necesita algo de texto
+412	--limit necesita un número
+413	--limit necesita un número: {value}
+414	--endpoint necesita una dirección
+415	opción desconocida `{other}`
+416	endpoint desconocido: {text} (usa pipe:<name>, uds:<path> o stdio)
+417	la escritura falló: {err}
+418	un selector necesita un terminal
+419	los resultados no llegaron al selector: {e}
+420	sin pantalla gráfica; la interfaz de terminal es la alternativa
+421	la ventana flotante tiene un backend en Windows, Linux y FreeBSD; la interfaz de terminal es la alternativa aquí
+422	rgxy: el lanzador ya se está ejecutando; se le pidió que pasara al frente
+423	rgxy: el lanzador ya se está ejecutando, y no respondió; usa su atajo o su icono
+424	1 entrada
+425	{} entradas
+426	hace
+427	idioma
+428	auto (sistema)
+429	idioma: {}
+430	el idioma está bloqueado en settings.json
