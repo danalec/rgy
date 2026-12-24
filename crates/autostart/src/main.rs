@@ -62,8 +62,8 @@ use rgy_autostart::render::{reg_add_command_line, schtasks_command_line, windows
 use rgy_autostart::windows;
 use rgy_autostart::{
     DAEMON_NAME, FreeStep, Removal, Report, Stopped, cache_dir, display_path, effective_args,
-    find_daemon, find_launcher, find_retrieval, home_dir, launcher_default_name, listen_of,
-    mechanism_label, pipe_name, record, resolve_binary, root_of, socket_path_in,
+    find_daemon, find_launcher, find_retrieval, home_dir, index_of, launcher_default_name,
+    listen_of, mechanism_label, pipe_name, record, resolve_binary, root_of, socket_path_in,
 };
 
 /// The console's output code page.
@@ -401,11 +401,7 @@ fn install(options: &Options) -> Result<ExitCode, String> {
     // case this exists for, and the measured defect is in the commit that
     // fixed it: the entry dropped to the right user and still named root's
     // tree, root's socket and root's diagnostics file.
-    let entry_user = match platform {
-        Platform::Linux => rgy_autostart::linux::Linux::detect().user,
-        Platform::FreeBsd => rgy_autostart::freebsd::FreeBsd::detect().user,
-        _ => rgy_autostart::process_user(),
-    };
+    let entry_user = entry_user(platform);
     let paths = rgy_autostart::entry_paths(&entry_user)?;
     let root = display_path(&paths.root);
 
@@ -668,6 +664,15 @@ fn install(options: &Options) -> Result<ExitCode, String> {
     Ok(ExitCode::from(rgy_autostart::install_status(
         armed, launcher,
     )))
+}
+
+/// The account an entry runs the daemon as.
+fn entry_user(platform: Platform) -> String {
+    match platform {
+        Platform::Linux => rgy_autostart::linux::Linux::detect().user,
+        Platform::FreeBsd => rgy_autostart::freebsd::FreeBsd::detect().user,
+        _ => rgy_autostart::process_user(),
+    }
 }
 
 /// What the retrieval daemon's arming did.
@@ -2174,14 +2179,14 @@ fn doctor(options: &Options) -> Result<ExitCode, String> {
         // The retrieval daemon is a third entry, and one that is
         // registered and not up is the one that keeps restarting.
         let retrieval = retrieval_default_name(platform);
-        let registered = retrieval_registered(platform, retrieval);
+        let (registered, command) = retrieval_entry(platform, retrieval);
         println!();
         println!("retrieval: {retrieval}");
         if registered {
             println!("  state:   registered");
             println!(
                 "  running: {}",
-                match retrieval_is_up() {
+                match retrieval_is_up(command.as_deref()) {
                     Some(true) => "yes",
                     Some(false) => "no",
                     None => "unknown",
@@ -2190,7 +2195,18 @@ fn doctor(options: &Options) -> Result<ExitCode, String> {
         } else {
             println!("  state:   not registered");
         }
-        let has_index = cache_dir().is_some_and(|cache| has_retrieval_index(&cache.join("rgy")));
+        // The index is the one the entry names. Without an entry it is the
+        // one an install would name, in the cache of the account the entry
+        // would run as: under `sudo` that is not the caller's own.
+        let index = command
+            .as_deref()
+            .and_then(index_of)
+            .map(PathBuf::from)
+            .or_else(|| {
+                let paths = rgy_autostart::entry_paths(&entry_user(platform)).ok()?;
+                Some(paths.cache?.join("rgy"))
+            });
+        let has_index = index.as_deref().is_some_and(has_retrieval_index);
         if !has_index {
             println!("  index:   none; build it with `rgy sync --root <dir>`");
         }
@@ -2208,19 +2224,40 @@ fn daemon_is_up() -> Option<bool> {
 }
 
 /// Whether the retrieval daemon is up, as the daemon itself says.
-fn retrieval_is_up() -> Option<bool> {
-    let endpoint = rgy_proto::endpoint::Endpoint::registered_retrieval()?;
+///
+/// It is asked on the endpoint its entry names, and on the caller's own
+/// only when the entry names none.
+fn retrieval_is_up(command: Option<&str>) -> Option<bool> {
+    let endpoint = command
+        .and_then(listen_of)
+        .and_then(|listen| rgy_proto::endpoint::Endpoint::parse(&listen))
+        .or_else(rgy_proto::endpoint::Endpoint::registered_retrieval)?;
     Some(rgy_proto::Client::connect(&endpoint).is_ok())
 }
 
-/// Whether the retrieval daemon's entry is registered, on this platform.
-fn retrieval_registered(platform: Platform, name: &str) -> bool {
+/// Whether the retrieval daemon's entry is registered, and its command.
+fn retrieval_entry(platform: Platform, name: &str) -> (bool, Option<String>) {
     match platform {
-        Platform::Windows => windows::status(name, name).registered(),
-        Platform::Linux => linux::Linux::detect().status(name).file,
-        Platform::FreeBsd => rgy_autostart::freebsd::FreeBsd::detect().status(name).file,
-        Platform::MacOs => macos::status(&rgy_autostart::home_dir(), name).file,
-        Platform::Unsupported => false,
+        Platform::Windows => {
+            let state = windows::status(name, name);
+            (state.registered(), state.task.or(state.run_value))
+        }
+        Platform::Linux => {
+            let machine = linux::Linux::detect();
+            (machine.status(name).file, machine.registered_command(name))
+        }
+        Platform::FreeBsd => {
+            let machine = rgy_autostart::freebsd::FreeBsd::detect();
+            (machine.status(name).file, machine.registered_command(name))
+        }
+        Platform::MacOs => {
+            let home = home_dir();
+            (
+                macos::status(&home, name).file,
+                macos::registered_command(&home, name),
+            )
+        }
+        Platform::Unsupported => (false, None),
     }
 }
 

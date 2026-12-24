@@ -458,6 +458,21 @@ pub fn listen_of(command: &str) -> Option<String> {
     None
 }
 
+/// Extracts `--index <val>` or `--index=<val>` from a registered command line.
+pub fn index_of(command: &str) -> Option<String> {
+    let words = command_words(command);
+    let mut iter = words.iter();
+    while let Some(word) = iter.next() {
+        if word == "--index" {
+            return iter.next().cloned();
+        }
+        if let Some(value) = word.strip_prefix("--index=") {
+            return Some(value.to_string());
+        }
+    }
+    None
+}
+
 /// Resolves the cache directory from explicit env vars (shared with `rgy-proto`).
 #[cfg(feature = "std")]
 pub fn cache_dir_from(
@@ -1598,6 +1613,17 @@ mod tests {
             Some("/data".to_string())
         );
         assert_eq!(root_of("/opt/rgy/searchd"), None);
+        assert_eq!(
+            index_of(
+                r#""/opt/rgy/searchctl" "serve" "--index" "/home/a b/.cache/rgy" "--lexical""#
+            ),
+            Some("/home/a b/.cache/rgy".to_string())
+        );
+        assert_eq!(
+            index_of("/opt/rgy/searchctl serve --index=/data"),
+            Some("/data".to_string())
+        );
+        assert_eq!(index_of("/opt/rgy/searchctl serve"), None);
     }
 
     #[cfg(feature = "std")]
