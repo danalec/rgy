@@ -1,0 +1,418 @@
+0	Aufmocha
+1	Ordner aufmocha
+2	Im Editor aufmocha
+3	Terminal do aufmocha
+4	Pfod kopiern
+5	Nom kopiern
+6	Ordnerpfod kopiern
+7	Vorschauinhoid kopiern
+8	Vorschau
+9	Neia Tab
+10	Tab bearbeitn
+11	Tab dupliziern
+12	Zua Tab wieda aufmocha
+13	Tab pinnan / entpinnan
+14	Tab schliaßn
+15	Ondare Tabs schliaßn
+16	Tab noch links schiam
+17	Tab noch rechts schiam
+18	Tabfoab wechsel
+19	Tab speichan
+20	Suchmodus wechsel
+21	Split-Vorschau umschoin
+22	Aktiona
+23	Daemon startn
+24	{} hod koane Vorschau
+25	an Ordner
+26	a Dokument
+27	a Büdl
+28	a Video
+29	a Audiodatei
+30	a Programm
+31	a Datei
+32	Adapter
+34	koan Inhoid
+35	koane Vabindung zum Daemon
+36	da Daemon startet grod; da easchte Index wird baut
+37	da Daemon hod ned rechtzeitig geantwoat: {e}
+38	da Daemon hod schwoach geantwoat: {e}
+39	koan Daemon in {}; {}
+40	Noman wern lokal gsuacht ({}); Inhoidssuach braucht an Daemon; Scope: {}
+41	Index vo da Plattn glesn, {} oid, {}
+42	Index baut, {} oid, {}
+43	baut in {}
+44	Cache glesn in {}
+45	Lokaln Index vorbereitn…
+46	Lokaln Index baun…
+47	no ned gscant: de easchte Suach baut eam
+48	Index startet im Hintergrund
+49	Index im Hintergrund vorbereitn
+50	Index im Hintergrund baun
+51	da Scan is feigschlong: {}
+52	da Bam wird vom Daemon ned meah vafolgt
+53	da Daemon vafolgt den Bam ned: da Index is a Snapshot
+54	de Nomansuach is feigschlong
+55	de Inhoidssuach is feigschlong
+56	de Nomanshöftn hod koan Ergebnis brocht; es gibt koane Dateien zum Lesn
+57	rgx antwortet nua üba den Bereich vo ana Nomansuach, und ohne Daemon hods goa koane Suach gem
+58	de Inhoidsschicht braucht an Daemon (searchd) oda rgx aufn PATH
+59	es is koane Zeit meah fia rgx blim
+60	da Bereich is z'spät bereit worn: da Window is {}
+61	da Bereich is in {} ned bereit worn
+62	da Bereich is ned bereit worn
+63	rgx antwortet auf Symbol-Abfrogn ned
+64	rgx hod ned ausgfiat wern kenna: {e}
+65	rgx hod nix zruckgem
+66	rgx is feigschlong ({status})
+67	rgx hod in {} ned geantwoat
+68	rgx hod am End nix zruckgem
+69	koane Ergebnisse fia „{}“
+70	Tab „{tab}“ Filter {filters} · Ctrl+Tab zum Wechseln
+71	no koane gsternte Dateien · drick Ctrl+D auf a Ergebnis zum Stern
+72	eitippn zum Suacha · > fia Befehle · F1 fia de Tostn
+73	mocht den Window auf und zu
+74	vaschiabt de Auswoi
+75	mocht de Huife, de Vorschau, des Menü, dann den Window zu
+76	lescht des Woat voa da Schreibmarkn
+77	lescht des Woat noch da Schreibmarkn
+78	wöht olln Text im Feid aus
+79	schiam de Schreibmarkn an den Ofong vom Feid
+80	schiam de Schreibmarkn an des End vom Feid
+81	schiam de Schreibmarkn an den Ofong vom Woat voa da Schreibmarkn
+82	schiam de Schreibmarkn an des End vom Woat noch da Schreibmarkn
+83	de Suachfrogn, de wo voa dera vawendt worn is
+84	de Suachfrogn, de wo noch dera vawendt worn is
+85	mocht des Feid laa
+86	schneidt den ausgwöhtn Text aus
+87	mocht de letzte Ändarung rickgängig oda wieda
+88	erweitert de Auswoi woatweis
+89	fiat aus da Zwischnoblog eina
+90	Rechtsklick aufs Feid: Listnordnung · Rechtsklick auf Zein: Aktiona
+91	mocht oane vo de easchtn 9 Ergebnisse auf
+92	mocht Einstellungen auf
+93	fiat a neie Zein eina (input.newline); mocht den Ordner auf, wenn a ondare Tostn de Zein is
+94	blättert de Listn, oda de Vorschau, wenn oane offn is
+95	lescht des Zeichn an da Schreibmarkn
+96	markiert de Zein und vaschiabt se: Batch-Kopia (Ctrl+C) und Stern (Ctrl+D)
+97	wechselt auf Tab 1–9
+98	vaschiabt den aktiivn Tab links / rechts
+99	vaschiabt de Schreibmarkn: a Zeichn, an Ofong und des End, woatweis
+100	beendet an Befehl oda a Filterwoat
+101	de Suachfrogn, de wo voahea gnutzt hosd, zruck und voa
+102	mocht de Huife auf und zu
+103	wöht de Zein untam Zeiga aus; fiat a Aktion in da Aktionsspoitn aus
+104	mocht s auf
+105	vaschiabt de Auswoi drei Zein weida; scrollt de Vorschau, wenn oane offn is
+106	Zoom ein / aus / reset (oda Ctrl+Rodl)
+107	koan Tab {n}
+108	koan Ergebnis {n}
+109	de Split-Vorschau braucht mindastns 100 Spoitn
+110	Paste is de oagne Tostn vom Terminal (oft Ctrl+Shift+V)
+111	>daemon startts
+112	start da Daemon…
+113	da Daemon startet grod; des Feid antwortet, sobald a obn is
+114	da Daemon hod ned registriert wern kenna:
+115	rgy-autostart is ned neman Launcher, da Daemon konn vo do aus ned gstart wern
+116	da Login-Eintrog vom Launcher hod ned gschrim wern kenna: {}
+117	de Tostn san do aufglischt · Esc geht zruck
+118	Dateien, Apps oda Befehle suacha…
+119	{} hod ned aufgmocht wern kenna ({})
+120	koan Plotz fia de Aktiona
+121	da Büdschirm hod de duachschichtige Obaflechn vageigrt
+124	de Zwischnoblog is bschäftigt
+125	de Zwischnoblog hod koan Text
+126	de Zwischnoblog hod ned glescht wern kenna
+127	de Zwischnoblog-Speicha hod ned reserviat wern kenna
+128	de Zwischnoblog-Speicha hod ned gsparrt wern kenna
+129	da Pfod hod ned in de Zwischnoblog kopiert wern kenna
+130	nix zum Eifign
+131	Pfod kopiert
+132	Nom kopiert
+133	Ordnerpfod kopiert
+134	Inhoid kopiert
+135	{count} Pfade kopiert
+136	Tab gspeichert: {name}
+137	Tab ogpinnt: {name}
+138	Tab entpinnt: {name}
+139	Tab wieda aufgmocht: {name}
+140	koan kiazlich gschlossna Tab zum Wiedaufmocha
+141	Tab „{name}“ is ogpinnt (entpinnan, bevua du eam schliaßd)
+142	Tab dupliziert: {name}
+143	Tab aktualisiat: {name}
+144	Editor hod ned gstart wern kenna: {e}
+145	Terminal aufgmocht
+146	Auswoi kopiert
+147	koan Ergebnis
+148	koan Ergebnis ausgwöht
+149	de Chronik hod ned glesn wern kenna: {err}
+150	de Chronik is ned gspeichert worn: {reason}
+151	de Einstellungen ham ned glesn wern kenna: {err}
+152	de globale Obkiazung is ned installiat worn: {reason}
+153	Chronik
+154	de Suachchronik hod ned glesn wern kenna: {err}
+155	de Suachchronik is ned gspeichert worn: {reason}
+156	de Datei hod ned glesn wern kenna: {e}
+157	Binädatei · {}
+158	{} Bytes
+159	{} Byte
+160	{} Einträge
+161	{} Eintrog
+162	(laane Datei)
+163	… {} Zein obm
+164	rgxy — Dateien, Apps oda Befehle suacha
+166	Suacha
+167	Einstellungen
+168	settings.json bearbeitn
+169	Beendn
+170	den Pfod ausgem
+171	da Ordner, dea wo s höit
+172	da Pfod, zum Kopiern
+173	de easchtn Zein vo da Datei
+174	de Listn
+175	de Einstellungen, in da Datei
+176	start da Daemon mit: rgy-autostart install
+177	de Einstellungen lebn in {}
+178	Tostn
+179	frogt noch, ob de Sitzung vauchn soi
+180	mocht des Panel zua, frogt dann bevua de Sitzung endt
+181	rgy vauchn?
+182	da Terminal geht zruck an de Shell
+183	← → · y vauchn · n bleibn · Esc bleibn
+184	vauchn
+185	bleibn
+186	↑ ↓ auswöin · Tab vervollständigt · Enter fiat aus · Esc mocht zua
+187	unbekannter Befehl
+188	koane Aktion zum Ausfian
+189	Ordner
+190	da Terminal konn koan Ordner aufmocha — des is dea, dea wo eam höit:
+191	kopiern
+192	da Terminal hod koane Zwischnoblog — kopier den Pfod vo do:
+193	Vorschau — {}
+194	aufgmocht
+195	{} mit seim Standard-Programm aufgmocht
+196	konnt {} ned aufmocha: {}
+197	da Ordner, dea wo {} höit, aufgmocht
+198	konnt den Ordner vo {} ned aufmocha: {}
+199	Terminal aufmocha
+200	a Terminal fia {} aufgmocht
+201	konnt a Terminal fia {} ned aufmocha: {}
+202	da Terminal konn in dem Modus koane Shell aufmocha — Ordner: {}
+203	{} in de Zwischnoblog kopiert
+204	{} in de Zwischnoblog vom Terminal gschrim
+205	konnt {} ned in de Zwischnoblog kopiern: {}
+206	Eifign
+207	de Zwischnoblog hod koan Text — eifign mit da Tostn-Obkiazung vo deim Terminal
+208	Aktiona — {}
+209	↑ ↓ vaschiabn · Enter fiat aus · Esc mocht zua
+210	← → ändern · ↑ ↓ vaschiabn · Esc mocht zua
+211	de Einstellungen san gspeichert worn
+212	de Einstellungen san ned gspeichert worn: {}
+213	eitippn zum Suacha
+214	eitippn zum Suacha · > Befehle · / Palette · F1 Tostn
+215	{} Dateien und Ordner
+216	{} Datei oda Ordner
+217	Anzoi ned bkonnt
+218	suacha…
+219	{} Ergebnisse
+220	{} Ergebnis
+221	{} zeign · es gibt meah
+222	{} zeign · es gibt meah
+223	[cloud]
+225	vo "{query}"
+226	Noman
+227	Inhoid
+228	lesn…
+229	da Thread, dea wo den Daemon frogt, is gstorm
+230	rgx is schlecht gendd: {e}
+231	de Aktiona ham de Tastatua
+232	↑ ↓ auswöin · Tab vervollständigt · Enter fiat aus · Esc mocht zua
+233	Gsterntn Dateien
+234	Theme
+235	In .rgyignore ignoriern
+236	{pattern} in .rgyignore eigfügt
+237	Konnt .rgyignore ned aktualisiern: {e}
+238	Theme auswöin
+239	dunkl
+240	heih
+241	Themes
+242	↑ ↓ Vorschau · Enter wendet s an · Esc bricht ob
+243	Theme auf {name} eigstöit
+244	unbekanntes Theme: {name}
+245	--theme braucht an Theme-Noman
+246	Theme wird in settings.json eigstöit
+247	eascht
+248	avg
+251	Befehl schrim: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	unbekannter Befehl: >{name}
+253	Einstellungen
+254	Theme
+255	Broadn
+256	Zein
+257	Position
+258	Duachscheintigkeit
+260	Tabs
+261	des + vo de Tabs
+262	Suachfrogn pro Tab behoidn
+263	links
+264	rechts
+265	Tab-Nom
+266	Tab-Filter
+267	Tab-Sprochn
+268	Tab-Reihnfoig
+269	Standard-Sprochn
+271	auto
+272	nächsta Tab
+273	voaheiga Tab
+274	neia Tab
+275	Tab schliaßn
+276	Stern
+277	nächsta Tab
+278	voaheiga Tab
+279	neia Tab
+280	mocht den aktiivn Tab zua
+281	sternt de ausgwöhte Datei, oda nimmt den Stern weg
+282	gsternt: {path}
+283	da Stern is weg gnumma worn: {path}
+284	Woat leschn
+285	Woat noch da Schreibmarkn leschn
+286	mocht laa
+287	olln auswöin
+288	Schreibmarkn an Ofong
+289	Schreibmarkn ans End
+290	Woat links
+291	Woat rechts
+292	Chronik zruck
+293	Chronik voa
+294	drick a Tostn…
+295	de Tostn kennt da Launcher ned
+296	aufmocha mit
+297	Window zweimoi oitippn
+298	Terminal-Theme
+299	Picker-Theme
+300	Picker-Argumente
+301	auto dunkls Theme
+302	auto heihs Theme
+303	laane Leistn-Osicht
+304	Vorschau-Layout
+305	auto
+306	Hinweis
+307	kiazlich
+308	Sterne
+309	Overlay
+310	Split
+311	schnölls Scrolln
+312	Esc mocht zuaeascht de Suachfrogn laa
+313	multiline-Tostn
+314	Shift+Enter
+317	Enter (Ctrl+Enter mocht auf)
+319	olln zoing
+320	Duplikate vastäckn
+321	olln vastäckn
+322	Cloud-Dateien
+323	olln zoing
+324	Cloud vastäckn
+325	nua Cloud
+326	Standardeistellunga wiedaherstöin
+327	drick Enter oda → nochmal zum Wiedaherstöin
+328	settings.json aufmocha
+330	aufgmocht {path}
+331	Zeit-Osicht
+332	Graphen + Statistik
+333	letzt + duachschnitt
+334	nua letzt
+335	nua Statistik
+336	vastackt
+337	Zeit-Graphen-Stil
+338	Vektorbalkn
+339	Unicode-Bleck
+340	Window-Eckn
+341	obgrundt
+342	schoaf
+343	Mouse-Hover-Highlight
+344	Resizing-Hilfslinien
+345	Broadn is in settings.json gsparrt
+346	Broadn auf Standard zruckgsetzt
+347	zoom {pct}%
+348	zoom auf 100% zruckgsetzt
+349	overlay.zoom is in settings.json gsparrt
+350	foatschrittn
+351	Daemon stoppn und olln searchd schliaßn
+352	Index
+353	Index leschn und nei baun
+354	drick Enter oda → nochmal zum Leschn
+355	lesch Index…
+356	Index grod synchronisiern
+357	Index neibaut: {}
+358	da Index hod ned nei baut wern kenna: {}
+359	es gibt koan Index zum Neibaun
+360	da Terminal konn koan Index nei baun, dea wo eam ned gheart
+361	Einstellungen und Sterne exportiern
+362	Einstellungen und Sterne importiern
+363	drick Enter oda → nochmal zum Easetzn
+364	Einstellungen und {} exportiat noch {path}
+365	importiat: de Einstellungen und de {} vo {path} ham des Easetzt, wos do gwen is
+366	es is nix importiat worn, und nix is gändert worn: {reason}
+367	1 Stern
+368	{} Sterne
+369	es gibt koan Index
+370	glescht: {}
+371	nix zum Leschn: da Index woa scho weg
+372	da Index is ned glescht worn: {}
+373	{} Datei
+374	{} Dateien
+375	de Eahöhung is vageigrt worn, oiso is nix gstoppt worn:
+376	ois Administrator ausfian:
+377	da Diast is gstoppt und koan searchd vo dera Installation lafft
+378	da Diast is gstoppt, owa a searchd lafft no:
+379	jeda searchd vo dera Installation is weg, owa da Diast is ned gstoppt
+380	es is nix freigem worn: da Diast is ned gstoppt und a searchd lafft no:
+381	da Diast is ned gstoppt
+382	koan searchd meah übrig
+383	lafft no:
+384	on
+385	off
+386	de Einstellungen san ned gspeichert worn: {reason}
+387	de Obkiazung hod ned scharf gmocht wern kenna: {reason}
+388	da Wayland-Hotkeys-Portoi braucht gdbus, wos ned installiat is; bind a Tostn an `rgxy --toggle` in deim Compositor
+389	de Wayland-Sitzung hod koan GlobalShortcuts-Portoi; bind a Tostn an `rgxy --toggle` in deim Compositor
+390	da Wayland-Portoi hod de Obkiazung vageigrt; bind a Tostn an `rgxy --toggle` in deim Compositor
+391	da Wayland-Portoi hod zum Antwoatn aufghert, oiso is de Obkiazung aus; bind a Tostn an `rgxy --toggle` in deim Compositor
+392	Foab-Übaschreibunga san schwa zum Lesn: {reason}
+393	{key} is in settings.json eigstöit: do bearbeitn
+394	Standardeistellunga wiedaherstöit, bis auf de Tostn in settings.json
+395	Nom
+396	Filter
+397	Sprochn
+398	Up/Down Filter auswöin · Enter nimmt eam · Tab wechselt Feid · Esc bricht ob
+399	Enter speichert Tab · Tab wechselt Feid · Esc bricht ob
+400	de Leistn is voig: {count} Tabs is des Höchste wos zoigt wird
+401	Listnordnung
+402	bestmatch
+403	Nom (A–Z)
+404	gändert (neiaste zuaeascht)
+405	Indexordnung
+406	✓
+407	--pick braucht --query: a Picker filtert de Ergebnisse vo ana Suach
+408	de Adress vom Daemon is unbekannt: weda XDG_CACHE_HOME no HOME is eigstöit
+409	--fzf-binary braucht a Pfod
+410	--fzf-arg braucht a Argument
+411	--query braucht a bissl Text
+412	--limit braucht a Zoih
+413	--limit braucht a Zoih: {value}
+414	--endpoint braucht a Adress
+415	unbekannte Option `{other}`
+416	unbekannter Endpoint: {text} (nutz pipe:<name>, uds:<path> oda stdio)
+417	des Schreim is feigschlong: {err}
+418	a Picker braucht a Terminal
+419	de Ergebnisse ham den Picker ned erreicht: {e}
+420	koan grafischa Büdschirm; des Terminal-Interface is de Alternative
+421	da schwebande Window hod a Backend auf Windows, Linux und FreeBSD; des Terminal-Interface is de Alternative do
+422	rgxy: da Launcher lafft scho; eam is gsoft worn, dass a noch voa kimm
+423	rgxy: da Launcher lafft scho, und a hod ned geantwoat; nutz de Obkiazung oda sei Icon
+424	1 Eintrog
+425	{} Einträge
+426	ago
+427	Sproch
+428	auto (system)
+429	Sproch: {}
+430	Sproch is in settings.json gsparrt

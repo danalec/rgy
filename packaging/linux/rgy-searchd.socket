@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Optional on-demand socket activation for rgy's local search cache.
+# Enabling this socket instead of rgy-searchd.service uses 0 MB RAM at boot:
+# systemd holds only the Unix socket and wakes searchd on the first query;
+# searchd then hibernates cleanly after --idle-timeout.
+#
+# Enable:  systemctl --user enable --now rgy-searchd.socket
+# Status:  systemctl --user status rgy-searchd.socket
+# Disable: systemctl --user disable --now rgy-searchd.socket
+[Unit]
+Description=rgy local search index cache socket (on-demand, 0 MB at boot)
+
+[Socket]
+ListenStream=%h/.cache/rgy/searchd.sock
+SocketMode=0600
+DirectoryMode=0700
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

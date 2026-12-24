@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=rgxy
+Comment=Fast file & content search launcher for rgy
+Comment[pt]=Lançador rápido de busca de arquivos e conteúdo do rgy
+Comment[pt_BR]=Lançador rápido de busca de arquivos e conteúdo do rgy
+Exec=rgxy --show %U
+Icon=rgxy
+Terminal=false
+StartupNotify=false
+Categories=Utility;
+Keywords=search;files;grep;cas;calculator;launcher;rgy;
+MimeType=application/x-rgy-tabfilter;application/x-rgy-tabpack;x-scheme-handler/rgxy;

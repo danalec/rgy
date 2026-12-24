@@ -1,0 +1,418 @@
+0	Ouvrir
+1	Ouvrir le dossier
+2	Ouvrir dans l'éditeur
+3	Ouvrir un terminal ici
+4	Copier le chemin
+5	Copier le nom
+6	Copier le chemin du dossier
+7	Copier le contenu de l'aperçu
+8	Aperçu
+9	Nouvel onglet
+10	Modifier l'onglet
+11	Dupliquer l'onglet
+12	Rouvrir l'onglet fermé
+13	Épingler / désépingler l'onglet
+14	Fermer l'onglet
+15	Fermer les autres onglets
+16	Déplacer l'onglet vers la gauche
+17	Déplacer l'onglet vers la droite
+18	Changer la couleur de l'onglet
+19	Enregistrer l'onglet
+20	Changer le mode de recherche
+21	Basculer l'aperçu divisé
+22	Actions
+23	Démarrer le daemon
+24	{} n'a pas d'aperçu
+25	un dossier
+26	un document
+27	une image
+28	une vidéo
+29	un fichier audio
+30	un programme
+31	un fichier
+32	adaptateurs
+34	aucun contenu
+35	aucune connexion au daemon
+36	le daemon démarre ; son premier index est en cours de construction
+37	le daemon n'a pas répondu à temps : {e}
+38	le daemon a mal répondu : {e}
+39	aucun daemon dans {}; {}
+40	la recherche de noms est locale ({}); la recherche de contenu nécessite le daemon ; portée : {}
+41	index lu depuis le disque, {} ancien, {}
+42	index construit, {} ancien, {}
+43	construit en {}
+44	cache lu en {}
+45	Préparation de l'index local…
+46	Construction de l'index local…
+47	pas encore scanné : la première recherche le construit
+48	démarrage de l'index en arrière-plan
+49	préparation de l'index en arrière-plan
+50	construction de l'index en arrière-plan
+51	le scan a échoué : {}
+52	l'arbre n'est plus suivi par le daemon
+53	le daemon ne suit pas cet arbre : l'index est un instantané
+54	la recherche de noms a échoué
+55	la recherche de contenu a échoué
+56	la partie des noms n'a donné aucun résultat ; il n'y a pas de fichiers à lire
+57	rgx ne répond que sur la portée d'une recherche de noms, et sans daemon, il n'y a pas eu de recherche du tout
+58	la couche de contenu nécessite le daemon (searchd) ou rgx dans le PATH
+59	il n'y a plus de temps pour rgx
+60	la portée est devenue prête trop tard : la fenêtre est {}
+61	la portée n'était pas prête en {}
+62	la portée n'était pas prête
+63	rgx ne répond pas aux requêtes de symboles
+64	rgx n'a pas pu être exécuté : {e}
+65	rgx n'a rien renvoyé
+66	rgx a échoué ({status})
+67	rgx n'a pas répondu en {}
+68	rgx s'est terminé sans répondre
+69	aucun résultat pour “{}”
+70	onglet “{tab}” filtres {filters} · Ctrl+Tab pour changer
+71	pas encore de fichiers favoris · appuyez sur Ctrl+D sur un résultat pour l'ajouter aux favoris
+72	taper pour chercher · > pour les commandes · F1 pour les touches
+73	ouvre et ferme la fenêtre
+74	déplace la sélection
+75	ferme l'aide, l'aperçu, le menu, puis la fenêtre
+76	supprime le mot avant le curseur
+77	supprime le mot après le curseur
+78	sélectionne tout le texte dans le champ
+79	déplace le curseur au début du champ
+80	déplace le curseur à la fin du champ
+81	déplace le curseur au début du mot précédent
+82	déplace le curseur à la fin du mot suivant
+83	la requête utilisée avant celle-ci
+84	la requête utilisée après celle-ci
+85	vide le champ
+86	coupe le texte sélectionné
+87	annule ou refait la dernière modification
+88	étend la sélection par mots
+89	colle depuis le presse-papiers
+90	clic droit sur champ : ordre de la liste · clic droit sur ligne : actions
+91	ouvre l'un des 9 premiers résultats
+92	ouvre les paramètres
+93	insère une nouvelle ligne (input.newline) ; ouvre le dossier quand une autre touche est le saut de ligne
+94	page la liste, ou l'aperçu quand il est ouvert
+95	supprime le caractère au curseur
+96	marque la ligne et déplace : copie par lot (Ctrl+C) et favori (Ctrl+D)
+97	bascule sur l'onglet 1–9
+98	déplace l'onglet actif vers la gauche / droite
+99	déplace le curseur : un caractère, le début et la fin, par mots
+100	termine une commande ou un mot de filtre
+101	les requêtes que vous avez utilisées avant, arrière et avant
+102	ouvre et ferme cette aide
+103	sélectionne la ligne sous le pointeur ; exécute une action dans la colonne des actions
+104	l'ouvrir
+105	déplace la sélection de trois lignes ; fait défiler l'aperçu quand il est ouvert
+106	zoom avant / arrière / réinitialiser (ou Ctrl+molette)
+107	aucun onglet {n}
+108	aucun résultat {n}
+109	l'aperçu divisé nécessite au moins 100 colonnes
+110	coller est la propre touche du terminal (souvent Ctrl+Shift+V)
+111	>daemon le démarre
+112	démarrage du daemon…
+113	le daemon démarre ; le champ répond dès qu'il est prêt
+114	le daemon n'a pas pu être enregistré :
+115	rgy-autostart n'est pas à côté du lanceur, donc le daemon ne peut pas être démarré d'ici
+116	l'entrée de connexion du lanceur n'a pas pu être écrite : {}
+117	les touches sont listées ici · Esc revient en arrière
+118	Chercher des fichiers, apps ou commandes…
+119	{} n'a pas pu être ouvert ({})
+120	pas de place pour les actions
+121	l'écran a refusé la surface translucide
+124	le presse-papiers est occupé
+125	le presse-papiers n'a pas de texte
+126	le presse-papiers n'a pas pu être vidé
+127	la mémoire du presse-papiers n'a pas pu être réservée
+128	la mémoire du presse-papiers n'a pas pu être verrouillée
+129	le chemin n'a pas pu aller dans le presse-papiers
+130	rien à coller
+131	chemin copié
+132	nom copié
+133	chemin du dossier copié
+134	contenu copié
+135	{count} chemins copiés
+136	onglet enregistré : {name}
+137	onglet épinglé : {name}
+138	onglet désépinglé : {name}
+139	onglet rouvert : {name}
+140	aucun onglet récemment fermé à rouvrir
+141	l'onglet “{name}” est épinglé (désépingler avant de fermer)
+142	onglet dupliqué : {name}
+143	onglet mis à jour : {name}
+144	n'a pas pu lancer l'éditeur : {e}
+145	terminal ouvert
+146	sélection copiée
+147	aucun résultat
+148	aucun résultat sélectionné
+149	l'historique n'a pas pu être lu : {err}
+150	l'historique n'a pas été enregistré : {reason}
+151	les paramètres n'ont pas pu être lus : {err}
+152	le raccourci global n'a pas été installé : {reason}
+153	historique
+154	l'historique des requêtes n'a pas pu être lu : {err}
+155	l'historique des requêtes n'a pas été enregistré : {reason}
+156	le fichier n'a pas pu être lu : {e}
+157	fichier binaire · {}
+158	{} octets
+159	{} octet
+160	{} entrées
+161	{} entrée
+162	(fichier vide)
+163	… {} lignes au-dessus
+164	rgxy — chercher des fichiers, apps ou commandes
+166	Chercher
+167	Paramètres
+168	Modifier settings.json
+169	Quitter
+170	imprimer le chemin
+171	le dossier qui le contient
+172	le chemin, pour copier
+173	les premières lignes du fichier
+174	cette liste
+175	les paramètres, dans le fichier
+176	démarrer le daemon avec : rgy-autostart install
+177	les paramètres se trouvent dans {}
+178	touches
+179	demande si vous voulez quitter la session
+180	ferme le panneau, puis demande avant la fin de la session
+181	quitter rgy ?
+182	le terminal retournera au shell
+183	← → · y quitter · n rester · Esc reste
+184	quitter
+185	rester
+186	↑ ↓ choisir · Tab complète · Enter exécute · Esc ferme
+187	commande inconnue
+188	rien sur quoi agir
+189	dossier
+190	le terminal ne peut pas ouvrir un dossier — voici celui qui le contient :
+191	copier
+192	le terminal n'a pas de presse-papiers — copiez le chemin à partir d'ici :
+193	aperçu — {}
+194	ouvert
+195	a ouvert {} avec son programme par défaut
+196	n'a pas pu ouvrir {}: {}
+197	a ouvert le dossier qui contient {}
+198	n'a pas pu ouvrir le dossier de {}: {}
+199	ouvrir terminal
+200	a ouvert un terminal pour {}
+201	n'a pas pu ouvrir un terminal pour {}: {}
+202	le terminal ne peut pas ouvrir un shell dans ce mode — dossier : {}
+203	a copié {} dans le presse-papiers
+204	a écrit {} dans le presse-papiers du terminal
+205	n'a pas pu copier {} dans le presse-papiers : {}
+206	coller
+207	le presse-papiers n'a pas de texte — collez avec le raccourci de votre terminal
+208	actions — {}
+209	↑ ↓ bouger · Enter exécute · Esc ferme
+210	← → changer · ↑ ↓ bouger · Esc ferme
+211	les paramètres ont été enregistrés
+212	les paramètres n'ont pas été enregistrés : {}
+213	taper pour chercher
+214	taper pour chercher · > commandes · / palette · F1 touches
+215	{} fichiers et dossiers
+216	{} fichier ou dossier
+217	nombre inconnu
+218	recherche…
+219	{} résultats
+220	{} résultat
+221	{} affiché · il y en a plus
+222	{} affiché · il y en a plus
+223	[cloud]
+225	de "{query}"
+226	noms
+227	contenu
+228	lecture…
+229	le thread qui interroge le daemon est mort
+230	rgx a mal terminé : {e}
+231	les actions ont le clavier
+232	↑ ↓ choisir · Tab complète · Enter exécute · Esc ferme
+233	Fichiers favoris
+234	Thème
+235	Ignorer dans .rgyignore
+236	{pattern} ajouté à .rgyignore
+237	N'a pas pu mettre à jour .rgyignore : {e}
+238	choisir le thème
+239	sombre
+240	clair
+241	Thèmes
+242	↑ ↓ aperçu · Enter applique · Esc annule
+243	thème défini sur {name}
+244	thème inconnu : {name}
+245	--theme nécessite un nom de thème
+246	le thème est défini dans settings.json
+247	premier
+248	moy
+251	écrire une commande : >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	commande inconnue : >{name}
+253	Paramètres
+254	thème
+255	largeur
+256	lignes
+257	position
+258	translucidité
+260	onglets
+261	le + des onglets
+262	garder la requête par onglet
+263	gauche
+264	droite
+265	nom de l'onglet
+266	filtres de l'onglet
+267	langues de l'onglet
+268	ordre des onglets
+269	langues par défaut
+271	auto
+272	onglet suivant
+273	onglet précédent
+274	nouvel onglet
+275	fermer l'onglet
+276	favori
+277	onglet suivant
+278	onglet précédent
+279	nouvel onglet
+280	ferme l'onglet actif
+281	ajoute le fichier sélectionné aux favoris, ou retire le favori
+282	favori : {path}
+283	le favori a été retiré : {path}
+284	supprimer le mot
+285	supprimer le mot après
+286	effacer
+287	tout sélectionner
+288	curseur au début
+289	curseur à la fin
+290	mot à gauche
+291	mot à droite
+292	historique arrière
+293	historique avant
+294	appuyer sur une touche…
+295	cette touche n'est pas reconnue par le lanceur
+296	ouvrir avec
+297	double-appui sur la fenêtre
+298	thème du terminal
+299	thème du sélecteur
+300	arguments du sélecteur
+301	thème sombre automatique
+302	thème clair automatique
+303	vue de barre vide
+304	disposition de l'aperçu
+305	auto
+306	indice
+307	récent
+308	favoris
+309	superposition
+310	divisé
+311	défilement rapide
+312	Esc efface d'abord la requête
+313	touche multiligne
+314	Shift+Enter
+317	Enter (Ctrl+Enter ouvre)
+319	tout montrer
+320	masquer les doublons
+321	masquer tout
+322	fichiers cloud
+323	tout montrer
+324	masquer cloud
+325	cloud seulement
+326	restaurer les valeurs par défaut
+327	appuyez sur Enter ou → à nouveau pour restaurer les valeurs par défaut
+328	ouvrir settings.json
+330	a ouvert {path}
+331	affichage du temps
+332	graphique + statistiques
+333	dernier + moyenne
+334	dernier seulement
+335	statistiques seulement
+336	caché
+337	style de graphique de temps
+338	barres vectorielles
+339	blocs unicode
+340	coins de la fenêtre
+341	arrondis
+342	pointus
+343	surbrillance au survol de la souris
+344	guide de bord de redimensionnement
+345	la largeur est verrouillée dans settings.json
+346	largeur réinitialisée par défaut
+347	zoom {pct}%
+348	zoom réinitialisé à 100%
+349	overlay.zoom est verrouillé dans settings.json
+350	avancé
+351	arrêter le daemon et fermer tous les searchd
+352	index
+353	supprimer l'index et reconstruire
+354	appuyez sur Enter ou → à nouveau pour supprimer
+355	suppression de l'index…
+356	synchroniser l'index maintenant
+357	index reconstruit : {}
+358	l'index n'a pas pu être reconstruit : {}
+359	il n'y a pas d'index à reconstruire
+360	le terminal ne peut pas reconstruire un index qu'il ne possède pas
+361	exporter les paramètres et les favoris
+362	importer les paramètres et les favoris
+363	appuyez sur Enter ou → à nouveau pour remplacer les paramètres et les favoris
+364	paramètres et {} exportés vers {path}
+365	importé : les paramètres et {} de {path} ont remplacé ce qui était ici
+366	rien n'a été importé, et rien n'a été changé : {reason}
+367	1 favori
+368	{} favoris
+369	il n'y a pas d'index
+370	supprimé : {}
+371	rien à supprimer : l'index avait déjà disparu
+372	l'index n'a pas été supprimé : {}
+373	{} fichier
+374	{} fichiers
+375	l'élévation a été refusée, donc rien n'a été arrêté :
+376	en tant qu'administrateur, exécutez :
+377	le service est arrêté et aucun searchd de cette installation n'est en cours d'exécution
+378	le service est arrêté, mais un searchd est toujours en cours d'exécution :
+379	chaque searchd de cette installation a disparu, mais le service n'est pas arrêté
+380	rien n'a été libéré : le service n'est pas arrêté et un searchd est toujours en cours d'exécution :
+381	le service n'est pas arrêté
+382	aucun searchd restant
+383	toujours en cours d'exécution :
+384	activé
+385	désactivé
+386	les paramètres n'ont pas été enregistrés : {reason}
+387	le raccourci n'a pas pu être armé : {reason}
+388	le portail de raccourcis Wayland nécessite gdbus, qui n'est pas installé ; liez une touche à `rgxy --toggle` dans votre compositeur
+389	cette session Wayland n'a pas de portail GlobalShortcuts ; liez une touche à `rgxy --toggle` dans votre compositeur
+390	le portail Wayland a refusé le raccourci ; liez une touche à `rgxy --toggle` dans votre compositeur
+391	le portail Wayland a cessé de répondre, donc le raccourci est désactivé ; liez une touche à `rgxy --toggle` dans votre compositeur
+392	les remplacements de couleur sont difficiles à lire : {reason}
+393	{key} est défini dans settings.json : modifiez-le là-bas
+394	valeurs par défaut restaurées, sauf les touches définies dans settings.json
+395	nom
+396	filtres
+397	langues
+398	Up/Down choisit un filtre · Enter le prend · Tab change de champ · Esc annule
+399	Enter enregistre l'onglet · Tab change de champ · Esc annule
+400	la bande est pleine : {count} onglets est le maximum affiché
+401	ordre de liste
+402	meilleure correspondance
+403	nom (A–Z)
+404	modifié (plus récent en premier)
+405	ordre d'index
+406	✓
+407	--pick nécessite --query : un sélecteur filtre les résultats d'une recherche
+408	l'adresse du daemon est inconnue : ni XDG_CACHE_HOME ni HOME ne sont définis
+409	--fzf-binary nécessite un chemin
+410	--fzf-arg nécessite un argument
+411	--query nécessite du texte
+412	--limit nécessite un nombre
+413	--limit nécessite un nombre : {value}
+414	--endpoint nécessite une adresse
+415	option inconnue `{other}`
+416	endpoint inconnu : {text} (utiliser pipe:<name>, uds:<path> ou stdio)
+417	l'écriture a échoué : {err}
+418	un sélecteur nécessite un terminal
+419	les résultats ne sont pas arrivés au sélecteur : {e}
+420	aucun écran graphique ; l'interface de terminal est l'alternative
+421	la fenêtre flottante a un backend sur Windows, Linux et FreeBSD ; l'interface de terminal est l'alternative ici
+422	rgxy : le lanceur est déjà en cours d'exécution ; il lui a été demandé de passer au premier plan
+423	rgxy : le lanceur est déjà en cours d'exécution, et il n'a pas répondu ; utilisez son raccourci ou son icône
+424	1 entrée
+425	{} entrées
+426	il y a
+427	langue
+428	auto (système)
+429	langue : {}
+430	la langue est verrouillée dans settings.json

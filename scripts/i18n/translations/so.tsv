@@ -1,0 +1,418 @@
+0	Fur
+1	Fur galka
+2	Ku fur tifaftire
+3	Ku fur terminal-ka halkan
+4	Nuqul ka samee jidka
+5	Nuqul ka samee magaca
+6	Nuqul ka samee jidka galka
+7	Nuqul ka samee nuxurka horudhaca
+8	Horudhac
+9	Tab cusub
+10	Tab-ka tafatir
+11	Tab nuqul ka samee
+12	Dib u fur tab-ka la xiray
+13	Ku dheji / ka fur tab-ka
+14	Xir tab-ka
+15	Xir tab-yada kale
+16	Tab-ka u dhaqaaji dhanka bidix
+17	Tab-ka u dhaqaaji dhanka midig
+18	Wareeji midabka tab-ka
+19	Keydso tab-ka
+20	Beddel habka raadinta
+21	Beddel horudhaca kala qaybsan
+22	Tallaabooyinka
+23	Bilow daemon-ka
+24	{} ma laha horudhac
+25	gal
+26	dukumenti
+27	sawir
+28	muuqaal
+29	fayl maqal
+30	barnaamij
+31	fayl
+32	la qabsadeyaasha
+34	nuxur ma jiro
+35	daemon-ka kuma xirna
+36	daemon-ku wuu bilaabanayaa; index-kiisii ugu horreeyay ayaa la dhisayaa
+37	daemon-ku kama jawaabin waqtigii: {e}
+38	daemon-ku si xun buu u jawaabay: {e}
+39	daemon ma jiro {} ; {}
+40	magacyada waxaa laga raadiyaa gudaha ({}); raadinta nuxurka waxay u baahan tahay daemon; baaxadda: {}
+41	index-ka waxaa laga akhriyay disk-ka, {} duug ah, {}
+42	index-ka waa la dhisay, {} duug ah, {}
+43	lagu dhisay {}
+44	cache-ka waxaa lagu akhriyay {}
+45	Diyaarinta index-ka gudaha…
+46	Dhisidda index-ka gudaha…
+47	wali lama sawirin: raadinta ugu horreysa ayaa dhisaysa
+48	index-ku wuxuu ka bilaabmayaa background-ka
+49	diyaarinta index-ka ee background-ka
+50	dhisidda index-ka ee background-ka
+51	raadinta way guuldarraysatay: {}
+52	geedka ma daba-galin daemon-ku
+53	daemon-ku ma daba-galo geedkan: index-ku waa snapshot
+54	raadinta magaca way guuldarraysatay
+55	raadinta nuxurka way guuldarraysatay
+56	qaybta magaca kama helin natiijo; faylal la akhriyo ma jiro
+57	rgx waxay ka jawaabtaa oo kaliya baaxadda raadinta magaca, iyadoo aan lahayn daemon-ka ma jiro wax raadin ah
+58	lakabka nuxurku wuxuu u baahan yahay daemon (searchd) ama rgx oo ku yaal PATH
+59	ma jirin wakhti u hadhay rgx
+60	baaxaddu waxay noqotay mid diyaar ah goor dambe: daaqaddu waa {}
+61	baaxaddu kuma diyaarsanayn {}
+62	baaxaddu may ahayn mid diyaar ah
+63	rgx kama jawaabto su'aalaha summadaha
+64	rgx lama shaqaysiin karin: {e}
+65	rgx waxba kama soo celin
+66	rgx way guuldarraysatay ({status})
+67	rgx kama jawaabin {}
+68	rgx way dhammaatay iyadoo aan jawaabin
+69	natiijooyin ma jiro “{}”
+70	tab “{tab}” shaandhaynta {filters} · Ctrl+Tab si aad u beddesho
+71	faylal xiddigleyn ma jiro · riix Ctrl+D natiijada si aad u xiddigleyn
+72	qor si aad u raadiso · > amarrada · F1 fureyaasha
+73	furaya oo xiraya daaqadda
+74	u dhaqaajinaya xulashada
+75	xiraya caawinta, horudhaca, menu-ga, ka dibna daaqadda
+76	tirtiraya erayga ka hor cursorka
+77	tirtiraya erayga ka dambeeya cursorka
+78	xulaya qoraalka oo dhan
+79	u dhaqaajinaya cursorka bilowga beerta
+80	u dhaqaajinaya cursorka dhammaadka beerta
+81	u dhaqaajinaya cursorka bilowga erayga ka horreeya
+82	u dhaqaajinaya cursorka dhammaadka erayga ka dambeeya
+83	su'aashii la isticmaalay ka hor tan
+84	su'aashii la isticmaalay ka dib tan
+85	banaaynaya beerta
+86	jaraya qoraalka la xulay
+87	tirtiraya ama dib u samaynaya tafatirka ugu dambeeya
+88	ballaarinaya xulashada erayada
+89	ka soo dhejinaya clipboard-ka
+90	midig-guji beerta: nidaamka liiska · midig-guji safka: tallaabooyinka
+91	furaya mid ka mid ah 9-ka natiijo ee ugu horreeya
+92	furaya goobaha
+93	gashanaya tsipika cusub (input.newline); furaya galka marka fure kale uu yahay tsipika cusub
+94	boggaga liiska, ama horudhaca marka mid la furo
+95	tirtiraya jilaaga cursorka ku yaal
+96	xulaya safka oo dhaqaajinaya: nuqul dufcad ah (Ctrl+C) iyo xiddigleyn (Ctrl+D)
+97	u beddelaya tab 1–9
+98	u dhaqaajinaya tab-ka firfircoon bidix / midig
+99	u dhaqaajinaya cursorka: hal jilaa, bilowga iyo dhammaadka, erayada
+100	dhammaystiraya amar ama eray shaandhayn
+101	su'aalihii aad isticmaashay ka hor, dib iyo hor
+102	furaya oo xiraya caawimadan
+103	xulaya safka hoostiisa tilmaanta; ku shaqaynaya tallaabo tiirka tallaabooyinka
+104	furaya
+105	u dhaqaajinaya xulashada saddex saf; rogaya horudhaca marka mid la furo
+106	weynayn / yarayn / dib u dejin (ama Ctrl+taayir)
+107	tab ma jiro {n}
+108	natiijo ma jiro {n}
+109	horudhaca kala qaybsan wuxuu u baahan yahay ugu yaraan 100 tiir
+110	dhajinta waa fure terminal-ka u gaar ah (badanaa Ctrl+Shift+V)
+111	>daemon ayaa bilaabaya
+112	bilaabida daemon-ka…
+113	daemon-ku wuu bilaabanayaa; beerta ayaa ka jawaabaysa isla marka uu kor u kaco
+114	daemon-ka lama diiwaangelin karin:
+115	rgy-autostart kuma xigtada launcher-ka, sidaas darteed daemon-ka lagama bilaabi karo halkan
+116	gelitaanka login-ka launcher-ka lama qori karin: {}
+117	fureyaasha ayaa halkan ku taxan · Esc ayaa dib u celinaya
+118	Raadi faylasha, apps-ka ama amarrada…
+119	{} lama furi karin ({})
+120	meel loogu talagalay tallaabooyinka ma jiro
+121	shaashaddu way diidday dusha sare ee hufan
+124	clipboard-ku waa mashquul
+125	clipboard-ku qoraal ma laha
+126	clipboard-ka lama banaanayn karin
+127	xusuusta clipboard-ka lama kaydin karin
+128	xusuusta clipboard-ka lama qufuli karin
+129	jidka looma gudbin karin clipboard-ka
+130	wax la dhejiyo ma jiro
+131	jidka la nuqul yeelay
+132	magaca la nuqul yeelay
+133	jidka galka la nuqul yeelay
+134	nuxurka la nuqul yeelay
+135	{count} jid la nuqul yeelay
+136	tab la keydiyay: {name}
+137	tab la xiddigleeyay: {name}
+138	tab laga furay xiddigta: {name}
+139	tab dib loo furay: {name}
+140	tab dhawaan la xiray oo dib loo furo ma jiro
+141	tab “{name}” waa xiddigleyn (ka fur xiddigta ka hor intaadan xirin)
+142	tab nuqul ka sameeyay: {name}
+143	tab la cusboonaysiiyay: {name}
+144	tafatire lama bilaabi karin: {e}
+145	terminal la furay
+146	xulashada la nuqul yeelay
+147	natiijo ma jiro
+148	natiijo lama xulin
+149	taariikhda lama akhriyi karin: {err}
+150	taariikhda lama keydin: {reason}
+151	goobaha lama akhriyi karin: {err}
+152	hitsin-dàlanka caalamiga ah lama rakibin: {reason}
+153	taariikhda
+154	taariikhda su'aasha lama akhriyi karin: {err}
+155	taariikhda su'aasha lama keydin: {reason}
+156	faylka lama akhriyi karin: {e}
+157	fayl binary · {}
+158	{} bytes
+159	{} byte
+160	{} entries
+161	{} entry
+162	(fayl madhan)
+163	… {} saf kor
+164	rgxy — raadi faylasha, apps-ka ama amarrada
+166	Raadi
+167	Goobaha
+168	Tafatir settings.json
+169	Ka bax
+170	daabac jidka
+171	galka halkan ku yaal
+172	jidka, si loo nuqul yeelo
+173	khadadka ugu horreeya ee faylka
+174	liiskan
+175	goobaha, faylka
+176	ku bilow daemon-ka: rgy-autostart install
+177	goobaha waxay ku yaalaan {}
+178	fureyaasha
+179	wuxuu weydiinayaa haddii laga baxayo kalfadhiga
+180	xiraya tontonana, ka dibna weydiinaya ka hor inta aanu kalfadhigu dhammaan
+181	ka bax rgy?
+182	terminal-ku wuxuu ku noqonayaa shell-ka
+183	← → · y ka bax · n joog · Esc joog
+184	ka bax
+185	joog
+186	↑ ↓ dooro · Tab dhammaystir · Enter shaqayn · Esc xir
+187	amar aan la aqoon
+188	wax lagu shaqeeyo ma jiro
+189	gal
+190	terminal-ku ma furi karo gal — kan waa midka halkan ku yaal:
+191	nuqul
+192	terminal-ku clipboard ma laha — ka nuqul yeel jidka halkan:
+193	horudhac — {}
+194	la furay
+195	la furay {} barnaamijkiisa default
+196	lama furi karin {}: {}
+197	la furay galka halkan ku yaal {}
+198	lama furi karin galka {}: {}
+199	fur terminal
+200	la furay terminal loogu talagalay {}
+201	lama furi karin terminal loogu talagalay {}: {}
+202	terminal-ku ma furi karo shell habkan — gal: {}
+203	nuqul ka sameeyay {} oo la geliyay clipboard-ka
+204	qoray {} terminal-ka clipboard-kiisa
+205	lama nuqul yeeli karin {} clipboard-ka: {}
+206	dhejiso
+207	clipboard-ku qoraal ma laha — ku dheji jidka gaaban ee terminal-kaaga
+208	tallaabooyinka — {}
+209	↑ ↓ dhaqaaji · Enter shaqayn · Esc xir
+210	← → beddel · ↑ ↓ dhaqaaji · Esc xir
+211	goobaha waa la keydiyay
+212	goobaha lama keydin: {}
+213	qor si aad u raadiso
+214	qor si aad u raadiso · > amarrada · / palette · F1 fureyaasha
+215	{} faylal iyo galal
+216	{} fayl ama gal
+217	tirada lama yaqaan
+218	raadinta…
+219	{} natiijo
+220	{} natiijo
+221	{} la muujiyay · waxaa jira wax ka badan
+222	{} la muujiyay · waxaa jira wax ka badan
+223	[rahona]
+225	ka "{query}"
+226	magacyada
+227	nuxurka
+228	akhrinta…
+229	thread-kii weydiinayay daemon-ka wuu dhintay
+230	rgx waxay ku dhammaatay si xun: {e}
+231	tallaabooyinka waxay leeyihiin keyboard-ka
+232	↑ ↓ dooro · Tab dhammaystir · Enter shaqayn · Esc xir
+233	Faylasha xiddigleyn
+234	Mawduuca
+235	Iska indha tir .rgyignore
+236	Lagu daray {pattern} .rgyignore
+237	Lama cusboonaysiin karin .rgyignore: {e}
+238	dooro mawduuca
+239	madow
+240	iftiin
+241	Mawduucyada
+242	↑ ↓ horudhac · Enter dalbo · Esc jooji
+243	mawduuca waxaa loo dhigay {name}
+244	mawduuc aan la aqoon: {name}
+245	--theme wuxuu u baahan yahay magac mawduuc
+246	mawduuca waxaa loo dhigay settings.json
+247	ugu horreeya
+248	celcelis
+251	qor amar: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	amar aan la aqoon: >{name}
+253	Goobaha
+254	mawduuca
+255	ballaca
+256	tsipika
+257	meesha
+258	hufnaan
+260	tab-yada
+261	+ tab-yada
+262	keydso su'aasha tabkiiba
+263	bidix
+264	midig
+265	magaca tab-ka
+266	shaandhaynta tab-ka
+267	luuqadaha tab-ka
+268	nidaamka tab-ka
+269	luuqadaha default
+271	auto
+272	tab-ka xiga
+273	tab-ka hore
+274	tab cusub
+275	xir tab-ka
+276	xiddig
+277	tab-ka xiga
+278	tab-ka hore
+279	tab cusub
+280	xiraya tab-ka firfircoon
+281	xiddigleynaya faylka la xulay, ama ka saaraya xiddigta
+282	xiddigleyn: {path}
+283	xiddigta waa laga saaray: {path}
+284	tirtir eray
+285	tirtir eray ka dib
+286	banaayn
+287	xulo dhammaan
+288	cursor bilowga
+289	cursor dhammaadka
+290	eray bidix
+291	eray midig
+292	taariikhda dib
+293	taariikhda hor
+294	riix fure…
+295	fureyaashaas maaha kuwo uu launcher-ku yaqaan
+296	furaya
+297	double-tap window
+298	loohahevitra terminal
+299	loohahevitra picker
+300	picker arguments
+301	loohahevitra madow auto
+302	loohahevitra iftiin auto
+303	fomba fijery bar foana
+304	firafitry ny topimaso
+305	auto
+306	soso-kevitra
+307	vao haingana
+308	kintana
+309	overlay
+310	mizarazara
+311	hanakodia haingana
+312	Esc mamafa ny fanontaniana aloha
+313	fanalahidy tsipika maromaro
+314	Shift+Enter
+317	Enter (Ctrl+Enter manokatra)
+319	aseho ny rehetra
+320	afeno ny dika mitovy
+321	afeno ny rehetra
+322	rakitra rahona
+323	aseho ny rehetra
+324	afeno ny rahona
+325	rahona ihany
+326	amerina ny default
+327	tsindrio indray ny Enter na → mba hamerina ny default
+328	hanokatra settings.json
+330	nosokafana {path}
+331	fanehoana fotoana
+332	sary + antontan'isa
+333	farany + salanisa
+334	farany ihany
+335	antontan'isa ihany
+336	miafina
+337	fomba fanehoana fotoana
+338	bar vector
+339	block unicode
+340	zoro varavarankely
+341	boribory
+342	maranitra
+343	fanasongadinana rehefa mikasika ny totozy
+344	torolàlana sisiny hanova habe
+345	ny sakany dia mihidy ao amin'ny settings.json
+346	ny sakany dia naverina tamin'ny default
+347	zoom {pct}%
+348	zoom naverina ho 100%
+349	overlay.zoom dia mihidy ao amin'ny settings.json
+350	advanced
+351	atomboy ny daemon ary akatony ny searchd rehetra
+352	index
+353	mamafa ny index ary amboary indray
+354	tsindrio indray ny Enter na → mba hamafa
+355	mamafa ny index…
+356	ampifanaraho ny index izao
+357	namboarina indray ny index: {}
+358	tsy afaka namboarina indray ny index: {}
+359	tsy misy index azo amboarina indray
+360	ny terminal dia tsy afaka manamboatra indray ny index tsy azy
+361	hanondrana ny firafitra sy kintana
+362	hanafatra ny firafitra sy kintana
+363	tsindrio indray ny Enter na → mba hanolo ny firafitra sy kintana
+364	firafitra sy {} naondrana ho {path}
+365	nafatra: ny firafitra sy ny {} avy amin'ny {path} dia nanolo ny tao
+366	tsy nisy nafatra, ary tsy nisy niova: {reason}
+367	kintana 1
+368	{} kintana
+369	tsy misy index
+370	voafafa: {}
+371	tsy misy azo fafana: efa lasa ny index
+372	tsy voafafa ny index: {}
+373	{} rakitra
+374	{} rakitra
+375	nandà ny fiakarana, ka tsy nisy nijanona:
+376	amin'ny maha-mpitantana, mihazakazaha:
+377	ny serivisy dia mijanona ary tsy misy searchd amin'ity fametrahana ity mihazakazaka
+378	ny serivisy dia mijanona, fa misy searchd mbola mihazakazaka:
+379	ny searchd rehetra amin'ity fametrahana ity dia lasa, fa ny serivisy dia tsy mijanona
+380	tsy nisy nafahana: ny serivisy dia tsy mijanona ary misy searchd mbola mihazakazaka:
+381	ny serivisy dia tsy mijanona
+382	tsy misy searchd sisa
+383	mbola mihazakazaka:
+384	eo
+385	tsy eo
+386	tsy voatahiry ny firafitra: {reason}
+387	tsy afaka nampitondraina ny hitsin-dàlana: {reason}
+388	ny Wayland hotkey portal dia mila gdbus, izay tsy napetraka; fehezo ny fanalahidy ho `rgxy --toggle` ao amin'ny compositor-nao
+389	ity fotoam-pivoriana Wayland ity dia tsy misy GlobalShortcuts portal; fehezo ny fanalahidy ho `rgxy --toggle` ao amin'ny compositor-nao
+390	nandà ny hitsin-dàlana ny Wayland portal; fehezo ny fanalahidy ho `rgxy --toggle` ao amin'ny compositor-nao
+391	tsy namaly intsony ny Wayland portal, ka maty ny hitsin-dàlana; fehezo ny fanalahidy ho `rgxy --toggle` ao amin'ny compositor-nao
+392	sarotra vakiana ny fanoloana loko: {reason}
+393	{key} dia napetraka ao amin'ny settings.json: hanova azy ao
+394	naverina tamin'ny default, afa-tsy ireo fanalahidy napetraka ao amin'ny settings.json
+395	anarana
+396	sivana
+397	fiteny
+398	Up/Down misafidy sivana · Enter mandray azy · Tab manova saha · Esc manafoana
+399	Enter mitahiry tab · Tab manova saha · Esc manafoana
+400	feno ny tsipika: {count} tab no tena betsaka aseho
+401	filaharan'ny lisitra
+402	vokatra tsara indrindra
+403	anarana (A–Z)
+404	novaina (vaovao indrindra aloha)
+405	filaharan'ny index
+406	✓
+407	--pick dia mila --query: ny picker dia manivana ny vokatra amin'ny fikarohana
+408	tsy fantatra ny adiresin'ny daemon: tsy napetraka na XDG_CACHE_HOME na HOME
+409	--fzf-binary dia mila lalana
+410	--fzf-arg dia mila argument
+411	--query dia mila lahatsoratra
+412	--limit dia mila isa
+413	--limit dia mila isa: {value}
+414	--endpoint dia mila adiresy
+415	safidy tsy fantatra `{other}`
+416	endpoint tsy fantatra: {text} (ampiasao pipe:<name>, uds:<path> na stdio)
+417	tsy nahomby ny fanoratana: {err}
+418	ny picker dia mila terminal
+419	tsy nahatratra ny picker ny vokatra: {e}
+420	tsy misy efijery sary; ny interface terminal no solony
+421	ny varavarankely mitsingevana dia manana backend ao amin'ny Windows, Linux ary FreeBSD; ny interface terminal no solony eto
+422	rgxy: efa mihazakazaka ny launcher; nangatahina izy mba ho tonga eo anoloana
+423	rgxy: efa mihazakazaka ny launcher, ary tsy namaly izy; ampiasao ny hitsin-dàlany na ny kisary-ny
+424	1 entry
+425	{} entries
+426	lasa
+427	fiteny
+428	auto (system)
+429	fiteny: {}
+430	ny fiteny dia mihidy ao amin'ny settings.json

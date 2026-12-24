@@ -1,0 +1,22 @@
+.TH RGY-AUTOSTART 1 "2026-12-23" "rgy 0.6.0" "User Commands"
+.SH NAME
+rgy-autostart \- manage optional login or on-demand entries for searchd and rgxy
+.SH SYNOPSIS
+.B rgy-autostart
+\fIinstall|start|stop|restart|status|doctor|uninstall\fR [\fIOPTIONS\fR]
+.SH DESCRIPTION
+\fBrgy-autostart\fR writes, inspects, and removes per-user startup entries for \fBsearchd\fR(1) and \fBrgxy\fR(1) using whatever service manager the machine already runs: \fBsystemd --user\fR, \fBdinit\fR user services, \fBOpenRC\fR, \fBrunit\fR, \fBSysV\fR, or \fBXDG autostart\fR.
+.SH OPTIONS
+.TP
+.B \-\-on-demand
+On systemd user sessions, enable \fIrgy-searchd.socket\fR instead of starting \fBsearchd\fR at boot (0 MB RAM until first query) and pass \fB--idle-timeout 15m\fR.
+.TP
+.B \-\-idle-timeout \fIdur\fR
+Hibernate \fBsearchd\fR after \fIdur\fR of inactivity.
+.TP
+.B \-\-launcher
+Also register \fBrgxy\fR via XDG desktop autostart (\fI~/.config/autostart/rgy-rgxy.desktop\fR).
+.SH SEE ALSO
+.BR rgy (1),
+.BR searchd (1),
+.BR rgxy (1)

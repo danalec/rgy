@@ -1,0 +1,20 @@
+--- a/crates/rgx-adapters-archive/README.md
++++ b/crates/rgx-adapters-archive/README.md
+@@ -74,7 +74,7 @@
+ 
+ `rar` opens strictly first, which verifies the RAR5 header CRCs and
+ catches corruption, and falls back to lenient parsing so a damaged archive
+-still lists. `sevenz` is an independent clean-room 7z container reader that
++still lists. `sevenz` is an independent 7z container reader that
+ delegates all decompression (`LZMA1`, `LZMA2`, `Deflate`, `BZip2`, `CRC-32`)
+ to the in-house `#![no_std]` codecs in `rgx-core`.
+ 
+@@ -111,7 +111,7 @@
+   `git-bundle`, `svn-dump`, `decompress`, `rar`, `pgdump`, `borg`,
+   `iso9660`, `raw-image`, `applefs`, `vhd`, `vhdx`, `qcow2`, `vmdk`,
+   `vdi`, `wim`, `erofs`, `squashfs`). Every decoder runs in-house via pure
+-  Rust clean-room codecs in `rgx-core` and `rar-codec`.
++  Rust codecs in `rgx-core` and `rar-codec`.
+ 
+ ## Licence
+ 

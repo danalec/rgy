@@ -1,0 +1,30 @@
+--- a/crates/rgx-core/Cargo.toml
++++ b/crates/rgx-core/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+-name = "rgx-core"
+-version = "0.7.0"
++name = "rgy-vendored-core"
++version = "0.6.0"
+ edition = "2024"
+ authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
+ description = "rgx's engine: the adapter contract, the byte-search kernels, the JSON arena and the pack store -- no_std + alloc, with an opt-in std feature"
+@@ -8,7 +8,7 @@
+ readme = "README.md"
+ keywords = ["search", "regex", "engine", "ripgrep"]
+ categories = ["text-processing", "command-line-utilities"]
+-repository = "https://github.com/danalec/rgx"
++repository = "https://github.com/danalec/rgy"
+ include = [
+     "/src/**",
+     "!/src/**/EGM.md",
+@@ -18,6 +18,9 @@
+     "/NOTICE",
+ ]
+ 
++[lib]
++name = "rgx_core"
++
+ [features]
+ default = ["std", "sha256-hw", "charset", "gzip", "zlib", "deflate", "bzip2", "lzma", "xz", "zstd", "snappy", "lz4", "blosc", "zip"]
+ std = ["tanukijson/std", "tanukijson/tesla", "tanukijson/venturi", "tanukijson/graph-simd", "bpath-simd/std"]

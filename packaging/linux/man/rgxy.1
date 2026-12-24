@@ -1,0 +1,27 @@
+.TH RGXY 1 "2026-12-23" "rgy 0.6.0" "User Commands"
+.SH NAME
+rgxy \- floating desktop launcher, terminal UI, and offline CAS for rgy
+.SH SYNOPSIS
+.B rgxy
+[\fB\-\-tui\fR | \fB\-\-show\fR | \fB\-\-toggle\fR | \fB\-\-doctor\fR | \fB\-\-register-shortcut\fR \fIcombo\fR]
+.SH DESCRIPTION
+\fBrgxy\fR is the native Wayland/X11/Windows graphical launcher and terminal UI (\fB--tui\fR) for \fBrgy\fR(1), including a built-in offline CAS calculator with 2D/3D plots.
+.PP
+It connects to \fBsearchd\fR(1) when available, and automatically falls back to a local read-only filename index and \fBrgx\fR content search when no daemon is running.
+.SH COMMON OPTIONS
+.TP
+.B \-\-doctor
+Print a read-only report of stores, detected DE/WM (27 environments) with exact global shortcut instructions, Wayland clipboard/portal status, and kernel \fBinotify\fR watch limits.
+.TP
+.B \-\-toggle
+Toggle visibility of an already-running \fBrgxy\fR window (ideal for compositor global shortcuts).
+.TP
+.B \-\-register-shortcut \fIcombo\fR
+Register \fIcombo\fR (e.g. \fIalt+space\fR) in COSMIC's user shortcut map.
+.TP
+.B \-\-tui
+Launch the terminal interface.
+.SH SEE ALSO
+.BR rgy (1),
+.BR searchd (1),
+.BR rgy-autostart (1)

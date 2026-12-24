@@ -1,0 +1,1197 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
+//! Freedesktop StatusNotifierItem (`org.kde.StatusNotifierItem`) and DBusMenu
+//! (`com.canonical.dbusmenu`) tray backend over [`crate::dbus`].
+
+use alloc::format;
+use alloc::string::{String, ToString};
+use alloc::vec;
+use alloc::vec::Vec;
+use core::ffi::c_int;
+
+use rgy_launcher::text::Text;
+
+use crate::dbus::{self, Encoder, Message};
+use crate::mark;
+use crate::types::Event;
+
+/// The object path of the StatusNotifierItem.
+pub const ITEM_PATH: &str = "/StatusNotifierItem";
+/// The object path of the DBusMenu.
+pub const MENU_PATH: &str = "/MenuBar";
+/// The StatusNotifierItem interface name.
+pub const SNI_INTERFACE: &str = "org.kde.StatusNotifierItem";
+/// The DBusMenu interface name.
+pub const MENU_INTERFACE: &str = "com.canonical.dbusmenu";
+/// The watcher service the icon registers with.
+pub const WATCHER_NAME: &str = "org.kde.StatusNotifierWatcher";
+/// The watcher's object path.
+pub const WATCHER_PATH: &str = "/StatusNotifierWatcher";
+/// The watcher's D-Bus interface.
+pub const WATCHER_INTERFACE: &str = "org.kde.StatusNotifierWatcher";
+
+/// The root of the DBusMenu tree.
+pub const ITEM_ROOT: i32 = 0;
+/// The disabled title row (`rgy`).
+pub const ITEM_TITLE: i32 = 1;
+/// Open the launcher.
+pub const ITEM_SEARCH: i32 = 2;
+/// Open the settings panel.
+pub const ITEM_SETTINGS: i32 = 3;
+/// Open `settings.json` in the system editor.
+pub const ITEM_EDIT_JSON: i32 = 4;
+/// End the launcher.
+pub const ITEM_QUIT: i32 = 5;
+
+const ERROR_UNKNOWN_METHOD: &str = "org.freedesktop.DBus.Error.UnknownMethod";
+const ERROR_UNKNOWN_OBJECT: &str = "org.freedesktop.DBus.Error.UnknownObject";
+const ERROR_UNKNOWN_INTERFACE: &str = "org.freedesktop.DBus.Error.UnknownInterface";
+const ERROR_UNKNOWN_PROPERTY: &str = "org.freedesktop.DBus.Error.UnknownProperty";
+const ERROR_INVALID_ARGS: &str = "org.freedesktop.DBus.Error.InvalidArgs";
+const ERROR_PROPERTY_READ_ONLY: &str = "org.freedesktop.DBus.Error.PropertyReadOnly";
+
+const MACHINE_ID: &str = "00000000000000000000000000000000";
+
+/// Map a DBusMenu item ID to its launcher event (`None` for the disabled title).
+pub fn menu_event_for(id: i32) -> Option<Event> {
+    match id {
+        ITEM_SEARCH => Some(Event::Show),
+        ITEM_SETTINGS => Some(Event::Settings),
+        ITEM_EDIT_JSON => Some(Event::OpenSettingsJson),
+        ITEM_QUIT => Some(Event::Quit),
+        _ => None,
+    }
+}
+
+/// ARGB32 network-byte-order pixmap for `IconPixmap`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pixmap {
+    width: i32,
+    height: i32,
+    argb: Vec<u8>,
+}
+
+/// Convert the BGRA magnifier icon into a freedesktop ARGB32 `IconPixmap`.
+pub fn pixmap(size: i32) -> Pixmap {
+    let pixels = mark::magnifier(size);
+    let mut argb = Vec::with_capacity(pixels.colour.len());
+    for pixel in pixels.colour.as_chunks::<4>().0 {
+        argb.extend_from_slice(&[pixel[3], pixel[2], pixel[1], pixel[0]]);
+    }
+    Pixmap {
+        width: pixels.size,
+        height: pixels.size,
+        argb,
+    }
+}
+
+/// The five tray words, copied out of the product's [`Text`] table.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct MenuLabels {
+    title: String,
+    search: String,
+    settings: String,
+    edit_json: String,
+    quit: String,
+}
+
+impl MenuLabels {
+    fn from_text(text: &Text) -> MenuLabels {
+        MenuLabels {
+            title: text.tray_title.to_string(),
+            search: text.tray_search.to_string(),
+            settings: text.tray_settings.to_string(),
+            edit_json: text.tray_edit_json.to_string(),
+            quit: text.tray_quit.to_string(),
+        }
+    }
+}
+
+/// A property value ready to be written as a D-Bus variant.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum PropValue {
+    Str(String),
+    Bool(bool),
+    I32(i32),
+    U32(u32),
+    ObjectPath(String),
+    Pixmaps(Vec<Pixmap>),
+    ToolTip {
+        icon_name: String,
+        pixmaps: Vec<Pixmap>,
+        title: String,
+        description: String,
+    },
+}
+
+impl PropValue {
+    fn signature(&self) -> &'static str {
+        match self {
+            PropValue::Str(_) => "s",
+            PropValue::Bool(_) => "b",
+            PropValue::I32(_) => "i",
+            PropValue::U32(_) => "u",
+            PropValue::ObjectPath(_) => "o",
+            PropValue::Pixmaps(_) => "a(iiay)",
+            PropValue::ToolTip { .. } => "(sa(iiay)ss)",
+        }
+    }
+
+    fn encode(&self, encoder: &mut Encoder) {
+        match self {
+            PropValue::Str(text) => encoder.string(text),
+            PropValue::Bool(value) => encoder.bool(*value),
+            PropValue::I32(value) => encoder.i32(*value),
+            PropValue::U32(value) => encoder.u32(*value),
+            PropValue::ObjectPath(path) => encoder.object_path(path),
+            PropValue::Pixmaps(pixmaps) => encode_pixmaps(encoder, pixmaps),
+            PropValue::ToolTip {
+                icon_name,
+                pixmaps,
+                title,
+                description,
+            } => encoder.structure(|encoder| {
+                encoder.string(icon_name);
+                encode_pixmaps(encoder, pixmaps);
+                encoder.string(title);
+                encoder.string(description);
+            }),
+        }
+    }
+}
+
+fn encode_pixmaps(encoder: &mut Encoder, pixmaps: &[Pixmap]) {
+    encoder.array(8, |encoder| {
+        for pixmap in pixmaps {
+            encoder.structure(|encoder| {
+                encoder.i32(pixmap.width);
+                encoder.i32(pixmap.height);
+                encoder.array(1, |encoder| {
+                    for byte in &pixmap.argb {
+                        encoder.u8(*byte);
+                    }
+                });
+            });
+        }
+    });
+}
+
+fn sni_properties(title: &str, tip: &str, pixmaps: &[Pixmap]) -> Vec<(&'static str, PropValue)> {
+    vec![
+        ("Category", PropValue::Str("ApplicationStatus".to_string())),
+        ("Id", PropValue::Str("rgxy".to_string())),
+        ("Title", PropValue::Str(title.to_string())),
+        ("Status", PropValue::Str("Active".to_string())),
+        ("WindowId", PropValue::I32(0)),
+        ("IconThemePath", PropValue::Str(String::new())),
+        ("Menu", PropValue::ObjectPath(MENU_PATH.to_string())),
+        ("ItemIsMenu", PropValue::Bool(false)),
+        ("IconName", PropValue::Str(String::new())),
+        ("IconPixmap", PropValue::Pixmaps(pixmaps.to_vec())),
+        ("AttentionIconName", PropValue::Str(String::new())),
+        ("AttentionIconPixmap", PropValue::Pixmaps(Vec::new())),
+        ("AttentionMovieName", PropValue::Str(String::new())),
+        ("OverlayIconName", PropValue::Str(String::new())),
+        ("OverlayIconPixmap", PropValue::Pixmaps(Vec::new())),
+        (
+            "ToolTip",
+            PropValue::ToolTip {
+                icon_name: String::new(),
+                pixmaps: pixmaps.to_vec(),
+                title: title.to_string(),
+                description: tip.to_string(),
+            },
+        ),
+    ]
+}
+
+fn menu_properties() -> Vec<(&'static str, PropValue)> {
+    vec![
+        ("Version", PropValue::U32(3)),
+        ("TextDirection", PropValue::Str("ltr".to_string())),
+        ("Status", PropValue::Str("normal".to_string())),
+    ]
+}
+
+fn wanted(filter: Option<&[String]>, name: &str) -> bool {
+    match filter {
+        None => true,
+        Some(names) => names.iter().any(|wanted| wanted == name),
+    }
+}
+
+fn encode_props_dict(
+    encoder: &mut Encoder,
+    props: &[(&'static str, PropValue)],
+    filter: Option<&[String]>,
+) {
+    encoder.array(8, |encoder| {
+        for (name, value) in props {
+            if !wanted(filter, name) {
+                continue;
+            }
+            encoder.structure(|encoder| {
+                encoder.string(name);
+                encoder.variant(value.signature(), |encoder| value.encode(encoder));
+            });
+        }
+    });
+}
+
+/// One DBusMenu row.
+#[derive(Debug, Clone, PartialEq)]
+struct MenuEntry {
+    id: i32,
+    props: Vec<(&'static str, PropValue)>,
+    children: Vec<i32>,
+}
+
+fn menu_entry(id: i32, label: &str, enabled: bool, children: Vec<i32>) -> MenuEntry {
+    let mut props = vec![
+        ("label", PropValue::Str(label.to_string())),
+        ("enabled", PropValue::Bool(enabled)),
+        ("visible", PropValue::Bool(true)),
+    ];
+    if !children.is_empty() {
+        props.push(("children-display", PropValue::Str("submenu".to_string())));
+    }
+    MenuEntry {
+        id,
+        props,
+        children,
+    }
+}
+
+fn menu_entries(labels: &MenuLabels) -> Vec<MenuEntry> {
+    vec![
+        menu_entry(
+            ITEM_ROOT,
+            "",
+            true,
+            vec![
+                ITEM_TITLE,
+                ITEM_SEARCH,
+                ITEM_SETTINGS,
+                ITEM_EDIT_JSON,
+                ITEM_QUIT,
+            ],
+        ),
+        menu_entry(ITEM_TITLE, &labels.title, false, Vec::new()),
+        menu_entry(ITEM_SEARCH, &labels.search, true, Vec::new()),
+        menu_entry(ITEM_SETTINGS, &labels.settings, true, Vec::new()),
+        menu_entry(ITEM_EDIT_JSON, &labels.edit_json, true, Vec::new()),
+        menu_entry(ITEM_QUIT, &labels.quit, true, Vec::new()),
+    ]
+}
+
+/// Encode one `(ia{sv}av)` layout item, recursing while `depth` allows.
+fn encode_layout_entry(
+    encoder: &mut Encoder,
+    entries: &[MenuEntry],
+    id: i32,
+    depth: i32,
+    filter: Option<&[String]>,
+) {
+    let Some(entry) = entries.iter().find(|entry| entry.id == id) else {
+        return;
+    };
+    let child_depth = if depth < 0 { depth } else { depth - 1 };
+    let recurse = depth != 0;
+    encoder.structure(|encoder| {
+        encoder.i32(entry.id);
+        encode_props_dict(encoder, &entry.props, filter);
+        encoder.array(1, |encoder| {
+            if recurse {
+                for child in &entry.children {
+                    encoder.variant("(ia{sv}av)", |encoder| {
+                        encode_layout_entry(encoder, entries, *child, child_depth, filter)
+                    });
+                }
+            }
+        });
+    });
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ObjectKind {
+    Item,
+    Menu,
+}
+
+/// The live StatusNotifierItem tray connection.
+pub struct SniTray {
+    conn: dbus::Connection,
+    labels: MenuLabels,
+    title: String,
+    tip: String,
+    pixmaps: Vec<Pixmap>,
+    revision: u32,
+    activation_token: String,
+    pending_events: Vec<Event>,
+}
+
+impl SniTray {
+    /// Connect to the session bus, register the item with the watcher, and
+    /// return the tray ready to be polled.
+    pub fn new(text: &Text) -> Result<SniTray, String> {
+        let mut conn = dbus::Connection::connect_session().map_err(|e| e.to_string())?;
+        let unique = conn.hello().map_err(|e| e.to_string())?;
+        conn.register_status_notifier_item(
+            WATCHER_NAME,
+            WATCHER_PATH,
+            WATCHER_INTERFACE,
+            unique.as_str(),
+        )
+        .map_err(|reason| format!("the StatusNotifierWatcher refused the icon: {reason}"))?;
+        let mut tray = SniTray {
+            conn,
+            labels: MenuLabels::from_text(text),
+            title: text.tray_title.to_string(),
+            tip: text.tray_tip.to_string(),
+            pixmaps: vec![pixmap(22), pixmap(24), pixmap(32)],
+            revision: 1,
+            activation_token: String::new(),
+            pending_events: Vec::new(),
+        };
+        let mut events = Vec::new();
+        tray.drain_messages(&mut events);
+        tray.pending_events.extend(events);
+        Ok(tray)
+    }
+
+    /// The socket descriptor to poll for incoming calls, or `-1` when the
+    /// connection is closed.
+    pub fn fd(&self) -> c_int {
+        self.conn.fd()
+    }
+
+    /// Read and answer every complete message available from the bus.
+    pub fn read_events(&mut self) -> Vec<Event> {
+        let mut events = core::mem::take(&mut self.pending_events);
+        self.drain_messages(&mut events);
+        if self.conn.is_dead() {
+            return events;
+        }
+        if self.conn.read_chunk().is_err() {
+            self.conn.mark_dead();
+            return events;
+        }
+        self.drain_messages(&mut events);
+        events
+    }
+
+    fn drain_messages(&mut self, events: &mut Vec<Event>) {
+        let mut buf = [0u8; 4096];
+        while let Ok(Some(len)) = self.conn.take_message_into(&mut buf) {
+            if let Ok(Some((message, _))) = dbus::parse_message(&buf[..len]) {
+                self.handle_message(&message, events);
+            }
+        }
+    }
+
+    /// Change the tooltip the host shows over the icon.
+    pub fn set_tip(&mut self, tip: &str) {
+        if self.tip == tip {
+            return;
+        }
+        self.tip = tip.to_string();
+        if self
+            .conn
+            .send_signal(ITEM_PATH, SNI_INTERFACE, "NewToolTip", "", |_| {})
+            .is_err()
+        {
+            self.conn.mark_dead();
+        }
+    }
+
+    /// Change the language's menu words and tooltip.
+    pub fn set_text(&mut self, text: &Text) {
+        let labels = MenuLabels::from_text(text);
+        let title = text.tray_title.to_string();
+        let title_changed = title != self.title;
+        let labels_changed = labels != self.labels;
+        self.title = title;
+        self.labels = labels;
+        if title_changed
+            && self
+                .conn
+                .send_signal(ITEM_PATH, SNI_INTERFACE, "NewTitle", "", |_| {})
+                .is_err()
+        {
+            self.conn.mark_dead();
+        }
+        self.set_tip(text.tray_tip);
+        if labels_changed {
+            self.revision = self.revision.wrapping_add(1);
+            if self.revision == 0 {
+                self.revision = 1;
+            }
+            let revision = self.revision;
+            if self
+                .conn
+                .send_signal(
+                    MENU_PATH,
+                    MENU_INTERFACE,
+                    "LayoutUpdated",
+                    "ui",
+                    |encoder| {
+                        encoder.u32(revision);
+                        encoder.i32(ITEM_ROOT);
+                    },
+                )
+                .is_err()
+            {
+                self.conn.mark_dead();
+            }
+        }
+    }
+
+    fn reply(&mut self, call: &Message, signature: &str, body: impl FnOnce(&mut Encoder)) {
+        if !call.expects_reply() {
+            return;
+        }
+        if self.conn.send_reply(call, signature, body).is_err() {
+            self.conn.mark_dead();
+        }
+    }
+
+    fn reply_error(&mut self, call: &Message, name: &str, text: &str) {
+        if !call.expects_reply() {
+            return;
+        }
+        if self.conn.send_error(call, name, text).is_err() {
+            self.conn.mark_dead();
+        }
+    }
+
+    fn handle_message(&mut self, message: &Message, events: &mut Vec<Event>) {
+        if message.kind != dbus::METHOD_CALL {
+            return;
+        }
+        let path = message.path.unwrap_or("");
+        let interface = message.interface.unwrap_or("");
+        let member = message.member.unwrap_or("");
+        match path {
+            ITEM_PATH => self.handle_item_call(message, interface, member, events),
+            MENU_PATH => self.handle_menu_call(message, interface, member, events),
+            _ => self.reply_error(
+                message,
+                ERROR_UNKNOWN_OBJECT,
+                &format!("no object at {path}"),
+            ),
+        }
+    }
+
+    fn handle_common(
+        &mut self,
+        message: &Message,
+        interface: &str,
+        member: &str,
+        path: &str,
+    ) -> bool {
+        match interface {
+            "org.freedesktop.DBus.Peer" => {
+                match member {
+                    "Ping" => self.reply(message, "", |_| {}),
+                    "GetMachineId" => self.reply(message, "s", |encoder| {
+                        encoder.string(MACHINE_ID);
+                    }),
+                    _ => self.reply_error(
+                        message,
+                        ERROR_UNKNOWN_METHOD,
+                        &format!("unknown method {member}"),
+                    ),
+                }
+                true
+            }
+            "org.freedesktop.DBus.Introspectable" => {
+                if member == "Introspect" {
+                    let xml = introspect_xml(path);
+                    self.reply(message, "s", |encoder| encoder.string(xml));
+                } else {
+                    self.reply_error(
+                        message,
+                        ERROR_UNKNOWN_METHOD,
+                        &format!("unknown method {member}"),
+                    );
+                }
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn handle_properties(&mut self, message: &Message, member: &str, kind: ObjectKind) {
+        let mut r = message.reader();
+        let (interface_name, props) = match kind {
+            ObjectKind::Item => (
+                SNI_INTERFACE,
+                sni_properties(&self.title, &self.tip, &self.pixmaps),
+            ),
+            ObjectKind::Menu => (MENU_INTERFACE, menu_properties()),
+        };
+        match member {
+            "Get" => {
+                let (Ok(interface), Ok(name)) = (r.string(), r.string()) else {
+                    self.reply_error(
+                        message,
+                        ERROR_INVALID_ARGS,
+                        "Properties.Get takes two strings",
+                    );
+                    return;
+                };
+                if !interface.is_empty() && interface != interface_name {
+                    self.reply_error(
+                        message,
+                        ERROR_UNKNOWN_INTERFACE,
+                        &format!("no interface {interface}"),
+                    );
+                    return;
+                }
+                let Some(prop) = props
+                    .iter()
+                    .find(|(candidate, _)| *candidate == name)
+                    .map(|(_, value)| value)
+                else {
+                    self.reply_error(
+                        message,
+                        ERROR_UNKNOWN_PROPERTY,
+                        &format!("no property {name}"),
+                    );
+                    return;
+                };
+                self.reply(message, "v", |encoder| {
+                    encoder.variant(prop.signature(), |encoder| prop.encode(encoder));
+                });
+            }
+            "GetAll" => {
+                let Ok(interface) = r.string() else {
+                    self.reply_error(
+                        message,
+                        ERROR_INVALID_ARGS,
+                        "Properties.GetAll takes one string",
+                    );
+                    return;
+                };
+                if !interface.is_empty() && interface != interface_name {
+                    self.reply_error(
+                        message,
+                        ERROR_UNKNOWN_INTERFACE,
+                        &format!("no interface {interface}"),
+                    );
+                    return;
+                }
+                self.reply(message, "a{sv}", |encoder| {
+                    encode_props_dict(encoder, &props, None);
+                });
+            }
+            "Set" => {
+                let (Ok(interface), Ok(name)) = (r.string(), r.string()) else {
+                    self.reply_error(
+                        message,
+                        ERROR_INVALID_ARGS,
+                        "Properties.Set takes two strings and a variant",
+                    );
+                    return;
+                };
+                if r.skip_variant().is_err() {
+                    self.reply_error(
+                        message,
+                        ERROR_INVALID_ARGS,
+                        "Properties.Set value must be a variant",
+                    );
+                    return;
+                }
+                if !interface.is_empty() && interface != interface_name {
+                    self.reply_error(
+                        message,
+                        ERROR_UNKNOWN_INTERFACE,
+                        &format!("no interface {interface}"),
+                    );
+                    return;
+                }
+                if props.iter().any(|(candidate, _)| *candidate == name) {
+                    self.reply_error(
+                        message,
+                        ERROR_PROPERTY_READ_ONLY,
+                        &format!("property {name} is read-only"),
+                    );
+                } else {
+                    self.reply_error(
+                        message,
+                        ERROR_UNKNOWN_PROPERTY,
+                        &format!("no property {name}"),
+                    );
+                }
+            }
+            _ => self.reply_error(
+                message,
+                ERROR_UNKNOWN_METHOD,
+                &format!("unknown Properties method {member}"),
+            ),
+        }
+    }
+
+    fn handle_item_call(
+        &mut self,
+        message: &Message,
+        interface: &str,
+        member: &str,
+        events: &mut Vec<Event>,
+    ) {
+        if self.handle_common(message, interface, member, ITEM_PATH) {
+            return;
+        }
+        if interface == "org.freedesktop.DBus.Properties" {
+            self.handle_properties(message, member, ObjectKind::Item);
+            return;
+        }
+        if !interface.is_empty() && interface != SNI_INTERFACE {
+            self.reply_error(
+                message,
+                ERROR_UNKNOWN_INTERFACE,
+                &format!("no interface {interface}"),
+            );
+            return;
+        }
+        let mut r = message.reader();
+        match member {
+            "Activate" | "SecondaryActivate" | "ContextMenu" => {
+                if r.i32().is_err() || r.i32().is_err() {
+                    self.reply_error(
+                        message,
+                        ERROR_INVALID_ARGS,
+                        "expected two int32 coordinates",
+                    );
+                    return;
+                }
+                if member != "ContextMenu" {
+                    events.push(Event::Show);
+                }
+                self.reply(message, "", |_| {});
+            }
+            "ProvideXdgActivationToken" => {
+                let Ok(token) = r.string() else {
+                    self.reply_error(
+                        message,
+                        ERROR_INVALID_ARGS,
+                        "expected an activation token string",
+                    );
+                    return;
+                };
+                self.activation_token = token.to_string();
+                self.reply(message, "", |_| {});
+            }
+            "Scroll" => {
+                if r.i32().is_err() || r.string().is_err() {
+                    self.reply_error(
+                        message,
+                        ERROR_INVALID_ARGS,
+                        "expected a delta and an orientation",
+                    );
+                    return;
+                }
+                self.reply(message, "", |_| {});
+            }
+            _ => self.reply_error(
+                message,
+                ERROR_UNKNOWN_METHOD,
+                &format!("unknown StatusNotifierItem method {member}"),
+            ),
+        }
+    }
+
+    fn handle_menu_call(
+        &mut self,
+        message: &Message,
+        interface: &str,
+        member: &str,
+        events: &mut Vec<Event>,
+    ) {
+        if self.handle_common(message, interface, member, MENU_PATH) {
+            return;
+        }
+        if interface == "org.freedesktop.DBus.Properties" {
+            self.handle_properties(message, member, ObjectKind::Menu);
+            return;
+        }
+        if !interface.is_empty() && interface != MENU_INTERFACE {
+            self.reply_error(
+                message,
+                ERROR_UNKNOWN_INTERFACE,
+                &format!("no interface {interface}"),
+            );
+            return;
+        }
+        let mut r = message.reader();
+        match member {
+            "GetLayout" => {
+                let mut name_slots = [""; 32];
+                let (Ok(parent), Ok(depth), Ok(n_names)) =
+                    (r.i32(), r.i32(), r.strings(&mut name_slots))
+                else {
+                    self.reply_error(
+                        message,
+                        ERROR_INVALID_ARGS,
+                        "GetLayout takes two int32s and a string array",
+                    );
+                    return;
+                };
+                let names: Vec<String> = name_slots[..n_names]
+                    .iter()
+                    .map(|s| (*s).to_string())
+                    .collect();
+                let entries = menu_entries(&self.labels);
+                if !entries.iter().any(|entry| entry.id == parent) {
+                    self.reply_error(
+                        message,
+                        ERROR_INVALID_ARGS,
+                        &format!("no menu item {parent}"),
+                    );
+                    return;
+                }
+                let revision = self.revision;
+                let filter = if names.is_empty() {
+                    None
+                } else {
+                    Some(names.as_slice())
+                };
+                self.reply(message, "u(ia{sv}av)", |encoder| {
+                    encoder.u32(revision);
+                    encode_layout_entry(encoder, &entries, parent, depth, filter);
+                });
+            }
+            "GetGroupProperties" => {
+                let mut id_slots = [0i32; 32];
+                let mut name_slots = [""; 32];
+                let (Ok(n_ids), Ok(n_names)) = (r.ints(&mut id_slots), r.strings(&mut name_slots))
+                else {
+                    self.reply_error(
+                        message,
+                        ERROR_INVALID_ARGS,
+                        "GetGroupProperties takes an int32 array and a string array",
+                    );
+                    return;
+                };
+                let entries = menu_entries(&self.labels);
+                let selected: Vec<i32> = if n_ids == 0 {
+                    entries.iter().map(|entry| entry.id).collect()
+                } else {
+                    id_slots[..n_ids].to_vec()
+                };
+                let names: Vec<String> = name_slots[..n_names]
+                    .iter()
+                    .map(|s| (*s).to_string())
+                    .collect();
+                let filter = if names.is_empty() {
+                    None
+                } else {
+                    Some(names.as_slice())
+                };
+                self.reply(message, "a(ia{sv})", |encoder| {
+                    encoder.array(8, |encoder| {
+                        for id in &selected {
+                            if let Some(entry) = entries.iter().find(|entry| entry.id == *id) {
+                                encoder.structure(|encoder| {
+                                    encoder.i32(entry.id);
+                                    encode_props_dict(encoder, &entry.props, filter);
+                                });
+                            }
+                        }
+                    });
+                });
+            }
+            "GetProperty" => {
+                let (Ok(id), Ok(name)) = (r.i32(), r.string()) else {
+                    self.reply_error(
+                        message,
+                        ERROR_INVALID_ARGS,
+                        "GetProperty takes an int32 and a string",
+                    );
+                    return;
+                };
+                let entries = menu_entries(&self.labels);
+                let Some(prop) = entries
+                    .iter()
+                    .find(|entry| entry.id == id)
+                    .and_then(|entry| {
+                        entry
+                            .props
+                            .iter()
+                            .find(|(candidate, _)| *candidate == name)
+                            .map(|(_, value)| value)
+                    })
+                else {
+                    self.reply_error(
+                        message,
+                        ERROR_UNKNOWN_PROPERTY,
+                        &format!("no property {name} on item {id}"),
+                    );
+                    return;
+                };
+                self.reply(message, "v", |encoder| {
+                    encoder.variant(prop.signature(), |encoder| prop.encode(encoder));
+                });
+            }
+            "Event" => {
+                let (Ok(id), Ok(event_id), Ok(()), Ok(timestamp)) =
+                    (r.i32(), r.string(), r.skip_variant(), r.u32())
+                else {
+                    self.reply_error(
+                        message,
+                        ERROR_INVALID_ARGS,
+                        "Event takes an id, an event id, a variant and a timestamp",
+                    );
+                    return;
+                };
+                let _ = timestamp;
+                if event_id == "clicked"
+                    && let Some(event) = menu_event_for(id)
+                {
+                    events.push(event);
+                }
+                self.reply(message, "", |_| {});
+            }
+            "AboutToShow" => {
+                if r.i32().is_err() {
+                    self.reply_error(message, ERROR_INVALID_ARGS, "AboutToShow takes one int32");
+                    return;
+                }
+                self.reply(message, "b", |encoder| encoder.bool(false));
+            }
+            "AboutToShowGroup" => {
+                let mut id_slots = [0i32; 32];
+                if r.ints(&mut id_slots).is_err() {
+                    self.reply_error(
+                        message,
+                        ERROR_INVALID_ARGS,
+                        "AboutToShowGroup takes an int32 array",
+                    );
+                    return;
+                }
+                self.reply(message, "ai", |encoder| {
+                    encoder.array(4, |_| {});
+                });
+            }
+            _ => self.reply_error(
+                message,
+                ERROR_UNKNOWN_METHOD,
+                &format!("unknown DBusMenu method {member}"),
+            ),
+        }
+    }
+}
+
+fn introspect_xml(path: &str) -> &'static str {
+    if path == MENU_PATH {
+        MENU_XML
+    } else {
+        ITEM_XML
+    }
+}
+
+const ITEM_XML: &str = r#"<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<node>
+  <interface name="org.freedesktop.DBus.Introspectable">
+    <method name="Introspect"><arg type="s" direction="out"/></method>
+  </interface>
+  <interface name="org.freedesktop.DBus.Peer">
+    <method name="Ping"/>
+    <method name="GetMachineId"><arg type="s" direction="out"/></method>
+  </interface>
+  <interface name="org.freedesktop.DBus.Properties">
+    <method name="Get"><arg name="interface_name" type="s" direction="in"/><arg name="property_name" type="s" direction="in"/><arg type="v" direction="out"/></method>
+    <method name="GetAll"><arg name="interface_name" type="s" direction="in"/><arg type="a{sv}" direction="out"/></method>
+    <method name="Set"><arg name="interface_name" type="s" direction="in"/><arg name="property_name" type="s" direction="in"/><arg name="value" type="v" direction="in"/></method>
+    <signal name="PropertiesChanged"><arg name="interface_name" type="s"/><arg name="changed_properties" type="a{sv}"/><arg name="invalidated_properties" type="as"/></signal>
+  </interface>
+  <interface name="org.kde.StatusNotifierItem">
+    <method name="Activate"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
+    <method name="SecondaryActivate"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
+    <method name="ContextMenu"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
+    <method name="ProvideXdgActivationToken"><arg type="s" direction="in"/></method>
+    <method name="Scroll"><arg type="i" direction="in"/><arg type="s" direction="in"/></method>
+    <property name="Category" type="s" access="read"/>
+    <property name="Id" type="s" access="read"/>
+    <property name="Title" type="s" access="read"/>
+    <property name="Status" type="s" access="read"/>
+    <property name="WindowId" type="i" access="read"/>
+    <property name="IconThemePath" type="s" access="read"/>
+    <property name="Menu" type="o" access="read"/>
+    <property name="ItemIsMenu" type="b" access="read"/>
+    <property name="IconName" type="s" access="read"/>
+    <property name="IconPixmap" type="a(iiay)" access="read"/>
+    <property name="AttentionIconName" type="s" access="read"/>
+    <property name="AttentionIconPixmap" type="a(iiay)" access="read"/>
+    <property name="AttentionMovieName" type="s" access="read"/>
+    <property name="OverlayIconName" type="s" access="read"/>
+    <property name="OverlayIconPixmap" type="a(iiay)" access="read"/>
+    <property name="ToolTip" type="(sa(iiay)ss)" access="read"/>
+    <signal name="NewTitle"/>
+    <signal name="NewIcon"/>
+    <signal name="NewAttentionIcon"/>
+    <signal name="NewOverlayIcon"/>
+    <signal name="NewMenu"/>
+    <signal name="NewToolTip"/>
+    <signal name="NewStatus"><arg type="s"/></signal>
+  </interface>
+</node>
+"#;
+
+const MENU_XML: &str = r#"<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<node>
+  <interface name="org.freedesktop.DBus.Introspectable">
+    <method name="Introspect"><arg type="s" direction="out"/></method>
+  </interface>
+  <interface name="org.freedesktop.DBus.Peer">
+    <method name="Ping"/>
+    <method name="GetMachineId"><arg type="s" direction="out"/></method>
+  </interface>
+  <interface name="org.freedesktop.DBus.Properties">
+    <method name="Get"><arg name="interface_name" type="s" direction="in"/><arg name="property_name" type="s" direction="in"/><arg type="v" direction="out"/></method>
+    <method name="GetAll"><arg name="interface_name" type="s" direction="in"/><arg type="a{sv}" direction="out"/></method>
+    <method name="Set"><arg name="interface_name" type="s" direction="in"/><arg name="property_name" type="s" direction="in"/><arg name="value" type="v" direction="in"/></method>
+    <signal name="PropertiesChanged"><arg name="interface_name" type="s"/><arg name="changed_properties" type="a{sv}"/><arg name="invalidated_properties" type="as"/></signal>
+  </interface>
+  <interface name="com.canonical.dbusmenu">
+    <method name="GetLayout"><arg type="i" direction="in"/><arg type="i" direction="in"/><arg type="as" direction="in"/><arg type="u" direction="out"/><arg type="(ia{sv}av)" direction="out"/></method>
+    <method name="GetGroupProperties"><arg type="ai" direction="in"/><arg type="as" direction="in"/><arg type="a(ia{sv})" direction="out"/></method>
+    <method name="GetProperty"><arg type="i" direction="in"/><arg type="s" direction="in"/><arg type="v" direction="out"/></method>
+    <method name="Event"><arg type="i" direction="in"/><arg type="s" direction="in"/><arg type="v" direction="in"/><arg type="u" direction="in"/></method>
+    <method name="AboutToShow"><arg type="i" direction="in"/><arg type="b" direction="out"/></method>
+    <method name="AboutToShowGroup"><arg type="ai" direction="in"/><arg type="ai" direction="out"/></method>
+    <signal name="ItemsPropertiesUpdated"><arg type="a(ia{sv})" direction="out"/><arg type="a(ia{sv})" direction="out"/></signal>
+    <signal name="LayoutUpdated"><arg type="u" direction="out"/><arg type="i" direction="out"/></signal>
+    <signal name="ItemActivationRequested"><arg type="i" direction="out"/><arg type="u" direction="out"/></signal>
+    <property name="Version" type="u" access="read"/>
+    <property name="TextDirection" type="s" access="read"/>
+    <property name="Status" type="s" access="read"/>
+  </interface>
+</node>
+"#;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn english_labels() -> MenuLabels {
+        MenuLabels::from_text(&Text::ENGLISH)
+    }
+
+    #[test]
+    fn the_four_commands_map_and_the_title_does_not() {
+        assert_eq!(menu_event_for(ITEM_TITLE), None);
+        assert_eq!(menu_event_for(ITEM_ROOT), None);
+        assert_eq!(menu_event_for(ITEM_SEARCH), Some(Event::Show));
+        assert_eq!(menu_event_for(ITEM_SETTINGS), Some(Event::Settings));
+        assert_eq!(
+            menu_event_for(ITEM_EDIT_JSON),
+            Some(Event::OpenSettingsJson)
+        );
+        assert_eq!(menu_event_for(ITEM_QUIT), Some(Event::Quit));
+        assert_ne!(menu_event_for(ITEM_SEARCH), Some(Event::Toggle));
+    }
+
+    #[test]
+    fn the_menu_is_the_same_five_rows_as_the_xembed_menu() {
+        let labels = english_labels();
+        let entries = menu_entries(&labels);
+        assert_eq!(entries.len(), 6);
+        let title = entries.iter().find(|e| e.id == ITEM_TITLE).unwrap();
+        assert_eq!(title.children, Vec::<i32>::new());
+        assert!(title.props.contains(&(
+            "label",
+            PropValue::Str(Text::ENGLISH.tray_title.to_string())
+        )));
+        assert!(title.props.contains(&("enabled", PropValue::Bool(false))));
+        for (id, word) in [
+            (ITEM_SEARCH, Text::ENGLISH.tray_search),
+            (ITEM_SETTINGS, Text::ENGLISH.tray_settings),
+            (ITEM_EDIT_JSON, Text::ENGLISH.tray_edit_json),
+            (ITEM_QUIT, Text::ENGLISH.tray_quit),
+        ] {
+            let entry = entries.iter().find(|e| e.id == id).unwrap();
+            assert!(
+                entry
+                    .props
+                    .contains(&("label", PropValue::Str(word.to_string())))
+            );
+            assert!(entry.props.contains(&("enabled", PropValue::Bool(true))));
+        }
+        let root = entries.iter().find(|e| e.id == ITEM_ROOT).unwrap();
+        assert_eq!(
+            root.children,
+            vec![
+                ITEM_TITLE,
+                ITEM_SEARCH,
+                ITEM_SETTINGS,
+                ITEM_EDIT_JSON,
+                ITEM_QUIT
+            ]
+        );
+    }
+
+    #[test]
+    fn the_pixmap_is_argb32_network_order_from_the_bgra_mark() {
+        let pixels = mark::magnifier(16);
+        let image = pixmap(16);
+        assert_eq!(image.width, 16);
+        assert_eq!(image.height, 16);
+        assert_eq!(image.argb.len(), 16 * 16 * 4);
+        let mut found = false;
+        for (index, mark_pixel) in pixels.colour.as_chunks::<4>().0.iter().enumerate() {
+            if mark_pixel[3] == 0 {
+                continue;
+            }
+            let at = index * 4;
+            assert_eq!(image.argb[at], mark_pixel[3], "alpha first");
+            assert_eq!(image.argb[at + 1], mark_pixel[2], "red second");
+            assert_eq!(image.argb[at + 2], mark_pixel[1], "green third");
+            assert_eq!(image.argb[at + 3], mark_pixel[0], "blue last");
+            found = true;
+        }
+        assert!(found, "the mark has opaque pixels");
+    }
+
+    #[test]
+    fn the_layout_reply_encodes_the_five_items_with_their_labels() {
+        let labels = english_labels();
+        let entries = menu_entries(&labels);
+        let mut buf = [0u8; 4096];
+        let mut encoder = Encoder::new(&mut buf);
+        encoder.u32(7);
+        encode_layout_entry(&mut encoder, &entries, ITEM_ROOT, -1, None);
+        let len = encoder.finish().unwrap();
+        let mut r = dbus::Reader::new(&buf[..len]);
+        assert_eq!(r.u32().unwrap(), 7);
+        r.align(8).unwrap();
+        assert_eq!(r.i32().unwrap(), ITEM_ROOT);
+        let _props = r.array_body(8).unwrap();
+        let children = r.array_body(1).unwrap();
+        let mut cr = dbus::Reader::new(children);
+        let mut count = 0usize;
+        let mut saw_title_label = false;
+        let mut saw_title_disabled = false;
+        while cr.remaining() > 0 {
+            let sig = cr.signature().unwrap();
+            assert_eq!(sig, "(ia{sv}av)");
+            cr.align(8).unwrap();
+            let id = cr.i32().unwrap();
+            let pbody = cr.array_body(8).unwrap();
+            if id == ITEM_TITLE {
+                let mut pr = dbus::Reader::new(pbody);
+                while pr.remaining() > 0 {
+                    pr.align(8).unwrap();
+                    let k = pr.string().unwrap();
+                    let vs = pr.signature().unwrap();
+                    match (k, vs) {
+                        ("label", "s") => {
+                            saw_title_label = pr.string().unwrap() == "rgy";
+                        }
+                        ("enabled", "b") => {
+                            saw_title_disabled = !pr.bool().unwrap();
+                        }
+                        _ => pr.skip_value(vs).unwrap(),
+                    }
+                }
+            }
+            let _sub = cr.array_body(1).unwrap();
+            count += 1;
+        }
+        assert_eq!(count, 5);
+        assert!(saw_title_label && saw_title_disabled);
+    }
+
+    #[test]
+    fn depth_zero_omits_the_children_and_a_filter_keeps_only_named_properties() {
+        let labels = english_labels();
+        let entries = menu_entries(&labels);
+        let mut buf = [0u8; 4096];
+        let mut encoder = Encoder::new(&mut buf);
+        encode_layout_entry(&mut encoder, &entries, ITEM_ROOT, 0, None);
+        let len = encoder.finish().unwrap();
+        let mut r = dbus::Reader::new(&buf[..len]);
+        assert_eq!(r.i32().unwrap(), ITEM_ROOT);
+        let _props = r.array_body(8).unwrap();
+        let children = r.array_body(1).unwrap();
+        assert!(children.is_empty(), "depth 0 has no children");
+
+        let filter = vec!["label".to_string()];
+        let mut buf = [0u8; 4096];
+        let mut encoder = Encoder::new(&mut buf);
+        encode_layout_entry(
+            &mut encoder,
+            &entries,
+            ITEM_SEARCH,
+            -1,
+            Some(filter.as_slice()),
+        );
+        let len = encoder.finish().unwrap();
+        assert!(len > 0);
+        let mut r = dbus::Reader::new(&buf[..len]);
+        assert_eq!(r.i32().unwrap(), ITEM_SEARCH);
+        let pbody = r.array_body(8).unwrap();
+        let mut pr = dbus::Reader::new(pbody);
+        let mut count = 0usize;
+        while pr.remaining() > 0 {
+            pr.align(8).unwrap();
+            let k = pr.string().unwrap();
+            assert_eq!(k, "label");
+            let vs = pr.signature().unwrap();
+            pr.skip_value(vs).unwrap();
+            count += 1;
+        }
+        assert_eq!(count, 1, "only the requested property is encoded");
+    }
+
+    #[test]
+    fn tooltip_and_properties_encode_as_variants() {
+        let pixmaps = vec![Pixmap {
+            width: 1,
+            height: 1,
+            argb: vec![0xff, 0x5a, 0x96, 0xff],
+        }];
+        let props = sni_properties("rgy", "search", &pixmaps);
+        let tooltip = props
+            .iter()
+            .find(|(name, _)| *name == "ToolTip")
+            .map(|(_, value)| value)
+            .unwrap();
+        let mut buf = [0u8; 4096];
+        let mut encoder = Encoder::new(&mut buf);
+        encoder.variant(tooltip.signature(), |encoder| tooltip.encode(encoder));
+        let len = encoder.finish().unwrap();
+        let mut r = dbus::Reader::new(&buf[..len]);
+        assert_eq!(r.signature().unwrap(), "(sa(iiay)ss)");
+        r.align(8).unwrap();
+        assert_eq!(r.string().unwrap(), "");
+        let pms = r.array_body(8).unwrap();
+        assert!(!pms.is_empty());
+        assert_eq!(r.string().unwrap(), "rgy");
+        assert_eq!(r.string().unwrap(), "search");
+
+        let mut buf = [0u8; 4096];
+        let mut encoder = Encoder::new(&mut buf);
+        encode_props_dict(&mut encoder, &props, None);
+        let len = encoder.finish().unwrap();
+        let mut r = dbus::Reader::new(&buf[..len]);
+        let mut count = 0usize;
+        let mut saw_id = false;
+        let body = r.array_body(8).unwrap();
+        let mut dr = dbus::Reader::new(body);
+        while dr.remaining() > 0 {
+            dr.align(8).unwrap();
+            let k = dr.string().unwrap();
+            let vs = dr.signature().unwrap();
+            if k == "Id" {
+                assert_eq!(vs, "s");
+                saw_id = dr.string().unwrap() == "rgxy";
+            } else {
+                dr.skip_value(vs).unwrap();
+            }
+            count += 1;
+        }
+        assert_eq!(count, props.len());
+        assert!(saw_id);
+    }
+}

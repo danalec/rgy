@@ -1,0 +1,42 @@
+[package]
+name = "rgy-vendored-adapters-llm"
+version = "0.9.0"
+edition = "2024"
+authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
+description = "rgx adapters for machine-learning model files (GGUF, safetensors, ONNX, TFLite, CoreML, SentencePiece, NumPy, protobuf, tiktoken)"
+license = "AGPL-3.0-only"
+readme = "README.md"
+keywords = ["gguf", "safetensors", "onnx", "npy", "protobuf"]
+categories = ["parser-implementations", "science"]
+repository = "https://github.com/danalec/rgy"
+include = [
+    "/src/**",
+    "!/src/**/EGM.md",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE",
+    "/LICENSE-COMMERCIAL",
+    "/NOTICE",
+]
+
+[lib]
+name = "rgx_adapters_llm"
+
+[features]
+default = ["gguf", "safetensors", "onnx", "tflite", "coreml", "sentencepiece", "npy", "protobuf", "tiktoken", "keras", "torch", "pickle"]
+gguf = []
+safetensors = []
+onnx = []
+tflite = []
+coreml = []
+sentencepiece = []
+npy = []
+protobuf = []
+tiktoken = []
+keras = ["dep:rgx-adapters-archive", "rgx-core/zip"]
+torch = ["dep:rgx-adapters-archive", "rgx-core/zip"]
+pickle = []
+
+[dependencies]
+rgx-core = { path = "../rgx-core", version = "0.9.0", default-features = false, features = ["std", "sha256-hw"], package = "rgy-vendored-core" }
+rgx-adapters-archive = { path = "../rgx-adapters-archive", version = "0.9.0", default-features = false, optional = true, package = "rgy-vendored-adapters-archive" }

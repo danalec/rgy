@@ -1,0 +1,418 @@
+0	Öppna
+1	Öppna mapp
+2	Öppna i redigerare
+3	Öppna terminal här
+4	Kopiera sökväg
+5	Kopiera namn
+6	Kopiera mappsökväg
+7	Kopiera förhandsgranskningsinnehåll
+8	Förhandsgranskning
+9	Ny flik
+10	Redigera flik
+11	Duplicera flik
+12	Öppna stängd flik igen
+13	Fäst / lossa flik
+14	Stäng flik
+15	Stäng andra flikar
+16	Flytta flik åt vänster
+17	Flytta flik åt höger
+18	Växla flikfärg
+19	Spara flik
+20	Växla sökläge
+21	Växla delad förhandsgranskning
+22	Åtgärder
+23	Starta demonen
+24	{} har ingen förhandsgranskning
+25	en mapp
+26	ett dokument
+27	en bild
+28	en video
+29	en ljudfil
+30	ett program
+31	en fil
+32	adaptrar
+34	inget innehåll
+35	ingen anslutning till demonen
+36	demonen startar; dess första index byggs
+37	demonen svarade inte i tid: {e}
+38	demonen svarade dåligt: {e}
+39	ingen demon i {}; {}
+40	namn söks lokalt ({}); innehållssökning kräver demonen; omfattning: {}
+41	index läst från disk, {} gammal, {}
+42	index byggt, {} gammal, {}
+43	byggd på {}
+44	cache läst på {}
+45	Förbereder lokalt index…
+46	Bygger lokalt index…
+47	inte skannat än: den första sökningen bygger det
+48	index startar i bakgrunden
+49	förbereder indexet i bakgrunden
+50	bygger indexet i bakgrunden
+51	skanningen misslyckades: {}
+52	trädet följs inte längre av demonen
+53	demonen följer inte detta träd: indexet är en ögonblicksbild
+54	namnsökningen misslyckades
+55	innehållssökningen misslyckades
+56	namnhalvan gav inget resultat; det finns inga filer att läsa
+57	rgx svarar endast över omfattningen av en namnsökning, och utan demonen fanns ingen sökning alls
+58	innehållslagret kräver demonen (searchd) eller rgx på PATH
+59	det fanns ingen tid kvar för rgx
+60	omfattningen blev redo för sent: fönstret är {}
+61	omfattningen var inte redo på {}
+62	omfattningen var inte redo
+63	rgx svarar inte på symbolfrågor
+64	rgx kunde inte köras: {e}
+65	rgx returnerade ingenting
+66	rgx misslyckades ({status})
+67	rgx svarade inte på {}
+68	rgx avslutades utan att svara
+69	inga resultat för ”{}”
+70	flik ”{tab}” filtrerar {filters} · Ctrl+Tab för att växla
+71	inga stjärnmärkta filer än · tryck Ctrl+D på ett resultat för att stjärnmärka det
+72	skriv för att söka · > för kommandon · F1 för tangenterna
+73	öppnar och stänger fönstret
+74	flyttar markeringen
+75	stänger hjälpen, förhandsgranskningen, menyn, sedan fönstret
+76	raderar ordet före markören
+77	raderar ordet efter markören
+78	väljer all text i fältet
+79	flyttar markören till början av fältet
+80	flyttar markören till slutet av fältet
+81	flyttar markören till början av ordet före det
+82	flyttar markören till slutet av ordet efter det
+83	frågan som användes före denna
+84	frågan som användes efter denna
+85	tömmer fältet
+86	klipper ut markerad text
+87	ångrar eller gör om den senaste redigeringen
+88	utökar markeringen med ord
+89	klistrar in från urklipp
+90	högerklicka fält: listordning · högerklicka rad: åtgärder
+91	öppnar ett av de första 9 resultaten
+92	öppnar inställningar
+93	infogar en ny rad (input.newline); öppnar mappen när en annan tangent är newline
+94	bläddrar i listan, eller förhandsgranskningen när en är öppen
+95	raderar tecknet vid markören
+96	markerar raden och flyttar: batch-kopiering (Ctrl+C) och stjärnmärkning (Ctrl+D)
+97	växlar till flik 1–9
+98	flyttar den aktiva fliken vänster / höger
+99	flyttar markören: ett tecken, början och slutet, med ord
+100	avslutar ett kommando eller ett filterord
+101	frågorna du använde tidigare, bakåt och framåt
+102	öppnar och stänger denna hjälp
+103	väljer raden under pekaren; kör en åtgärd i åtgärdskolumnen
+104	öppnar den
+105	flyttar markeringen tre rader; bläddrar i förhandsgranskningen när en är öppen
+106	zooma in / ut / återställ (eller Ctrl+hjul)
+107	ingen flik {n}
+108	inget resultat {n}
+109	den delade förhandsgranskningen kräver minst 100 kolumner
+110	klistra in är terminalens egen tangent (ofta Ctrl+Shift+V)
+111	>daemon startar den
+112	startar demonen…
+113	demonen startar; fältet svarar så snart den är uppe
+114	demonen kunde inte registreras:
+115	rgy-autostart finns inte bredvid startaren, så demonen kan inte startas härifrån
+116	startarens inloggningspost kunde inte skrivas: {}
+117	tangenterna listas här · Esc går tillbaka
+118	Sök filer, appar eller kommandon…
+119	{} kunde inte öppnas ({})
+120	inget utrymme för åtgärderna
+121	skärmen vägrade den genomskinliga ytan
+124	urklipp är upptaget
+125	urklipp har ingen text
+126	urklipp kunde inte tömmas
+127	urklippsminne kunde inte reserveras
+128	urklippsminne kunde inte låsas
+129	sökvägen kunde inte gå till urklipp
+130	ingenting att klistra in
+131	sökväg kopierad
+132	namn kopierat
+133	mappsökväg kopierad
+134	innehåll kopierat
+135	{count} sökvägar kopierade
+136	flik sparad: {name}
+137	fäst flik: {name}
+138	lossad flik: {name}
+139	återöppnad flik: {name}
+140	ingen nyligen stängd flik att återöppna
+141	flik ”{name}” är fäst (lossa innan stängning)
+142	duplicerad flik: {name}
+143	uppdaterad flik: {name}
+144	kunde inte starta redigerare: {e}
+145	terminal öppnad
+146	markering kopierad
+147	inget resultat
+148	inget resultat markerat
+149	historiken kunde inte läsas: {err}
+150	historiken sparades inte: {reason}
+151	inställningarna kunde inte läsas: {err}
+152	den globala genvägen installerades inte: {reason}
+153	historik
+154	frågehistoriken kunde inte läsas: {err}
+155	frågehistoriken sparades inte: {reason}
+156	filen kunde inte läsas: {e}
+157	binär fil · {}
+158	{} byte
+159	{} byte
+160	{} poster
+161	{} post
+162	(tom fil)
+163	… {} rader ovanför
+164	rgxy — sök filer, appar eller kommandon
+166	Sök
+167	Inställningar
+168	Redigera settings.json
+169	Avsluta
+170	skriv ut sökvägen
+171	mappen som håller den
+172	sökvägen, för att kopiera
+173	de första raderna i filen
+174	denna lista
+175	inställningarna, i filen
+176	starta demonen med: rgy-autostart install
+177	inställningarna bor i {}
+178	tangenter
+179	frågar om man vill lämna sessionen
+180	stänger panelen, frågar sedan innan sessionen slutar
+181	lämna rgy?
+182	terminalen går tillbaka till skalet
+183	← → · y lämna · n stanna · Esc stannar
+184	lämna
+185	stanna
+186	↑ ↓ välj · Tab kompletterar · Enter kör · Esc stänger
+187	okänt kommando
+188	ingenting att agera på
+189	mapp
+190	terminalen kan inte öppna en mapp — detta är den som håller den:
+191	kopiera
+192	terminalen har inget urklipp — kopiera sökvägen härifrån:
+193	förhandsgranskning — {}
+194	öppnad
+195	öppnade {} med dess standardprogram
+196	kunde inte öppna {}: {}
+197	öppnade mappen som håller {}
+198	kunde inte öppna mappen för {}: {}
+199	öppna terminal
+200	öppnade en terminal för {}
+201	kunde inte öppna en terminal för {}: {}
+202	terminalen kan inte öppna ett skal i detta läge — mapp: {}
+203	kopierade {} till urklipp
+204	skrev {} till terminalens urklipp
+205	kunde inte kopiera {} till urklipp: {}
+206	klistra in
+207	urklipp har ingen text — klistra in med terminalens genväg
+208	åtgärder — {}
+209	↑ ↓ flytta · Enter kör · Esc stänger
+210	← → ändra · ↑ ↓ flytta · Esc stänger
+211	inställningarna sparades
+212	inställningarna sparades inte: {}
+213	skriv för att söka
+214	skriv för att söka · > kommandon · / palett · F1 tangenter
+215	{} filer och mappar
+216	{} fil eller mapp
+217	antal okänt
+218	söker…
+219	{} resultat
+220	{} resultat
+221	{} visas · det finns fler
+222	{} visas · det finns fler
+223	[moln]
+225	av "{query}"
+226	namn
+227	innehåll
+228	läser…
+229	tråden som frågar demonen dog
+230	rgx slutade dåligt: {e}
+231	åtgärderna har tangentbordet
+232	↑ ↓ välj · Tab kompletterar · Enter kör · Esc stänger
+233	Stjärnmärkta filer
+234	Tema
+235	Ignorera i .rgyignore
+236	Lade till {pattern} i .rgyignore
+237	Kunde inte uppdatera .rgyignore: {e}
+238	välj tema
+239	mörk
+240	ljus
+241	Teman
+242	↑ ↓ förhandsgranska · Enter tillämpar · Esc avbryter
+243	tema satt till {name}
+244	okänt tema: {name}
+245	--theme kräver ett temanamn
+246	tema är satt i settings.json
+247	första
+248	snitt
+251	skriv ett kommando: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	okänt kommando: >{name}
+253	Inställningar
+254	tema
+255	bredd
+256	rader
+257	position
+258	genomskinlighet
+260	flikar
+261	+ på flikarna
+262	behåll fråga per flik
+263	vänster
+264	höger
+265	fliknamn
+266	flikfilter
+267	flikspråk
+268	flikordning
+269	standardspråk
+271	auto
+272	nästa flik
+273	föregående flik
+274	ny flik
+275	stäng flik
+276	stjärnmärk
+277	nästa flik
+278	föregående flik
+279	ny flik
+280	stänger den aktiva fliken
+281	stjärnmärker den markerade filen, eller tar bort stjärnan
+282	stjärnmärkt: {path}
+283	stjärnan togs bort: {path}
+284	radera ord
+285	radera ord efter
+286	rensa
+287	välj alla
+288	markör till början
+289	markör till slutet
+290	ord vänster
+291	ord höger
+292	historik bakåt
+293	historik framåt
+294	tryck en tangent…
+295	den tangenten är inte en som startaren känner till
+296	öppna med
+297	dubbeltryck fönster
+298	terminaltema
+299	väljartema
+300	väljarargument
+301	auto mörkt tema
+302	auto ljust tema
+303	tom fältvy
+304	förhandsgranskningslayout
+305	auto
+306	tips
+307	nyligen
+308	stjärnor
+309	överlägg
+310	delad
+311	snabb bläddring
+312	Esc rensar frågan först
+313	flerradstangent
+314	Shift+Enter
+317	Enter (Ctrl+Enter öppnar)
+319	visa alla
+320	dölj dubbletter
+321	dölj alla
+322	molnfiler
+323	visa alla
+324	dölj moln
+325	endast moln
+326	återställ standardvärden
+327	tryck Enter eller → igen för att återställa standardvärden
+328	öppna settings.json
+330	öppnade {path}
+331	timingvisning
+332	graf + statistik
+333	senaste + genomsnitt
+334	endast senaste
+335	endast statistik
+336	dold
+337	timinggrafstil
+338	vektorbalkar
+339	unicodeblock
+340	fönsterhörn
+341	rundade
+342	skarpa
+343	muspekarens markering
+344	guide för ändring av storlek
+345	bredden är låst i settings.json
+346	bredd återställd till standard
+347	zoom {pct}%
+348	zoom återställd till 100%
+349	overlay.zoom är låst i settings.json
+350	avancerat
+351	stoppa demonen och stäng varje searchd
+352	index
+353	ta bort indexet och bygg om
+354	tryck Enter eller → igen för att ta bort
+355	tar bort index…
+356	synkronisera indexet nu
+357	index byggt: {}
+358	indexet kunde inte byggas om: {}
+359	det finns inget index att bygga om
+360	terminalen kan inte bygga om ett index den inte äger
+361	exportera inställningar och stjärnor
+362	importera inställningar och stjärnor
+363	tryck Enter eller → igen för att ersätta inställningar och stjärnor
+364	inställningar och {} exporterade till {path}
+365	importerade: inställningarna och {} från {path} ersatte det som fanns här
+366	ingenting importerades, och ingenting ändrades: {reason}
+367	1 stjärna
+368	{} stjärnor
+369	det finns inget index
+370	borttaget: {}
+371	ingenting att ta bort: indexet var redan borta
+372	indexet togs inte bort: {}
+373	{} fil
+374	{} filer
+375	upphöjningen vägrades, så ingenting stoppades:
+376	som administratör, kör:
+377	tjänsten är stoppad och ingen searchd för denna installation körs
+378	tjänsten är stoppad, men en searchd körs fortfarande:
+379	varje searchd för denna installation är borta, men tjänsten är inte stoppad
+380	ingenting frigjordes: tjänsten är inte stoppad och en searchd körs fortfarande:
+381	tjänsten är inte stoppad
+382	ingen searchd kvar
+383	körs fortfarande:
+384	på
+385	av
+386	inställningarna sparades inte: {reason}
+387	snabbkommandot kunde inte aktiveras: {reason}
+388	Wayland-snabbkommando-portalen behöver gdbus, som inte är installerad; bind en tangent till `rgxy --toggle` i din fönsterhanterare
+389	denna Wayland-session har ingen GlobalShortcuts-portal; bind en tangent till `rgxy --toggle` i din fönsterhanterare
+390	Wayland-portalen vägrade snabbkommandot; bind en tangent till `rgxy --toggle` i din fönsterhanterare
+391	Wayland-portalen slutade svara, så snabbkommandot är avstängt; bind en tangent till `rgxy --toggle` i din fönsterhanterare
+392	färgersättningar är svåra att läsa: {reason}
+393	{key} är satt i settings.json: redigera den där
+394	standardvärden återställda, förutom tangenterna satta i settings.json
+395	namn
+396	filter
+397	språk
+398	Upp/Ner välj filter · Enter tar det · Tab växlar fält · Esc avbryter
+399	Enter sparar flik · Tab växlar fält · Esc avbryter
+400	remsan är full: {count} flikar är det mesta som visas
+401	listordning
+402	bästa matchning
+403	namn (A–Z)
+404	ändrad (nyaste först)
+405	indexordning
+406	✓
+407	--pick kräver --query: en väljare filtrerar resultaten från en sökning
+408	demonens adress är okänd: varken XDG_CACHE_HOME eller HOME är satt
+409	--fzf-binary kräver en sökväg
+410	--fzf-arg kräver ett argument
+411	--query kräver lite text
+412	--limit kräver ett nummer
+413	--limit kräver ett nummer: {value}
+414	--endpoint kräver en adress
+415	okänt alternativ `{other}`
+416	okänd slutpunkt: {text} (använd pipe:<name>, uds:<path> eller stdio)
+417	skrivningen misslyckades: {err}
+418	en väljare kräver en terminal
+419	resultaten nådde inte väljaren: {e}
+420	ingen grafisk skärm; terminalgränssnittet är alternativet
+421	det flytande fönstret har en backend på Windows, Linux och FreeBSD; terminalgränssnittet är alternativet här
+422	rgxy: startaren körs redan; den blev ombedd att komma till fronten
+423	rgxy: startaren körs redan, och den svarade inte; använd dess snabbkommando eller dess ikon
+424	1 post
+425	{} poster
+426	sedan
+427	språk
+428	auto (system)
+429	språk: {}
+430	språk är låst i settings.json

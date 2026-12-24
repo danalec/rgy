@@ -1,0 +1,418 @@
+0	Guga
+1	Guga ikalaka
+2	Guga mu mwandiki
+3	Guga terminal hano
+4	Kila nzila
+5	Kila zina
+6	Kila nzila ya ikalaka
+7	Kila kintu cha preview
+8	Preview
+9	Tab mpya
+10	Gola tab
+11	Tab ya kabili
+12	Guga tab ya jikalile
+13	Pin / unpin tab
+14	Gola tab
+15	Gola tab ingi
+16	Sola tab ku ntele
+17	Sola tab ku ntemi
+18	Shilula kibalalo cha tab
+19	Gula tab
+20	Hindula search mode
+21	Toggle split preview
+22	Gola
+23	Tula daemon
+24	{} gina na preview
+25	ikalaka
+26	kandiki
+27	kifumbika
+28	kifumbika cha video
+29	kifumbika cha audio
+30	programu
+31	kintu
+32	adapters
+34	gina na kintu
+35	gina na connection ku daemon
+36	daemon itagala; index ya kuanza igujijwa
+37	daemon itagala mu nsita: {e}
+38	daemon itagala vibi: {e}
+39	daemon gina mu {}; {}
+40	zina gashakwa hano ({}); content search itagala daemon; scope: {}
+41	index isomwa kufuma disk, {} kale, {}
+42	index igujijwa, {} kale, {}
+43	igujijwa mu {}
+44	cache isomwa mu {}
+45	Gujija index ya hano…
+46	Gugujija index ya hano…
+47	itapimwa hano: search ya kuanza igugujija
+48	index itagala mu background
+49	gugujija index mu background
+50	gugujija index mu background
+51	scan itagala: {}
+52	tree itagala ya kulondwa na daemon
+53	daemon itagala ya kulonda tree ino: index ya snapshot
+54	zina search itagala
+55	content search itagala
+56	zina half gina na matokeo; gina na mafaili ya kusoma
+57	rgx itagala gila matokeo kufuma scope ya zina search, na gina na daemon gina na search
+58	content layer itagala daemon (searchd) au rgx mu PATH
+59	gina na nsita ya rgx
+60	scope igujijwa hano: window ya {}
+61	scope itagala hano mu {}
+62	scope itagala hano
+63	rgx itagala gila symbol queries
+64	rgx itagala gila: {e}
+65	rgx itagala kintu
+66	rgx itagala ({status})
+67	rgx itagala mu {}
+68	rgx igala bila matokeo
+69	gina na matokeo ku “{}”
+70	tab “{tab}” filters {filters} · Ctrl+Tab ya kuhinduka
+71	gina na starred files · ganda Ctrl+D ku matokeo ya kusita
+72	wandika ya kusearch · > ya commands · F1 ya keys
+73	gugula na gugola window
+74	gola selection
+75	gola help, preview, menu, na window
+76	gola zina kabla ya caret
+77	gola zina baada ya caret
+78	gola matokeo gona mu field
+79	gola caret ku kuanza kwa field
+80	gola caret ku kuso kwa field
+81	gola caret ku kuanza kwa zina kabla yake
+82	gola caret ku kuso kwa zina baada yake
+83	query ya kabla ya ino
+84	query ya baada ya ino
+85	gola field
+86	gola matokeo ya selected
+87	gola edit ya kabili
+88	extends selection ya zina
+89	gula kufuma clipboard
+90	right-click field: list order · right-click row: actions
+91	gugula matokeo 9 ya kuanza
+92	gugula settings
+93	gugula zina mpya (input.newline); gugula ikalaka mu key ingi ya newline
+94	pages list, au preview mu kintu ya gugula
+95	gola kintu mu caret
+96	gola row na gola: batch copy (Ctrl+C) na star (Ctrl+D)
+97	gugula tab 1–9
+98	gola active tab ku ntele / ntemi
+99	gola caret: kintu, kuanza na kuso, na zina
+100	gula command au filter zina
+101	queries ya kabla, nyuma na kuso
+102	gugula na gugola help
+103	gola row mu pointer; gila action mu actions column
+104	gugula
+105	gola selection row tatu; scrolls preview mu kintu ya gugula
+106	zoom in / out / reset (au Ctrl+wheel)
+107	gina na tab {n}
+108	gina na matokeo {n}
+109	split preview itagala 100 columns
+110	paste ya terminal (Ctrl+Shift+V)
+111	>daemon igugula
+112	gugula daemon…
+113	daemon itagala; field itagala mara ya kuanza
+114	daemon itagala:
+115	rgy-autostart itagala mu launcher, daemon itagala
+116	launcher login entry itagala: {}
+117	keys ya hano · Esc ya kuso
+118	Search files, apps au commands…
+119	{} itagala ya gugula ({})
+120	gina na room ya actions
+121	screen itagala translucent surface
+124	clipboard itagala
+125	clipboard gina na zina
+126	clipboard itagala ya kugola
+127	clipboard memory itagala
+128	clipboard memory itagala
+129	nzila itagala ya clipboard
+130	gina na ya kupaste
+131	nzila ya kopied
+132	zina ya kopied
+133	ikalaka nzila ya kopied
+134	kintu ya kopied
+135	{count} nzila ya kopied
+136	tab ya gula: {name}
+137	pinned tab: {name}
+138	unpinned tab: {name}
+139	reopened tab: {name}
+140	gina na tab ya jikalile ya kugugula
+141	tab “{name}” ya pinned (unpin kabla ya kugola)
+142	duplicated tab: {name}
+143	updated tab: {name}
+144	itigala ya gugula editor: {e}
+145	terminal ya gugula
+146	selection ya kopied
+147	gina na matokeo
+148	gina na matokeo ya selected
+149	history itagala: {err}
+150	history ya gula: {reason}
+151	settings itagala: {err}
+152	global shortcut itagala: {reason}
+153	history
+154	query history itagala: {err}
+155	query history ya gula: {reason}
+156	kintu itagala: {e}
+157	binary kintu · {}
+158	{} bytes
+159	{} byte
+160	{} entries
+161	{} entry
+162	(gina na kintu)
+163	… {} lines ya kuso
+164	rgxy — search files, apps au commands
+166	Search
+167	Settings
+168	Gola settings.json
+169	Quit
+170	print nzila
+171	ikalaka
+172	nzila, ya kopiern
+173	zina ya kuanza ya kintu
+174	list
+175	settings, mu kintu
+176	gugula daemon: rgy-autostart install
+177	settings mu {}
+178	keys
+179	gugula kama ya kugola session
+180	gola panel, gogula kama session ya gula
+181	gola rgy?
+182	terminal itagala mu shell
+183	← → · y gola · n stay · Esc stays
+184	gola
+185	stay
+186	↑ ↓ choose · Tab completes · Enter runs · Esc closes
+187	command itagala
+188	gina na kintu
+189	ikalaka
+190	terminal itagala ya gugula ikalaka — ikalaka ya hano:
+191	copy
+192	terminal gina na clipboard — copy nzila kufuma hano:
+193	preview — {}
+194	gugula
+195	gugula {} na programu
+196	itagala ya gugula {}: {}
+197	gugula ikalaka ya {}
+198	itagala ya gugula ikalaka ya {}: {}
+199	gugula terminal
+200	gugula terminal ya {}
+201	itagala ya gugula terminal ya {}: {}
+202	terminal itagala ya gugula shell — ikalaka: {}
+203	kopied {} ku clipboard
+204	gula {} ku terminal clipboard
+205	itagala ya kopiern {} ku clipboard: {}
+206	paste
+207	clipboard gina na zina — paste terminal shortcut
+208	actions — {}
+209	↑ ↓ move · Enter runs · Esc closes
+210	← → change · ↑ ↓ move · Esc closes
+211	settings ya gula
+212	settings itagala ya gula: {}
+213	wandika ya kusearch
+214	wandika ya kusearch · > commands · / palette · F1 keys
+215	{} files na ikalaka
+216	{} file au ikalaka
+217	count itagala
+218	search…
+219	{} matokeo
+220	{} matokeo
+221	{} ya gila · gina na matokeo
+222	{} ya gila · gina na matokeo
+223	[cloud]
+225	ya "{query}"
+226	zina
+227	kintu
+228	gugula…
+229	thread ya daemon itagala
+230	rgx itagala: {e}
+231	actions gina na keyboard
+232	↑ ↓ choose · Tab completes · Enter runs · Esc closes
+233	Starred files
+234	Theme
+235	Ignore mu .rgyignore
+236	Gula {pattern} mu .rgyignore
+237	Itagala ya gula .rgyignore: {e}
+238	choose theme
+239	dark
+240	light
+241	Themes
+242	↑ ↓ preview · Enter applies · Esc cancels
+243	theme set ku {name}
+244	theme itagala: {name}
+245	--theme theme zina
+246	theme setting.json
+247	kuanza
+248	avg
+251	wandika command: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	command itagala: >{name}
+253	Settings
+254	theme
+255	width
+256	rows
+257	position
+258	translucency
+260	tabs
+261	+ ya tabs
+262	keep query per tab
+263	ntele
+264	ntemi
+265	tab zina
+266	tab filters
+267	tab languages
+268	tab order
+269	default languages
+271	auto
+272	tab ya kuso
+273	tab ya kabla
+274	tab mpya
+275	gola tab
+276	star
+277	tab ya kuso
+278	tab ya kabla
+279	tab mpya
+280	gola tab ya active
+281	stars kintu, au gola star
+282	starred: {path}
+283	star itagala: {path}
+284	gola zina
+285	gola zina ya kuso
+286	gola
+287	gola matokeo
+288	caret ku kuanza
+289	caret ku kuso
+290	zina ntele
+291	zina ntemi
+292	history kabla
+293	history kuso
+294	ganda key…
+295	key itagala
+296	gugula na
+297	ganda window
+298	terminal theme
+299	picker theme
+300	picker arguments
+301	auto dark theme
+302	auto light theme
+303	empty bar view
+304	preview layout
+305	auto
+306	hint
+307	recent
+308	stars
+309	overlay
+310	split
+311	fast scroll
+312	Esc gola query
+313	multiline key
+314	Shift+Enter
+317	Enter (Ctrl+Enter gugula)
+319	gila matokeo
+320	gola duplicates
+321	gola matokeo
+322	cloud files
+323	gila matokeo
+324	gola cloud
+325	cloud ya kusearch
+326	defaults
+327	ganda Enter au → ya defaults
+328	gugula settings.json
+330	gugula {path}
+331	timing display
+332	graph + stats
+333	last + average
+334	last
+335	stats
+336	hidden
+337	timing graph style
+338	vector bars
+339	unicode blocks
+340	window corners
+341	rounded
+342	sharp
+343	mouse hover highlight
+344	resize edge guide
+345	width setting.json
+346	width default
+347	zoom {pct}%
+348	zoom 100%
+349	overlay.zoom setting.json
+350	advanced
+351	gola daemon na gola searchd
+352	index
+353	gola index na gola
+354	ganda Enter au → ya gola
+355	gola index…
+356	sync index
+357	index igola: {}
+358	index itagala ya gola: {}
+359	gina na index
+360	terminal itagala ya gola index
+361	export settings na stars
+362	import settings na stars
+363	ganda Enter au → ya replace settings na stars
+364	settings na {} export mu {path}
+365	imported: settings na {} kufuma {path}
+366	itagala ya import, itagala ya gila: {reason}
+367	1 star
+368	{} stars
+369	gina na index
+370	gola: {}
+371	gina na gola: index
+372	index itagala: {}
+373	{} file
+374	{} files
+375	elevation itagala, itagala:
+376	administrator:
+377	service itagala na searchd
+378	service itagala, searchd:
+379	searchd, service itagala
+380	itagala: service itagala na searchd:
+381	service itagala
+382	gina na searchd
+383	:
+384	on
+385	off
+386	settings itagala: {reason}
+387	hotkey itagala: {reason}
+388	Wayland hotkey gdbus, gina na; rgxy --toggle
+389	Wayland GlobalShortcuts, rgxy --toggle
+390	Wayland hotkey, rgxy --toggle
+391	Wayland hotkey, rgxy --toggle
+392	colour itagala: {reason}
+393	{key} setting.json: edit
+394	defaults, keys setting.json
+395	zina
+396	filters
+397	languages
+398	Up/Down filter · Enter · Tab · Esc
+399	Enter tab · Tab · Esc
+400	strip: {count} tabs
+401	list order
+402	match
+403	zina (A–Z)
+404	modified
+405	index order
+406	✓
+407	--pick --query: picker
+408	daemon: XDG_CACHE_HOME HOME
+409	--fzf-binary path
+410	--fzf-arg argument
+411	--query zina
+412	--limit number
+413	--limit number: {value}
+414	--endpoint address
+415	option `{other}`
+416	endpoint: {text} (pipe:<name>, uds:<path> stdio)
+417	write itagala: {err}
+418	picker terminal
+419	matokeo itagala picker: {e}
+420	screen; terminal
+421	window backend Windows, Linux FreeBSD; terminal
+422	rgxy: launcher;
+423	rgxy: launcher; hotkey
+424	1 entry
+425	{} entries
+426	ago
+427	language
+428	auto (system)
+429	language: {}
+430	language setting.json

@@ -1,0 +1,418 @@
+0	Aç
+1	Qovluğu aç
+2	Redaktorda aç
+3	Terminalı burada aç
+4	Yolu kopyala
+5	Adı kopyala
+6	Qovluq yolunu kopyala
+7	İlkin baxış məzmununu kopyala
+8	İlkin baxış
+9	Yeni vərəq
+10	Vərəqi redaktə et
+11	Vərəqi dublikat et
+12	Bağlanmış vərəqi yenidən aç
+13	Vərəqi sanc / sancını çıxar
+14	Vərəqi bağla
+15	Digər vərəqləri bağla
+16	Vərəqi sola köçür
+17	Vərəqi sağa köçür
+18	Vərəq rəngini dəyiş
+19	Vərəqi saxla
+20	Axtarış rejimini dəyiş
+21	Bölünmüş ilkin baxışı aç/bağla
+22	Əmrlər
+23	Daemonu işə sal
+24	{} ilkin baxışa malik deyil
+25	qovluq
+26	sənəd
+27	şəkil
+28	video
+29	audio fayl
+30	proqram
+31	fayl
+32	adapterlər
+34	məzmun yoxdur
+35	daemonla əlaqə yoxdur
+36	daemon işə düşür; onun ilk indeksi qurulur
+37	daemon vaxtında cavab vermədi: {e}
+38	daemon pis cavab verdi: {e}
+39	{} da daemon yoxdur; {}
+40	adlar yerli axtarılır ({}); məzmun axtarışı daemon tələb edir; əhatə dairəsi: {}
+41	indeks diskdən oxundu, {} köhnə, {}
+42	indeks quruldu, {} köhnə, {}
+43	{} da quruldu
+44	{} da keş oxundu
+45	Yerli indeks hazırlanır…
+46	Yerli indeks qurulur…
+47	hələ skan edilməyib: ilk axtarış onu qurur
+48	indeks fonda işə düşür
+49	indeks fonda hazırlanır
+50	indeks fonda qurulur
+51	skan uğursuz oldu: {}
+52	ağac artıq daemon tərəfindən izlənilmir
+53	daemon bu ağacı izləmir: indeks bir surətdir (snapshot)
+54	ad üzrə axtarış uğursuz oldu
+55	məzmun üzrə axtarış uğursuz oldu
+56	ad hissəsi heç bir nəticə vermədi; oxumaq üçün fayl yoxdur
+57	rgx yalnız ad axtarışı dairəsində cavab verir və daemonsuz heç bir axtarış olmadı
+58	məzmun qatı daemon (searchd) və ya PATH üzərində rgx tələb edir
+59	rgx üçün vaxt qalmadı
+60	əhatə dairəsi çox gec hazır oldu: pəncərə {}
+61	əhatə dairəsi {} da hazır olmadı
+62	əhatə dairəsi hazır olmadı
+63	rgx simvol sorğularına cavab vermir
+64	rgx işə salına bilmədi: {e}
+65	rgx heç nə qaytarmadı
+66	rgx uğursuz oldu ({status})
+67	rgx {} da cavab vermədi
+68	rgx cavab vermədən bitdi
+69	“{}” üçün nəticə yoxdur
+70	“{tab}” vərəqi {filters} filtr edir · keçid üçün Ctrl+Tab
+71	hələ ulduzlu fayllar yoxdur · ulduzlamaq üçün nəticədə Ctrl+D basın
+72	axtarmaq üçün yazın · əmrlər üçün > · düymələr üçün F1
+73	pəncərəni açır və bağlayır
+74	seçimi hərəkət etdirir
+75	köməyi, ilkin baxışı, menyunu, sonra pəncərəni bağlayır
+76	caret-dən əvvəlki sözü silir
+77	caret-dən sonrakı sözü silir
+78	sahədəki bütün mətni seçir
+79	caret-i sahənin əvvəlinə köçürür
+80	caret-i sahənin sonuna köçürür
+81	caret-i əvvəlki sözün başına köçürür
+82	caret-i sonrakı sözün sonuna köçürür
+83	bundan əvvəl istifadə edilmiş sorğu
+84	bundan sonra istifadə edilmiş sorğu
+85	sahəni təmizləyir
+86	seçilmiş mətni kəsir
+87	sonuncu redaktəni ləğv edir və ya təkrar edir
+88	seçimi sözlər üzrə genişləndirir
+89	mübadilə buferindən (clipboard) yapışdırır
+90	sahəyə sağ klik: siyahı sırası · sətirə sağ klik: əmrlər
+91	ilk 9 nəticədən birini açır
+92	parametrləri açır
+93	yeni sətir əlavə edir (input.newline); başqa düymə yeni sətir olduqda qovluğu açır
+94	siyahını və ya ilkin baxış açıq olduqda, onu səhifələyir
+95	caret-dəki işarəni silir
+96	sətri qeyd edir və hərəkət edir: toplu kopyalama (Ctrl+C) və ulduzlama (Ctrl+D)
+97	1–9 vərəqlərinə keçir
+98	aktiv vərəqi sola / sağa köçürür
+99	caret-i hərəkət etdirir: bir işarə, əvvələ və sona, sözlər üzrə
+100	əmri və ya filtr sözünü tamamlayır
+101	əvvəl istifadə etdiyiniz sorğular, geri və irəli
+102	bu köməyi açır və bağlayır
+103	göstərici altındakı sətri seçir; əmrlər sütununda əmri icra edir
+104	onu açır
+105	seçimi üç sətir tullanır; ilkin baxış açıq olduqda, onu sürüşdürür
+106	yaxınlaşdır / uzaqlaşdır / sıfırla (və ya Ctrl+təkər)
+107	{n} vərəqi yoxdur
+108	{n} nəticəsi yoxdur
+109	bölünmüş ilkin baxış üçün ən azı 100 sütun tələb olunur
+110	yapışdırma terminalın öz düyməsidir (çox vaxt Ctrl+Shift+V)
+111	>daemon onu işə salır
+112	daemon işə düşür…
+113	daemon işə düşür; sahə hazır olan kimi cavab verir
+114	daemon qeydiyyatdan keçirilmədi:
+115	rgy-autostart işə salıcı yanında deyil, ona görə də daemon buradan işə salına bilməz
+116	işə salıcının giriş qeydini yazmaq mümkün olmadı: {}
+117	düymələr burada sadalanıb · Esc geri qayıdır
+118	Faylları, tətbiqləri və ya əmrləri axtarın…
+119	{} açılmadı ({})
+120	əmrlər üçün yer yoxdur
+121	ekran şəffaf səthi rədd etdi
+124	mübadilə buferi məşğuldur
+125	mübadilə buferində mətn yoxdur
+126	mübadilə buferini boşaltmaq mümkün olmadı
+127	mübadilə buferi yaddaşını ayırmaq mümkün olmadı
+128	mübadilə buferi yaddaşını kilidləmək mümkün olmadı
+129	yolu mübadilə buferinə keçirmək mümkün olmadı
+130	yapışdırmaq üçün heç nə yoxdur
+131	yol kopyalandı
+132	ad kopyalandı
+133	qovluq yolu kopyalandı
+134	məzmun kopyalandı
+135	{count} yol kopyalandı
+136	vərəq saxlanıldı: {name}
+137	sancılmış vərəq: {name}
+138	sancılmamış vərəq: {name}
+139	yenidən açılmış vərəq: {name}
+140	yenidən açmaq üçün son bağlanmış vərəq yoxdur
+141	“{name}” vərəqi sancılıb (bağlamazdan əvvəl sancını çıxarın)
+142	vərəq dublikat edildi: {name}
+143	vərəq yeniləndi: {name}
+144	redaktoru işə salmaq mümkün olmadı: {e}
+145	terminal açıldı
+146	seçim kopyalandı
+147	nəticə yoxdur
+148	heç bir nəticə seçilməyib
+149	tarixçəni oxumaq mümkün olmadı: {err}
+150	tarixçə saxlanılmadı: {reason}
+151	parametrləri oxumaq mümkün olmadı: {err}
+152	qlobal qısayol quraşdırılmadı: {reason}
+153	tarixçə
+154	sorğu tarixçəsini oxumaq mümkün olmadı: {err}
+155	sorğu tarixçəsi saxlanılmadı: {reason}
+156	faylı oxumaq mümkün olmadı: {e}
+157	binar fayl · {}
+158	{} bayt
+159	{} bayt
+160	{} giriş
+161	{} giriş
+162	(boş fayl)
+163	… yuxarıda {} sətir
+164	rgxy — faylları, tətbiqləri və ya əmrləri axtarın
+166	Axtarış
+167	Parametrlər
+168	settings.json faylını redaktə et
+169	Çıx
+170	yolu çap et
+171	onu ehtiva edən qovluq
+172	yol, kopyalamaq üçün
+173	faylın ilk sətirləri
+174	bu siyahı
+175	parametrlər, faylda
+176	daemonu bununla işə salın: rgy-autostart install
+177	parametrlər {} da yerləşir
+178	düymələr
+179	sessiyadan çıxıb-çıxmamağı soruşur
+180	paneli bağlayır, sonra sessiya bitməzdən əvvəl soruşur
+181	rgy-dən çıxırsınız?
+182	terminal shell-ə qayıdacaq
+183	← → · y çıx · n qal · Esc qal
+184	çıx
+185	qal
+186	↑ ↓ seç · Tab tamamla · Enter icra et · Esc bağla
+187	naməlum əmr
+188	üzərində işləmək üçün heç nə yoxdur
+189	qovluq
+190	terminal qovluğu aça bilmir — onu ehtiva edən budur:
+191	kopyala
+192	terminalda mübadilə buferi yoxdur — yolu buradan kopyalayın:
+193	ilkin baxış — {}
+194	açıldı
+195	{} standart proqramı ilə açıldı
+196	{} ni açmaq mümkün olmadı: {}
+197	{} ni ehtiva edən qovluq açıldı
+198	{} nin qovluğunu açmaq mümkün olmadı: {}
+199	terminalı aç
+200	{} üçün terminal açıldı
+201	{} üçün terminalı açmaq mümkün olmadı: {}
+202	terminal bu rejimdə shell aça bilmir — qovluq: {}
+203	{} mübadilə buferinə kopyalandı
+204	{} terminalın mübadilə buferinə yazıldı
+205	{} ni mübadilə buferinə kopyalamaq mümkün olmadı: {}
+206	yapışdır
+207	mübadilə buferində mətn yoxdur — terminalın qısayolu ilə yapışdırın
+208	əmrlər — {}
+209	↑ ↓ hərəkət et · Enter icra et · Esc bağla
+210	← → dəyiş · ↑ ↓ hərəkət et · Esc bağla
+211	parametrlər saxlanıldı
+212	parametrlər saxlanılmadı: {}
+213	axtarmaq üçün yazın
+214	axtarmaq üçün yazın · > əmrlər · / palitra · F1 düymələri
+215	{} fayl və qovluq
+216	{} fayl və ya qovluq
+217	say məlum deyil
+218	axtarılır…
+219	{} nəticə
+220	{} nəticə
+221	{} göstərilir · daha çox var
+222	{} göstərilir · daha çox var
+223	[bulud]
+225	"{query}" nin
+226	adlar
+227	məzmun
+228	oxunur…
+229	daemonu soruşan axın (thread) öldü
+230	rgx pis bitdi: {e}
+231	əmrlər klaviaturanı ələ keçirib
+232	↑ ↓ seç · Tab tamamla · Enter icra et · Esc bağla
+233	Ulduzlu fayllar
+234	Mövzu
+235	.rgyignore da nəzərə alma
+236	{pattern} .rgyignore a əlavə edildi
+237	.rgyignore yenilənmədi: {e}
+238	mövzu seç
+239	qaranlıq
+240	işıqlı
+241	Mövzular
+242	↑ ↓ ilkin baxış · Enter tətbiq et · Esc ləğv et
+243	mövzu {name} olaraq təyin edildi
+244	naməlum mövzu: {name}
+245	--theme mövzu adı tələb edir
+246	mövzu settings.json da təyin olunur
+247	ilk
+248	orta
+251	əmri yazın: >open, >folder, >copy, >preview, >menu, >settings, >daemon, >terminal, >copy-name, >copy-folder, >stars, >theme, >edit, >copy-content, >save-tab, >new-tab, >edit-tab, >dup-tab, >reopen-tab, >pin-tab, >close-other-tabs, >mode, >split, >ignore
+252	naməlum əmr: >{name}
+253	Parametrlər
+254	mövzu
+255	en
+256	sətirlər
+257	mövqe
+258	şəffaflıq
+260	vərəqlər
+261	vərəqlərin + işarəsi
+262	hər vərəq üçün sorğunu saxla
+263	sol
+264	sağ
+265	vərəq adı
+266	vərəq filtrləri
+267	vərəq dilləri
+268	vərəq sırası
+269	standart dillər
+271	avto
+272	növbəti vərəq
+273	əvvəlki vərəq
+274	yeni vərəq
+275	vərəqi bağla
+276	ulduzla
+277	növbəti vərəq
+278	əvvəlki vərəq
+279	yeni vərəq
+280	aktiv vərəqi bağlayır
+281	seçilmiş faylı ulduzlayır və ya ulduzu silir
+282	ulduzlu: {path}
+283	ulduz silindi: {path}
+284	sözü sil
+285	sonrakı sözü sil
+286	təmizlə
+287	hamısını seç
+288	caret-i əvvələ
+289	caret-i sona
+290	söz sola
+291	söz sağa
+292	tarixçə geri
+293	tarixçə irəli
+294	düyməyə basın…
+295	bu düymə başlatıcının tanıdığı deyil
+296	bununla aç
+297	pəncərəyə qoşa klik
+298	terminal mövzusu
+299	seçici mövzusu
+300	seçici arqumentləri
+301	avto qaranlıq mövzu
+302	avto işıqlı mövzu
+303	boş çubuq görünüşü
+304	ilkin baxış düzülüşü
+305	avto
+306	göstəriş
+307	son
+308	ulduzlar
+309	örtük (overlay)
+310	böl
+311	sürətli sürüşdürmə
+312	Esc əvvəlcə sorğunu təmizləyir
+313	çox sətirli düymə
+314	Shift+Enter
+317	Enter (Ctrl+Enter açır)
+319	hamısını göstər
+320	dublikatları gizlə
+321	hamısını gizlə
+322	bulud faylları
+323	hamısını göstər
+324	buludu gizlə
+325	yalnız bulud
+326	standartları bərpa et
+327	standartları bərpa etmək üçün yenidən Enter və ya → basın
+328	settings.json faylını aç
+330	{path} açıldı
+331	vaxt göstəricisi
+332	qrafik + statistika
+333	sonuncu + orta
+334	yalnız sonuncu
+335	yalnız statistika
+336	gizli
+337	vaxt qrafiki üslubu
+338	vektor çubuqlar
+339	unicode bloklar
+340	pəncərə küncləri
+341	yumru
+342	iti
+343	siçanla üzərinə gəldikdə vurğula
+344	ölçünü dəyişmə kənarı bələdçisi
+345	en settings.json da kilidlidir
+346	en standarta sıfırlandı
+347	yaxınlaşdır {pct}%
+348	yaxınlaşdırma 100% ə sıfırlandı
+349	overlay.zoom settings.json da kilidlidir
+350	qabaqcıl
+351	daemonu dayandır və hər searchd-i bağla
+352	indeks
+353	indeksi sil və yenidən qur
+354	silmək üçün yenidən Enter və ya → basın
+355	indeks silinir…
+356	indeksi indi sinxronlaşdır
+357	indeks yenidən quruldu: {}
+358	indeks yenidən qurulmadı: {}
+359	yenidən qurmaq üçün indeks yoxdur
+360	terminal sahib olmadığı indeksi yenidən qura bilməz
+361	parametrləri və ulduzları ixrac et
+362	parametrləri və ulduzları idxal et
+363	parametrləri və ulduzları əvəz etmək üçün yenidən Enter və ya → basın
+364	parametrlər və {} {path} a ixrac edildi
+365	idxal edildi: {path} dan parametrlər və {} buradakıları əvəz etdi
+366	heç nə idxal edilmədi və heç nə dəyişmədi: {reason}
+367	1 ulduz
+368	{} ulduz
+369	indeks yoxdur
+370	silindi: {}
+371	silmək üçün heç nə yoxdur: indeks artıq yox olub
+372	indeks silinmədi: {}
+373	{} fayl
+374	{} fayl
+375	yüksəklik (elevation) rədd edildi, ona görə də heç nə dayandırılmadı:
+376	administrator kimi işə salın:
+377	xidmət dayandırılıb və bu quraşdırmanın heç bir searchd-i işləmir
+378	xidmət dayandırılıb, lakin bir searchd hələ də işləyir:
+379	bu quraşdırmanın hər searchd-i yoxdur, lakin xidmət dayandırılmayıb
+380	heç nə azad edilmədi: xidmət dayandırılmayıb və searchd hələ də işləyir:
+381	xidmət dayandırılmayıb
+382	searchd qalmayıb
+383	hələ də işləyir:
+384	açıq
+385	bağlı
+386	parametrlər saxlanılmadı: {reason}
+387	qısayol düyməsini armed etmək mümkün olmadı: {reason}
+388	Wayland qısayol portalı quraşdırılmamış gdbus tələb edir; kompozitorunuzda `rgxy --toggle` üçün düyməni bağlayın
+389	bu Wayland sessiyasında GlobalShortcuts portalı yoxdur; kompozitorunuzda `rgxy --toggle` üçün düyməni bağlayın
+390	Wayland portalı qısayolu rədd etdi; kompozitorunuzda `rgxy --toggle` üçün düyməni bağlayın
+391	Wayland portalı cavab vermədi, ona görə də qısayol bağlıdır; kompozitorunuzda `rgxy --toggle` üçün düyməni bağlayın
+392	rəng dəyişikliklərini oxumaq çətindir: {reason}
+393	{key} settings.json da təyin olunub: orada redaktə edin
+394	standartlar bərpa edildi, settings.json da təyin olunan düymələrdən başqa
+395	ad
+396	filtrlar
+397	dillər
+398	Up/Down filtr seçin · Enter qəbul edir · Tab sahəni dəyişir · Esc ləğv edir
+399	Enter vərəqi saxlayır · Tab sahəni dəyişir · Esc ləğv edir
+400	zolaq doludur: {count} vərəq maksimum göstəriləndir
+401	siyahı sırası
+402	ən yaxşı uyğunluq
+403	ad (A–Z)
+404	dəyişdirilib (əvvəl yenisi)
+405	indeks sırası
+406	✓
+407	--pick --query tələb edir: seçici axtarış nəticələrini filtr edir
+408	daemonun ünvanı məlum deyil: nə XDG_CACHE_HOME, nə də HOME təyin olunub
+409	--fzf-binary yol tələb edir
+410	--fzf-arg arqument tələb edir
+411	--query mətn tələb edir
+412	--limit rəqəm tələb edir
+413	--limit rəqəm tələb edir: {value}
+414	--endpoint ünvan tələb edir
+415	naməlum seçim `{other}`
+416	naməlum endpoint: {text} (pipe:<name>, uds:<path> və ya stdio istifadə edin)
+417	yazma uğursuz oldu: {err}
+418	seçici terminal tələb edir
+419	nəticələr seçiciyə çatmadı: {e}
+420	qrafik ekran yoxdur; terminal interfeysi alternativdir
+421	üzən pəncərənin Windows, Linux və FreeBSD-də backend-i var; terminal interfeysi burada alternativdir
+422	rgxy: başlatıcı artıq işləyir; önə gəlmək tələb olundu
+423	rgxy: başlatıcı artıq işləyir və cavab vermədi; qısayolundan və ya ikonundan istifadə edin
+424	1 giriş
+425	{} giriş
+426	əvvəl
+427	dil
+428	avto (sistem)
+429	dil: {}
+430	dil settings.json da kilidlidir
