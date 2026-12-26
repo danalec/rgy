@@ -23,17 +23,27 @@ pub fn working_directory(args: &[String]) -> Option<String> {
     None
 }
 
-/// Render a systemd user unit (`WantedBy=default.target`, `Restart=on-failure`).
+/// Render a systemd user unit (`WantedBy=default.target`, `Restart=on-failure`,
+/// and no restart for a daemon that exits 2).
+///
+/// Exit 2 is what the daemon answers when it cannot run as it was asked
+/// to — a listen path it cannot take, an index that was never built —
+/// and a restart is not the answer to that. MEASURED on the CachyOS box
+/// on 2026-12-26: a retrieval unit whose `searchctl serve` exited 2 at
+/// once was started again five seconds later by `Restart=on-failure`,
+/// under systemd's default rate limit, 44,278 times in two and a half
+/// days. With `RestartPreventExitStatus=2` the unit fails once, stays
+/// failed, and the reason is in the journal.
 pub fn systemd_unit(binary: &Path, args: &[String], unit_name: &str) -> String {
-    let mut exec = format!("ExecStart={}", quote_systemd(&display_path(binary)));
+    let mut exec = format!("ExecStart={}", systemd_word(&display_path(binary)));
     for arg in args {
         exec.push(' ');
-        exec.push_str(&quote_systemd(arg));
+        exec.push_str(&systemd_word(arg));
     }
 
     // Leave `WorkingDirectory=` unquoted: systemd treats quotes as literal path chars.
     let workdir = match working_directory(args) {
-        Some(dir) => format!("WorkingDirectory={dir}\n"),
+        Some(dir) => format!("WorkingDirectory={}\n", systemd_path(&dir)),
         None => String::new(),
     };
 
@@ -58,6 +68,10 @@ After=default.target
 Type=simple
 {exec}
 {workdir}Restart=on-failure
+# Exit 2 is "I cannot run as I was asked": a restart is not the answer, so the
+# service stays failed and the journal says why. To let it try again:
+#   systemctl --user reset-failed {unit}
+RestartPreventExitStatus=2
 RestartSec=5s
 # Stay invisible to interactive apps, builds, and games:
 Nice=15
@@ -81,6 +95,7 @@ pub fn systemd_socket(socket_path: &str, service_unit: &str) -> String {
     let socket_unit = service_unit
         .strip_suffix(".service")
         .unwrap_or(service_unit);
+    let socket_path = systemd_path(socket_path);
     format!(
         r#"# SPDX-License-Identifier: Apache-2.0
 #
@@ -852,6 +867,46 @@ pub fn reg_add_command_line(binary: &Path, args: &[String], value_name: &str) ->
     )
 }
 
+/// A word of a systemd command line, quoted so that systemd reads it as
+/// it was written.
+///
+/// [`quote_systemd`] keeps the word together and escapes the backslash
+/// and the quote. Inside the quotes systemd still reads two characters
+/// as its own (`systemd.service(5)`, COMMAND LINES): `%` begins a
+/// specifier and `$` a variable — "to pass a literal dollar sign, use
+/// "$$", and a variable nobody set "is treated as an empty string".
+/// MEASURED on the CachyOS box on 2026-12-26, with systemd 262's own
+/// loader (`systemd-analyze --user verify`) and the word as the program:
+/// `"/opt/%h/x"` was read as `/opt/home/danalec/x`, and `"/opt/%%h/x"`
+/// as `/opt/%h/x`. The same loader reads no variable in the program
+/// word, so the `$` half is the manual's and was not driven. Either way
+/// a root named `50%` or `$data` was not the root the daemon was given.
+///
+/// This is systemd's and only systemd's: a dinit service reads its
+/// `command` with no specifier and no variable, and the
+/// `# rgy-command:` line is this tool's own. Both keep
+/// [`quote_systemd`].
+fn systemd_word(word: &str) -> String {
+    let quoted = quote_systemd(word);
+    let mut out = String::with_capacity(quoted.len());
+    for ch in quoted.chars() {
+        match ch {
+            '%' => out.push_str("%%"),
+            '$' => out.push_str("$$"),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// A path setting of a systemd unit: no quotes and no variables, and a
+/// specifier wherever a `%` stands (`systemd.unit(5)` — the same `%%`
+/// as in a command line). Read in the manual: the loader's `verify`
+/// answers nothing about a path setting, so this half was not driven.
+fn systemd_path(setting: &str) -> String {
+    setting.replace('%', "%%")
+}
+
 /// Quote a word with systemd C-style escaping.
 pub(crate) fn quote_systemd(word: &str) -> String {
     let mut out = String::with_capacity(word.len() + 2);
@@ -904,9 +959,50 @@ mod tests {
             "{unit}"
         );
         assert!(unit.contains("Restart=on-failure"), "{unit}");
+        assert!(
+            unit.contains("\nRestartPreventExitStatus=2\n"),
+            "a daemon that exits 2 is not started again: {unit}"
+        );
         assert!(unit.contains("WantedBy=default.target"), "{unit}");
         assert!(unit.contains("[Install]"), "{unit}");
         assert!(unit.contains("[Service]"), "{unit}");
+    }
+
+    /// A root that carries systemd's own characters reaches the daemon
+    /// as it was written — and nowhere else is a `%` doubled.
+    #[test]
+    fn the_unit_keeps_a_root_that_carries_a_percent_and_a_dollar() {
+        let given = args(&["--root", "/home/u/50% $data"]);
+        let unit = systemd_unit(
+            &PathBuf::from("/opt/rgy/bin/searchd"),
+            &given,
+            "rgy-searchd.service",
+        );
+        assert!(
+            unit.contains(
+                "ExecStart=\"/opt/rgy/bin/searchd\" \"--root\" \"/home/u/50%% $$data\"\n"
+            ),
+            "{unit}"
+        );
+        assert!(
+            unit.contains("\nWorkingDirectory=/home/u/50%% $data\n"),
+            "{unit}"
+        );
+        let socket = systemd_socket("/home/u/50%/rgy.sock", "rgy-searchd.service");
+        assert!(
+            socket.contains("\nListenStream=/home/u/50%%/rgy.sock\n"),
+            "{socket}"
+        );
+
+        // dinit reads no specifier and no variable, and the line read back
+        // on OpenRC, runit and SysV is this tool's own.
+        let dinit = dinit_service(&PathBuf::from("/opt/rgy/bin/searchd"), &given, "rgy", None);
+        assert!(dinit.contains("\"/home/u/50% $data\""), "{dinit}");
+        assert!(!dinit.contains("%%"), "{dinit}");
+        assert_eq!(
+            read_back_command(&PathBuf::from("/opt/rgy/bin/searchd"), &given),
+            "\"/opt/rgy/bin/searchd\" \"--root\" \"/home/u/50% $data\""
+        );
     }
 
     #[test]

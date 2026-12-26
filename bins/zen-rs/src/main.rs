@@ -498,6 +498,28 @@ mod tests {
     use rgy_name_core::name_index::Index;
     use rgy_name_core::persist;
 
+    /// A folder of the test's own, taken away when the test ends —
+    /// however it ends. Windows only, like the one test that uses it,
+    /// so the other platforms do not compile a guard nobody constructs.
+    #[cfg(windows)]
+    struct Temp(std::path::PathBuf);
+
+    #[cfg(windows)]
+    impl std::ops::Deref for Temp {
+        type Target = std::path::PathBuf;
+
+        fn deref(&self) -> &std::path::PathBuf {
+            &self.0
+        }
+    }
+
+    #[cfg(windows)]
+    impl Drop for Temp {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
     /// root (listing 0) has "projects" (dir, listing 1) with "notes.txt".
     fn sample_index() -> Index {
         let mut root_names = Vec::new();
@@ -626,6 +648,7 @@ mod tests {
                 .as_nanos()
         ));
         std::fs::create_dir_all(&dir).expect("the root dir");
+        let dir = Temp(dir);
         std::fs::write(dir.join("hello.txt"), b"hello\n").expect("the first file");
         let root_bytes = dir.as_os_str().as_encoded_bytes().to_vec();
 

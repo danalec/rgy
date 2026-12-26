@@ -211,6 +211,9 @@ crate links no external crate, and the path spelling belongs to
   error: the caller counts it as unextracted rather than as empty, so the
   two are not confused.
 
+- `[keyring.rs:linux::store]` (Linux) — **the user has ONE key.** The description is the product's and not the index's, so the key store names the key the kernel already holds (`[keyring.rs:linux::held]`) and mints a secret only where there is none to name. Measured on the CachyOS box on 2026-12-25: a second `key init` took the key from under the first index.
+- `[keyring.rs:linux::store]` (Linux) — **the cradle can be taken away.** A revoked or expired session keyring is not a refusal: the calling thread joins a session keyring of its own and the key is born there. Measured 2026-12-25: `add_key` answered `EKEYREVOKED` (128) in a process a closed ssh login had left behind.
+- `[keyring.rs:linux::take]` (Linux) — **the key is memory.** After a reboot the id names a key that is gone (`[keyring.rs:linux::gone]`), and the reader is told what became of its key and the way back (`rgy key init`, `rgy sync`), not `Required key not available`.
 ## Side Effects
 
 - `[fs.rs:stat_of]` — `CreateFileW`, `GetFileInformationByHandle` and

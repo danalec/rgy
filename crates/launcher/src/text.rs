@@ -1032,6 +1032,10 @@ vocabulary! {
     status_none => "(nothing)", "(nada)";
     rgy_needs_arguments => "the rgy command needs arguments (e.g. /rgy status)",
         "o comando rgy precisa de argumentos (ex.: /rgy status)";
+    // A field is appended after the last one and is never inserted above it:
+    // its index here is the key of every translation catalog
+    // (`scripts/i18n/EGM.md`).
+    daemon_stop_refused => "the daemon was not stopped", "o daemon não foi parado";
 }
 
 /// Program owning the displayed UI.

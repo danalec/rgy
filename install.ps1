@@ -44,6 +44,9 @@
     .\install.ps1 -NoAutostart
 
 .EXAMPLE
+    .\install.ps1 -NoPath
+
+.EXAMPLE
     .\install.ps1 -Activate
 
 .EXAMPLE
@@ -167,6 +170,12 @@ $Version = 'rgy-v0.9.0'
 $SkipChecksum = $false
 $NoAutostart = $false
 $NoLauncher = $false
+$NoPath = $false
+# The document rule's state, assigned where the rule is used: the record
+# file, and whether the folder already holds rgy's programs (an
+# installation). Initialized here because StrictMode refuses an unset one.
+$docRecord = ''
+$docInstallation = $false
 $Activate = $false
 $Uninstall = $false
 $DryRun = $false
@@ -176,10 +185,17 @@ $Mode = ''
 # named by the caller.
 $Build = 'auto'
 
-Read-RgyOptions -Switches @{ "skipchecksum" = "SkipChecksum"; "noautostart" = "NoAutostart"; "nolauncher" = "NoLauncher"; "activate" = "Activate"; "uninstall" = "Uninstall"; "dryrun" = "DryRun"; "yes" = "Yes" } `
+Read-RgyOptions -Switches @{ "skipchecksum" = "SkipChecksum"; "noautostart" = "NoAutostart"; "nolauncher" = "NoLauncher"; "nopath" = "NoPath"; "activate" = "Activate"; "uninstall" = "Uninstall"; "dryrun" = "DryRun"; "yes" = "Yes" } `
                 -Values   @{ "installdir" = "InstallDir"; "baseurl" = "BaseUrl"; "version" = "Version"; "build" = "Build"; "mode" = "Mode" } `
                 -Positionals @{ } `
                 -Arguments $args
+
+# Refused before anything is touched: every path below starts from the
+# install directory, and an empty one names no folder at all.
+if ([string]::IsNullOrEmpty([string]$InstallDir)) {
+    [Console]::Error.Write("-InstallDir is empty: name the folder rgy goes into, or comes out of`n")
+    exit 2
+}
 
 # A build that does not exist is refused before anything else, with the
 # parser's exit code: it is an option value the script does not know. The
@@ -209,6 +225,87 @@ switch ($Mode) {
     }
 }
 
+# Whether the document at <rel> -- a path relative to the install
+# directory, `README.md` or `docs/<rel>` -- is rgy's. It is rgy's when the
+# previous record names it, or when there is no record and the folder was
+# already an installation: a folder that holds rgy's programs got its
+# documents from an install older than the record, and those must upgrade
+# silently. Measured on 2026-12-26, on both hosts: an install into a
+# folder that held the user's own README.md, LICENSE and COPYING
+# overwrote all three without a word. The state is $script:docRecord and
+# $script:docInstallation, assigned before anything is copied or taken
+# out; install and uninstall share this one rule.
+function Test-RgyDocIsOurs([string]$rel) {
+    if (Test-Path -LiteralPath $script:docRecord -PathType Leaf) {
+        foreach ($line in @(Get-Content -LiteralPath $script:docRecord)) {
+            if ($line -ceq $rel) { return $true }
+        }
+        return $false
+    }
+    return $script:docInstallation
+}
+
+# Take out the file a record line names, when it is there as a file, and
+# answer 1; answer 0 when it is not there, or when the line is not the
+# install's: a path that is absolute or climbs with `..` is never
+# followed, because the record is a file the user can edit. Used by the
+# uninstall and by the install's upgrade step, so the rule is written
+# once.
+function Remove-RgyDocFile([string]$Dir, [string]$rel) {
+    if ([string]::IsNullOrWhiteSpace($rel)) { return 0 }
+    if ([IO.Path]::IsPathRooted($rel)) { return 0 }
+    [char[]]$seps = [IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar
+    foreach ($seg in $rel.Split($seps)) {
+        if ($seg -eq '..') { return 0 }
+    }
+    $path = Join-Path $Dir $rel
+    if (Test-Path -LiteralPath $path -PathType Leaf) {
+        Remove-Item -LiteralPath $path -Force
+        return 1
+    }
+    return 0
+}
+
+# Try the folders a set of record lines sat in, deepest first, each only
+# once it is empty, and `docs` itself last. Only the folders under `docs`
+# are tried -- a root document sat in the install directory, which is
+# never removed -- and a line that is absolute or climbs with `..` is
+# skipped, as in Remove-RgyDocFile. Used by the uninstall and by the
+# install's upgrade step, so the rule is written once.
+function Remove-RgyDocFolders([string]$Dir, [string[]]$lines) {
+    $docs = Join-Path $Dir 'docs'
+    $parents = @{}
+    foreach ($rel in $lines) {
+        if ([string]::IsNullOrWhiteSpace($rel)) { continue }
+        if ([IO.Path]::IsPathRooted($rel)) { continue }
+        [char[]]$seps = [IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar
+        $climbs = $false
+        foreach ($seg in $rel.Split($seps)) {
+            if ($seg -eq '..') { $climbs = $true }
+        }
+        if ($climbs) { continue }
+        $norm = $rel.Replace([IO.Path]::DirectorySeparatorChar, '/')
+        if (-not $norm.StartsWith('docs/')) { continue }
+        $folder = Split-Path -Parent (Join-Path $Dir $norm)
+        while ($folder -and $folder.StartsWith($docs) -and $folder -ne $docs) {
+            $parents[$folder] = $true
+            $folder = Split-Path -Parent $folder
+        }
+    }
+    # Deepest first, docs itself last, each removed only when nothing is
+    # left in it.
+    foreach ($folder in ($parents.Keys | Sort-Object { $_.Length } -Descending)) {
+        if (-not (Test-Path -LiteralPath $folder -PathType Container)) { continue }
+        if (@(Get-ChildItem -LiteralPath $folder -Force).Count -eq 0) {
+            Remove-Item -LiteralPath $folder -Force
+        }
+    }
+    if ((Test-Path -LiteralPath $docs -PathType Container) -and
+        (@(Get-ChildItem -LiteralPath $docs -Force).Count -eq 0)) {
+        Remove-Item -LiteralPath $docs -Force
+    }
+}
+
 # -Uninstall takes out exactly what install put in.
 #
 # The install is four things: the login entries, the binaries and documents
@@ -219,8 +316,33 @@ switch ($Mode) {
 # The autostart tool removes both entries in one call -- the daemon's and
 # the launcher's -- and says so in its own words. A missing tool is not an
 # error: an install with -NoAutostart wrote no entries to remove.
+#
+# A folder that holds none of rgy's programs is not an installation, and
+# nothing in it is the installer's: its `docs` folder is not the installer's
+# to take. The unix twin measured it on 2026-12-26 -- a folder that never
+# held rgy lost its `docs` whole and the uninstall still said "Uninstalled
+# rgy". The profile folder is an installation like any other when it holds
+# the programs, and its own files stay because of the record -- which names
+# the root documents too, not only the docs tree; an empty -InstallDir is
+# refused before anything is touched. An install older than the record has
+# no record: its root documents go by the names the old installers copied,
+# and its docs folder is left alone and said so.
 function Remove-RgyInstallation {
     param([string]$Dir)
+
+    $script:docRecord = Join-Path $Dir '.rgy-installed-docs'
+
+    # The same installation note the install takes, through the same rule:
+    # a folder that holds none of rgy's programs is not an installation.
+    $script:docInstallation = $false
+    foreach ($f in @('searchctl.exe', 'searchd.exe', 'rgy-autostart.exe', 'rgy-launch.exe', 'rgxy.exe', 'rgy.exe')) {
+        if (Test-Path -LiteralPath (Join-Path $Dir $f)) { $script:docInstallation = $true }
+    }
+    if (-not $script:docInstallation) {
+        [Console]::Error.Write("No rgy in $Dir, so nothing was removed.`n")
+        $script:UninstallRefused = $true
+        return
+    }
 
     $tool = Join-Path $Dir 'rgy-autostart.exe'
     if (Test-Path -LiteralPath $tool -PathType Leaf) {
@@ -244,31 +366,81 @@ function Remove-RgyInstallation {
     }
 
     $removed = 0
-    foreach ($f in @('searchctl.exe', 'searchd.exe', 'rgy-autostart.exe', 'rgy-launch.exe', 'rgxy.exe', 'rgy.exe',
-                     'README.md', 'MANUAL.md', 'FORMATS.md', 'COPYING', 'NOTICE',
-                     'LICENSE', 'LICENSE-COMMERCIAL')) {
+    foreach ($f in @('searchctl.exe', 'searchd.exe', 'rgy-autostart.exe', 'rgy-launch.exe',
+                     'rgxy.exe', 'rgy.exe')) {
         $p = Join-Path $Dir $f
         if (Test-Path -LiteralPath $p) {
             Remove-Item -LiteralPath $p -Force
             $removed++
         }
     }
-    $docs = Join-Path $Dir 'docs'
-    if (Test-Path -LiteralPath $docs -PathType Container) {
-        Remove-Item -LiteralPath $docs -Recurse -Force
+
+    if (Test-Path -LiteralPath $script:docRecord -PathType Leaf) {
+        # The documents go by the record: each line that is a file comes
+        # out, then the folders of the `docs/...` lines, deepest first and
+        # only when empty, then `docs` itself, then the record file.
+        $ndocs = 0
+        $lines = @(Get-Content -LiteralPath $script:docRecord)
+        foreach ($rel in $lines) {
+            $ndocs += Remove-RgyDocFile -Dir $Dir -rel $rel
+        }
+        Remove-RgyDocFolders -Dir $Dir -lines $lines
+        Remove-Item -LiteralPath $script:docRecord -Force
+        Write-Host "Removed $ndocs documents from $Dir."
+        # What the record does not name stays, and is said: measured on
+        # 2026-12-26, on both hosts -- after an upgrade from an
+        # installation older than the record, the uninstall left
+        # docs/release-0.9.0.md and docs/tui.md behind and said only how
+        # many documents it removed. The no-record case below keeps its
+        # own sentence on stderr. The noun follows the count -- measured
+        # on 2026-12-26: with one user file under docs both twins printed
+        # "1 files".
+        $docs = Join-Path $Dir 'docs'
+        if (Test-Path -LiteralPath $docs -PathType Container) {
+            $left = @(Get-ChildItem -LiteralPath $docs -Recurse -File -Force).Count
+            $word = if ($left -eq 1) { 'file' } else { 'files' }
+            Write-Host ("The folder $docs still holds $left $word this install has no " +
+                "record of; they were left alone.")
+        }
+    } else {
+        # No record: an install older than the record. The root documents
+        # go by name -- only the names installers before the record
+        # copied, never PRIVACY.md -- each taken only when the shared rule
+        # says it is rgy's (no record, and the folder is an installation,
+        # or the uninstall would have refused above), and the docs folder
+        # is left alone and said so.
+        foreach ($f in @('README.md', 'MANUAL.md', 'FORMATS.md', 'COPYING', 'NOTICE',
+                         'LICENSE', 'LICENSE-COMMERCIAL')) {
+            if (Test-RgyDocIsOurs $f) {
+                $p = Join-Path $Dir $f
+                if (Test-Path -LiteralPath $p) {
+                    Remove-Item -LiteralPath $p -Force
+                    $removed++
+                }
+            }
+        }
+        $docs = Join-Path $Dir 'docs'
+        if (Test-Path -LiteralPath $docs -PathType Container) {
+            [Console]::Error.Write("The folder $docs was left alone: this install has no record " +
+                "of what was put in it.`n")
+        }
     }
     Write-Host "Removed $removed rgy files from $Dir."
 
     # The exact entry install prepended, and only that one. The user PATH
     # is split on ';' and compared entry by entry, because a substring
     # check would also match a directory whose name merely starts with it.
-    $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-    if ($userPath -and (($userPath -split ';') -contains $Dir)) {
-        $entries = @($userPath -split ';' | Where-Object { $_ -and $_ -ne $Dir })
-        [Environment]::SetEnvironmentVariable('Path', ($entries -join ';'), 'User')
-        Write-Host "Removed $Dir from the user PATH (open a new terminal to pick it up)."
+    if ($NoPath) {
+        Write-Host "The PATH was left alone (-NoPath)."
     } else {
-        Write-Host "$Dir is not on the user PATH."
+        $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+        if ($userPath -and (($userPath -split ';') -contains $Dir)) {
+            $entries = @($userPath -split ';' | Where-Object { $_ -and $_ -ne $Dir })
+            [Environment]::SetEnvironmentVariable('Path', ($entries -join ';'), 'User')
+            Write-Host "Removed $Dir from the user PATH (open a new terminal to pick it up)."
+        } else {
+            Write-Host "$Dir is not on the user PATH."
+        }
     }
     Write-Host "Uninstalled rgy from $Dir."
 }
@@ -379,7 +551,12 @@ function Invoke-RgyRegisterDaemon {
 }
 
 if ($Uninstall) {
+    # The function's own output is the tool's output and stays on the
+    # console, so the refusal is a flag and not a return value: the exit is
+    # 1 when the folder was refused, as it is for the unix twin.
+    $script:UninstallRefused = $false
     Remove-RgyInstallation -Dir $InstallDir
+    if ($script:UninstallRefused) { exit 1 }
     exit 0
 }
 
@@ -480,14 +657,47 @@ $url = "$BaseUrl/$Version/$asset"
 $tmp = Join-Path $env:TEMP "rgy-install-$asset"
 
 Write-Host "Downloading $url ..." -ForegroundColor Cyan
-try {
-    Invoke-WebRequest -Uri $url -OutFile $tmp -UseBasicParsing
-} catch {
-    # The same line and the same exit code the .sh twin prints: the
-    # archive is not there, and nothing was installed.
-    Remove-Item $tmp -Force -ErrorAction SilentlyContinue
-    [Console]::Error.Write("the download failed`n")
-    exit 1
+# The same sentences the .sh twin prints, and the URL is on the line
+# above. A transfer that is cut off is tried again, up to 4 attempts in
+# all -- measured on 2026-12-26 against a local server that resets large
+# transfers at random: 2 of 6 downloads of the 74 MB archive were cut off
+# (Invoke-WebRequest: "Unable to read data from the transport connection:
+# An existing connection was forcibly closed by the remote host"), and
+# the installer failed at once. An answer from the server that the
+# archive is not there -- the caught error carries an HTTP response with
+# a 4xx/5xx status -- is NOT retried: retrying a 404 would only delay the
+# same refusal.
+$attempt = 1
+while ($true) {
+    try {
+        Invoke-WebRequest -Uri $url -OutFile $tmp -UseBasicParsing
+        break
+    } catch {
+        # A property that may be absent is read through PSObject, never
+        # directly: under Set-StrictMode -Version Latest a direct read of
+        # a missing property throws inside the catch -- measured on
+        # 2026-12-26 on the Windows host, against the server that resets
+        # at random: 2 installs of 8 died with "The property 'Response'
+        # cannot be found on this object" and none was retried. The 404
+        # path is right: that exception carries .Response.
+        $response = $_.Exception.PSObject.Properties['Response']
+        if ($null -ne $response -and $null -ne $response.Value) {
+            # An HTTP answer: the archive is not there, and nothing was
+            # installed -- the same line and exit code as the .sh twin.
+            Remove-Item $tmp -Force -ErrorAction SilentlyContinue
+            [Console]::Error.Write("the download failed`n")
+            exit 1
+        }
+        if ($attempt -ge 4) {
+            Remove-Item $tmp -Force -ErrorAction SilentlyContinue
+            [Console]::Error.Write("the download failed`n")
+            exit 1
+        }
+        Remove-Item $tmp -Force -ErrorAction SilentlyContinue
+        $attempt++
+        [Console]::Error.Write("The download was cut off; trying again ($attempt of 4).`n")
+        Start-Sleep -Seconds 1
+    }
 }
 
 if (-not $SkipChecksum) {
@@ -603,6 +813,19 @@ if ($Build -eq 'auto') {
 if ($tier -eq 'portable') { $bins = $root } else { $bins = Join-Path $root $tier }
 Write-Host "The $tier build is installed: $why"
 
+# The document rule's state, noted before anything is copied into the
+# folder -- before the binaries too: a folder that already holds rgy's
+# programs is an installation, and its documents came from an install
+# older than the record, so they must upgrade silently. Noted after the
+# binaries, every first install would look like an upgrade and a user's
+# own document would be overwritten as if it were rgy's.
+$script:docRecord = Join-Path $InstallDir '.rgy-installed-docs'
+$script:docInstallation = $false
+foreach ($f in @('searchctl.exe', 'searchd.exe', 'rgy-autostart.exe', 'rgy-launch.exe',
+                 'rgxy.exe', 'rgy.exe')) {
+    if (Test-Path -LiteralPath (Join-Path $InstallDir $f)) { $script:docInstallation = $true }
+}
+
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 foreach ($exe in @('searchctl.exe', 'searchd.exe', 'rgy-autostart.exe', 'rgxy.exe')) {
     $src = Join-Path $bins $exe
@@ -624,14 +847,36 @@ if (Test-Path -LiteralPath $launchHelper -PathType Leaf) {
 # The documents are the archive's own, and they are at its root: a tuned
 # build's folder holds binaries and nothing else. They are looked for there
 # first, and in the tree when the release packed them in a subdirectory.
+#
+# What becomes of each one: a target that is already there and is not
+# rgy's is left alone and said -- measured on 2026-12-26, on both hosts: an
+# install into a folder that held the user's own README.md, LICENSE and
+# COPYING overwrote all three without a word. Everything copied goes on
+# the new record, which names the root documents as `README.md` and the
+# docs tree as `docs/<rel>`, both relative to the install directory, with
+# `/` separators.
+$newRecord = @()
+$leftAlone = @()
 foreach ($doc in @('README.md', 'MANUAL.md', 'FORMATS.md', 'COPYING', 'NOTICE',
-                   'LICENSE', 'LICENSE-COMMERCIAL')) {
+                   'LICENSE', 'LICENSE-COMMERCIAL', 'PRIVACY.md')) {
     $src = Join-Path $root $doc
     if (-not (Test-Path -LiteralPath $src -PathType Leaf)) {
         $found = Find-InStaging $doc
         if ($found) { $src = $found.FullName }
     }
-    if (Test-Path -LiteralPath $src -PathType Leaf) { Copy-Item -LiteralPath $src -Destination $InstallDir -Force }
+    if (-not (Test-Path -LiteralPath $src -PathType Leaf)) { continue }
+    $target = Join-Path $InstallDir $doc
+    if (Test-Path -LiteralPath $target) {
+        if (Test-RgyDocIsOurs $doc) {
+            Copy-Item -LiteralPath $src -Destination $target -Force
+            $newRecord += $doc
+        } else {
+            $leftAlone += $doc
+        }
+        continue
+    }
+    Copy-Item -LiteralPath $src -Destination $target -Force
+    $newRecord += $doc
 }
 
 # The picture the README shows travels with it.
@@ -640,12 +885,81 @@ foreach ($doc in @('README.md', 'MANUAL.md', 'FORMATS.md', 'COPYING', 'NOTICE',
 # behind has a README with a hole in it -- and a README that shows nothing
 # is a README that says less than the window does. The path inside the
 # install is the one the README uses, so the link works where the README
-# is.
+# is. The tree is copied file by file, so a target that is not rgy's can
+# be left alone, and the parent folder is made as needed.
 $docs = Join-Path $root 'docs'
 if (Test-Path $docs) {
-    $target = Join-Path $InstallDir 'docs'
-    New-Item -ItemType Directory -Force -Path $target | Out-Null
-    Copy-Item -Path (Join-Path $docs '*') -Destination $target -Recurse -Force
+    foreach ($file in @(Get-ChildItem -LiteralPath $docs -Recurse -File)) {
+        $rel = [IO.Path]::GetRelativePath($docs, $file.FullName)
+        $rel = $rel.Replace([IO.Path]::DirectorySeparatorChar, '/')
+        $target = Join-Path (Join-Path $InstallDir 'docs') $rel
+        if (Test-Path -LiteralPath $target) {
+            if (Test-RgyDocIsOurs "docs/$rel") {
+                New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+                Copy-Item -LiteralPath $file.FullName -Destination $target -Force
+                $newRecord += "docs/$rel"
+            } else {
+                $leftAlone += "docs/$rel"
+            }
+            continue
+        }
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+        Copy-Item -LiteralPath $file.FullName -Destination $target -Force
+        $newRecord += "docs/$rel"
+    }
+}
+
+# What the previous install put in and this release does not carry is
+# taken out, with the folders of the dropped `docs/...` paths -- measured
+# on 2026-12-26, on both hosts: an upgrade to a release that carried two
+# documents fewer left the two old documents installed, and the uninstall
+# then left them behind with the docs folder, so a folder that started
+# empty did not return to empty.
+$tookOut = 0
+$dropped = @()
+if (Test-Path -LiteralPath $script:docRecord -PathType Leaf) {
+    foreach ($rel in @(Get-Content -LiteralPath $script:docRecord)) {
+        if ([string]::IsNullOrWhiteSpace($rel)) { continue }
+        if ($newRecord -ccontains $rel) { continue }
+        $dropped += $rel
+        $tookOut += Remove-RgyDocFile -Dir $InstallDir -rel $rel
+    }
+}
+if ($dropped.Count -gt 0) {
+    Remove-RgyDocFolders -Dir $InstallDir -lines $dropped
+}
+if ($tookOut -ne 0) {
+    # The noun follows the count, as in the uninstall's still-holds
+    # sentence -- measured on 2026-12-26 with the round-trip driver's fake
+    # release: one dropped document printed "Took out 1 documents" on both
+    # hosts.
+    $word = if ($tookOut -eq 1) { 'document' } else { 'documents' }
+    Write-Host ("Took out $tookOut $word the previous install put in " +
+        "and this release does not carry.")
+}
+
+# The record is written by every install -- one path per line, relative to
+# the install directory, in ordinal order with LF line endings and no BOM
+# -- and removed when this one put in no document at all. WriteAllText
+# with a BOM-less UTF8 encoding and `n is the LF the .sh twin's sort
+# writes; Set-Content would write CRLF, a byte the twin does not write,
+# and Sort-Object would sort in the culture's order and not the ordinal
+# one the twin's LC_ALL=C sort writes.
+if ($newRecord.Count -gt 0) {
+    $sorted = [string[]]$newRecord
+    [Array]::Sort($sorted, [StringComparer]::Ordinal)
+    $text = ($sorted -join "`n") + "`n"
+    [IO.File]::WriteAllText($script:docRecord, $text, [Text.UTF8Encoding]::new($false))
+} else {
+    Remove-Item -LiteralPath $script:docRecord -Force -ErrorAction SilentlyContinue
+}
+
+if ($leftAlone.Count -gt 0) {
+    $sortedAlone = [string[]]$leftAlone
+    [Array]::Sort($sortedAlone, [StringComparer]::Ordinal)
+    $names = $sortedAlone -join ', '
+    Write-Host ("Left alone, because they were there before rgy and are not rgy's: $names. " +
+        "rgy's documents of those names are not installed.")
 }
 
 # user PATH (idempotent prepend)
@@ -656,7 +970,9 @@ if (Test-Path $docs) {
 # it wrote -- a pair of twins that answer the same question in two
 # different words is a pair nobody can compare.
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-if (($userPath -split ';') -notcontains $InstallDir) {
+if ($NoPath) {
+    Write-Host "The PATH was left alone (-NoPath)."
+} elseif (($userPath -split ';') -notcontains $InstallDir) {
     [Environment]::SetEnvironmentVariable('Path', "$InstallDir;$userPath", 'User')
     Write-Host "Added $InstallDir to the user PATH (open a new terminal to pick it up)." -ForegroundColor Yellow
 } else {

@@ -555,4 +555,36 @@ mod tests {
             "there is no dep-info, so there is no record"
         );
     }
+
+    #[test]
+    fn a_test_makes_no_folder_of_its_own_under_the_temp_dir() {
+        // A folder a test makes by hand is swept by a line the test has to
+        // reach. Measured on the CachyOS box on 2026-12-26: the suite's run
+        // that failed at the build-first guard left `rgy-service-log-<pid>`
+        // in `/tmp`, because the daemon's log test made its folder by name
+        // and swept it at its end. A folder of `fixture_dir` is taken away
+        // when the test unwinds. This file is where the helper lives, so it
+        // is the one file the reading leaves out.
+        let tests = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut by_hand = Vec::new();
+        for entry in std::fs::read_dir(tests).expect("the tests folder is there") {
+            let path = entry.expect("an entry").path();
+            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            if name == "harness.rs" || path.extension().and_then(|e| e.to_str()) != Some("rs") {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).expect("a test file is text");
+            for (n, line) in text.lines().enumerate() {
+                if line.contains("temp_dir()") || line.contains("remove_dir_all(") {
+                    by_hand.push(format!("{}:{}: {}", name, n + 1, line.trim()));
+                }
+            }
+        }
+        assert!(
+            by_hand.is_empty(),
+            "a test makes no folder of its own under the temp dir; it takes one from \
+             `fixture_dir`, which removes it on drop: {}",
+            by_hand.join(" | ")
+        );
+    }
 }

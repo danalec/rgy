@@ -31,7 +31,31 @@ const FIELD_SIGNATURE: u8 = 8;
 const RX_CAP: usize = 4096;
 /// Large enough for a `GetAll` carrying the three icon sizes, the tooltip
 /// and every property, with no allocation at the reply site.
-const TX_CAP: usize = 16384;
+///
+/// The icons are the bulk of it, and they are in it twice: the three
+/// sizes are `IconPixmap`, and `ToolTip` carries a copy of its own. The
+/// size is not a guess — a reply that does not fit is not sent, and the
+/// tray takes its own refusal for a dead bus — so it is read from the
+/// reply itself: [`send_room`] is what the test measures the widest
+/// language's reply against. MEASURED on the CachyOS box on 2026-12-25:
+/// 17,408 bytes in English and 17,510 in the widest of the 126 languages
+/// the product speaks, against the 16,384 this buffer used to have. The
+/// room left over is for the words, which grow when a language does.
+const TX_CAP: usize = 24576;
+/// How long the bus has to answer — the handshake's line, a method's
+/// reply — or to take what is written to it.
+///
+/// A bus that is there answers in well under a millisecond; a login is
+/// the busiest moment of a session, and the tray is taken at startup, so
+/// the budget is seconds and not milliseconds. A bus that says nothing
+/// for this long is a bus that will not answer at all, and the tray is
+/// better given up than waited for: every one of these waits runs on the
+/// thread that draws the window, and a wait with no end is a launcher
+/// that never appears. MEASURED on the CachyOS box on 2026-12-25: with a
+/// bus that said nothing, the handshake's line, `Hello`'s reply and a
+/// write to a bus that had stopped reading were each still waiting after
+/// three seconds — and had nothing ahead of them but more waiting.
+const WAIT_MS: u64 = 2000;
 const ERROR_CAP: usize = 112;
 
 /// A fixed-capacity error message.
@@ -823,6 +847,47 @@ fn encode_method_call(
     encode_message(buf, METHOD_CALL, 0, serial, &fields, body_sig, body)
 }
 
+/// How many bytes one reply has room to be.
+#[cfg(test)]
+pub(crate) fn send_room() -> usize {
+    TX_CAP
+}
+
+/// An incoming method call, written the way the bus writes one: with the
+/// sender a reply has to be addressed to.
+#[allow(clippy::too_many_arguments)]
+#[cfg(test)]
+pub(crate) fn an_incoming_call(
+    buf: &mut [u8],
+    serial: u32,
+    sender: &str,
+    path: &str,
+    interface: &str,
+    member: &str,
+    body_sig: &str,
+    body: impl FnOnce(&mut Encoder),
+) -> Result<usize, Error> {
+    let fields = [
+        Field {
+            code: FIELD_PATH,
+            value: FieldValue::ObjectPath(path),
+        },
+        Field {
+            code: FIELD_INTERFACE,
+            value: FieldValue::Str(interface),
+        },
+        Field {
+            code: FIELD_MEMBER,
+            value: FieldValue::Str(member),
+        },
+        Field {
+            code: FIELD_SENDER,
+            value: FieldValue::Str(sender),
+        },
+    ];
+    encode_message(buf, METHOD_CALL, 0, serial, &fields, body_sig, body)
+}
+
 /// The session bus's name for this connection, copied into a fixed buffer.
 #[derive(Clone, Copy)]
 pub struct BusName {
@@ -1102,7 +1167,15 @@ fn sockaddr_for(address: &BusAddress) -> Result<(x::SockaddrUn, u32), Error> {
 }
 
 fn connect_address(address: &BusAddress) -> Result<c_int, Error> {
-    let fd = unsafe { x::socket(x::AF_UNIX, x::SOCK_STREAM | x::SOCK_CLOEXEC, 0) };
+    // Linux: the socket never waits, not for its own connect. FreeBSD: the
+    // connect is the blocking one it always was — a non-blocking connect
+    // there is a behaviour this house has not measured — and the socket
+    // is made not to wait once it is connected.
+    #[cfg(target_os = "linux")]
+    let kind = x::SOCK_STREAM | x::SOCK_CLOEXEC | x::SOCK_NONBLOCK;
+    #[cfg(target_os = "freebsd")]
+    let kind = x::SOCK_STREAM | x::SOCK_CLOEXEC;
+    let fd = unsafe { x::socket(x::AF_UNIX, kind, 0) };
     if fd < 0 {
         return Err(Error::new("the D-Bus socket could not be opened"));
     }
@@ -1115,33 +1188,212 @@ fn connect_address(address: &BusAddress) -> Result<c_int, Error> {
             return Err(reason);
         }
     };
-    if unsafe { x::connect(fd, &addr, len) } != 0 {
+    #[cfg(target_os = "linux")]
+    let connected = connect_without_waiting(fd, &addr, len, deadline_in(WAIT_MS));
+    #[cfg(target_os = "freebsd")]
+    let connected = if unsafe { x::connect(fd, &addr, len) } == 0 {
+        Ok(())
+    } else {
+        Err(Error::new("could not connect to the D-Bus socket"))
+    };
+    if let Err(reason) = connected {
         unsafe {
             x::close(fd);
         }
-        return Err(Error::new("could not connect to the D-Bus socket"));
+        return Err(reason);
+    }
+    #[cfg(target_os = "freebsd")]
+    if let Err(reason) = never_blocking(fd) {
+        unsafe {
+            x::close(fd);
+        }
+        return Err(reason);
     }
     Ok(fd)
 }
 
-fn write_all_fd(fd: c_int, bytes: &[u8]) -> Result<(), Error> {
-    let mut sent = 0usize;
-    while sent < bytes.len() {
-        let remaining = &bytes[sent..];
-        let written = unsafe { x::write(fd, remaining.as_ptr().cast::<c_void>(), remaining.len()) };
-        if written <= 0 {
-            return Err(Error::new("the D-Bus socket could not be written"));
+/// Connect a socket that does not wait, asking again until `deadline`.
+///
+/// A connect on a Unix socket is done in the call or is refused for now:
+/// there is no "in progress" to wait for. MEASURED on the CachyOS box on
+/// 2026-12-25, against a listener with a backlog of one that accepted
+/// nothing: two connects were taken, the ones after them answered
+/// `EAGAIN`, and the blocking connect of the same socket was still
+/// waiting four seconds later. So `EAGAIN` is asked again, a little
+/// later, until the budget is spent — and a bus whose ear is full is
+/// given up like one that says nothing.
+///
+/// Only Linux comes here: FreeBSD's connect is the blocking one, and its
+/// deadline is kept after it ([`never_blocking`]). The FreeBSD build
+/// reads this as the dead code it is there — the cross-target clippy on
+/// the box said so.
+#[cfg(target_os = "linux")]
+fn connect_without_waiting(
+    fd: c_int,
+    addr: &x::SockaddrUn,
+    len: u32,
+    deadline: u64,
+) -> Result<(), Error> {
+    let mut pause_ms = 2u64;
+    loop {
+        // SAFETY: the address is as long as `len` says, for as long as the call.
+        if unsafe { x::connect(fd, addr, len) } == 0 {
+            return Ok(());
         }
-        sent += written as usize;
+        let error = x::last_error();
+        if error != x::EAGAIN && error != x::EINTR {
+            return Err(Error::new("could not connect to the D-Bus socket"));
+        }
+        let Some(left) = deadline
+            .checked_sub(x::monotonic_ms())
+            .filter(|left| *left > 0)
+        else {
+            return Err(Error::new(
+                "the D-Bus bus did not take the connection in time",
+            ));
+        };
+        // A wedged daemon's ear does not open on a schedule; the pause
+        // doubles so the asking costs less the longer it goes unanswered.
+        let pause = pause_ms.min(left).min(50);
+        pause_ms = (pause_ms * 2).min(50);
+        wait_a_while(pause);
+    }
+}
+
+/// Pause for `ms` milliseconds.
+///
+/// A poll with nothing in it is a sleep on every Unix: the entry whose
+/// descriptor is -1 is ignored and the timeout is kept. It asks no call
+/// of the platform that the waits do not already ask. It is
+/// [`connect_without_waiting`]'s, and Linux's with it.
+#[cfg(target_os = "linux")]
+fn wait_a_while(ms: u64) {
+    let mut nothing = x::pollfd {
+        fd: -1,
+        events: 0,
+        revents: 0,
+    };
+    // SAFETY: one entry, and it is as long as it says.
+    unsafe {
+        x::poll(&mut nothing, 1, ms.min(i32::MAX as u64) as c_int);
+    }
+}
+
+/// Make a connected socket answer "would block" instead of waiting.
+///
+/// Only FreeBSD comes here: its connect is the blocking one, and this is
+/// what makes everything after it askable with a deadline ([`ready_by`]).
+/// A deadline on a socket that waits by itself is a deadline the socket
+/// never comes back to honour.
+#[cfg(target_os = "freebsd")]
+fn never_blocking(fd: c_int) -> Result<(), Error> {
+    // SAFETY: `fd` is a descriptor this module opened, and both commands
+    // take exactly what they are given.
+    let flags = unsafe { x::fcntl(fd, x::F_GETFL, 0) };
+    let set = if flags >= 0 {
+        unsafe { x::fcntl(fd, x::F_SETFL, flags | x::O_NONBLOCK) }
+    } else {
+        -1
+    };
+    if set < 0 {
+        return Err(Error::new("the D-Bus socket could not be made to answer"));
     }
     Ok(())
 }
 
-fn read_line_fd(fd: c_int, out: &mut [u8]) -> Result<usize, Error> {
+/// The moment, in the clock's milliseconds, `ms` from now.
+fn deadline_in(ms: u64) -> u64 {
+    x::monotonic_ms().saturating_add(ms)
+}
+
+/// Whether `fd` is ready the way `events` asks before `deadline` passes.
+///
+/// The hangup counts as ready: a socket whose other end went away has no
+/// data coming, and the read or the write that follows is what says so.
+pub(crate) fn ready_by(
+    fd: c_int,
+    events: core::ffi::c_short,
+    deadline: u64,
+) -> Result<bool, Error> {
+    loop {
+        let Some(left) = deadline
+            .checked_sub(x::monotonic_ms())
+            .filter(|left| *left > 0)
+        else {
+            return Ok(false);
+        };
+        let mut waiting = x::pollfd {
+            fd,
+            events,
+            revents: 0,
+        };
+        let ready = unsafe { x::poll(&mut waiting, 1, left.min(i32::MAX as u64) as c_int) };
+        if ready < 0 {
+            if x::last_error() == x::EINTR {
+                continue;
+            }
+            return Err(Error::new("the D-Bus socket could not be waited for"));
+        }
+        let hangup = (x::POLLERR | x::POLLHUP) as core::ffi::c_short;
+        return Ok(ready > 0 && waiting.revents & (events | hangup) != 0);
+    }
+}
+
+/// Write all of `bytes`, waiting for room until `deadline`.
+fn write_all_by(fd: c_int, bytes: &[u8], deadline: u64) -> Result<(), Error> {
+    let mut sent = 0usize;
+    while sent < bytes.len() {
+        let rest = &bytes[sent..];
+        // SAFETY: the slice is as long as it says, for as long as the call.
+        let written = unsafe { x::write(fd, rest.as_ptr().cast::<c_void>(), rest.len()) };
+        if written > 0 {
+            sent += written as usize;
+            continue;
+        }
+        let error = x::last_error();
+        if written < 0 && error == x::EINTR {
+            continue;
+        }
+        if written < 0 && error == x::EAGAIN {
+            match ready_by(fd, x::POLLOUT, deadline) {
+                Ok(true) => continue,
+                Ok(false) => {
+                    return Err(Error::new(
+                        "the D-Bus bus did not take what was written to it in time",
+                    ));
+                }
+                Err(reason) => return Err(reason),
+            }
+        }
+        return Err(Error::new("the D-Bus socket could not be written"));
+    }
+    Ok(())
+}
+
+/// Read one line of the handshake, ending before its `\r\n`, by `deadline`.
+fn read_line_by(fd: c_int, out: &mut [u8], deadline: u64) -> Result<usize, Error> {
     let mut len = 0usize;
     loop {
+        match ready_by(fd, x::POLLIN, deadline) {
+            Ok(true) => {}
+            Ok(false) => {
+                return Err(Error::new(
+                    "the D-Bus bus did not finish the handshake in time",
+                ));
+            }
+            Err(reason) => return Err(reason),
+        }
         let mut byte = 0u8;
+        // SAFETY: one byte is asked for and one byte is there to hold it.
         let read = unsafe { x::read(fd, (&mut byte as *mut u8).cast::<c_void>(), 1) };
+        if read < 0 {
+            let error = x::last_error();
+            // Readiness that came to nothing, and a signal in between:
+            // neither is an answer, and the deadline is still ahead.
+            if error == x::EAGAIN || error == x::EINTR {
+                continue;
+            }
+        }
         if read <= 0 {
             return Err(Error::new("the D-Bus handshake closed the connection"));
         }
@@ -1157,7 +1409,11 @@ fn read_line_fd(fd: c_int, out: &mut [u8]) -> Result<usize, Error> {
 }
 
 /// Authenticate with `AUTH EXTERNAL <hex uid>` and start binary messages.
+///
+/// The whole exchange has one budget: a bus that takes its time on every
+/// line is a bus that has had its [`WAIT_MS`].
 fn authenticate(fd: c_int) -> Result<(), Error> {
+    let deadline = deadline_in(WAIT_MS);
     const HEX: &[u8; 16] = b"0123456789abcdef";
     let mut decimal = [0u8; 20];
     let mut decimal_len = 0usize;
@@ -1182,15 +1438,15 @@ fn authenticate(fd: c_int) -> Result<(), Error> {
     }
     request[at] = b'\r';
     request[at + 1] = b'\n';
-    write_all_fd(fd, &request[..at + 2])?;
+    write_all_by(fd, &request[..at + 2], deadline)?;
     let mut reply = [0u8; 128];
-    let len = read_line_fd(fd, &mut reply)?;
+    let len = read_line_by(fd, &mut reply, deadline)?;
     let accepted =
         len >= 2 && reply[0] == b'O' && reply[1] == b'K' && (len == 2 || reply[2] == b' ');
     if !accepted {
         return Err(Error::new("the D-Bus bus refused authentication"));
     }
-    write_all_fd(fd, b"BEGIN\r\n")
+    write_all_by(fd, b"BEGIN\r\n", deadline)
 }
 
 /// A live connection to the session bus with fixed receive and send buffers.
@@ -1242,6 +1498,24 @@ impl Connection {
         Err(last_error)
     }
 
+    /// A connection over a descriptor the test already owns — one end of a
+    /// socket pair, with the bus's handshake left out. The pair is the
+    /// test's to make not to wait, as a connected socket is: it is made
+    /// with `SOCK_NONBLOCK`.
+    #[cfg(test)]
+    pub(crate) fn over(fd: c_int) -> Connection {
+        Connection {
+            fd,
+            rx: [0; RX_CAP],
+            rx_len: 0,
+            pending: [0; RX_CAP],
+            pending_len: 0,
+            tx: [0; TX_CAP],
+            serial: 0,
+            dead: false,
+        }
+    }
+
     /// The socket descriptor, or `-1` when the connection is closed.
     pub fn fd(&self) -> c_int {
         if self.dead { -1 } else { self.fd }
@@ -1265,11 +1539,16 @@ impl Connection {
         self.serial
     }
 
+    /// Write what the send buffer holds.
+    ///
+    /// A bus that stops reading is waited for no longer than [`WAIT_MS`],
+    /// and a message half written is a stream no reader can make sense of
+    /// again: both are the connection's end.
     fn send_encoded(&mut self, len: usize) -> Result<(), Error> {
         if self.dead {
             return Err(Error::new("the D-Bus connection is closed"));
         }
-        if let Err(reason) = write_all_fd(self.fd, &self.tx[..len]) {
+        if let Err(reason) = write_all_by(self.fd, &self.tx[..len], deadline_in(WAIT_MS)) {
             self.dead = true;
             return Err(reason);
         }
@@ -1342,6 +1621,7 @@ impl Connection {
     }
 
     fn wait_for_reply(&mut self, serial: u32, out: &mut [u8]) -> Result<usize, Error> {
+        let deadline = deadline_in(WAIT_MS);
         loop {
             if self.rx_len > 0 {
                 let parsed = parse_message(&self.rx[..self.rx_len]);
@@ -1387,6 +1667,20 @@ impl Connection {
                     "the D-Bus message is larger than the receive buffer",
                 ));
             }
+            // Nothing whole is buffered: the rest is waited for, and no
+            // longer than the budget.
+            match ready_by(self.fd, x::POLLIN, deadline) {
+                Ok(true) => {}
+                Ok(false) => {
+                    self.dead = true;
+                    return Err(Error::new("the D-Bus bus did not answer in time"));
+                }
+                Err(reason) => {
+                    self.dead = true;
+                    return Err(reason);
+                }
+            }
+            // SAFETY: the free room of the buffer is as long as it says.
             let read = unsafe {
                 x::read(
                     self.fd,
@@ -1394,6 +1688,14 @@ impl Connection {
                     self.rx.len() - self.rx_len,
                 )
             };
+            if read < 0 {
+                let error = x::last_error();
+                // Readiness that came to nothing, and a signal in
+                // between: neither is an answer, and the deadline holds.
+                if error == x::EAGAIN || error == x::EINTR {
+                    continue;
+                }
+            }
             if read <= 0 {
                 self.dead = true;
                 return Err(Error::new("the D-Bus connection closed while waiting"));
@@ -1517,6 +1819,7 @@ impl Connection {
             self.dead = true;
             return Err(Error::new("the D-Bus receive buffer is full"));
         }
+        // SAFETY: the free room of the buffer is as long as it says.
         let read = unsafe {
             x::read(
                 self.fd,
@@ -1524,6 +1827,15 @@ impl Connection {
                 self.rx.len() - self.rx_len,
             )
         };
+        if read < 0 {
+            let error = x::last_error();
+            // The socket never waits, so "nothing there" and "a signal came
+            // in between" are answers the loop that polled gets to ask
+            // again; neither is the bus going away.
+            if error == x::EAGAIN || error == x::EINTR {
+                return Ok(());
+            }
+        }
         if read <= 0 {
             self.dead = true;
             return Err(Error::new("the D-Bus connection closed"));
@@ -1593,6 +1905,254 @@ impl Drop for Connection {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::{Duration, Instant};
+
+    /// A socket pair that does not wait, as the bus's socket is once it
+    /// is connected.
+    fn a_pair() -> (c_int, c_int) {
+        let mut pair: [c_int; 2] = [-1, -1];
+        let made = unsafe {
+            x::socketpair(
+                x::AF_UNIX,
+                x::SOCK_STREAM | x::SOCK_CLOEXEC | x::SOCK_NONBLOCK,
+                0,
+                pair.as_mut_ptr(),
+            )
+        };
+        assert_eq!(made, 0, "the pair is made");
+        (pair[0], pair[1])
+    }
+
+    /// Write all of `bytes` to a socket of the test's own.
+    fn put(fd: c_int, bytes: &[u8]) {
+        let mut at = 0;
+        while at < bytes.len() {
+            // SAFETY: the rest of the slice is as long as it says.
+            let written =
+                unsafe { x::write(fd, bytes[at..].as_ptr().cast::<c_void>(), bytes.len() - at) };
+            assert!(written > 0, "the test's own socket took nothing");
+            at += written as usize;
+        }
+    }
+
+    /// Whether a wait ended on its budget: not before it, and not long
+    /// after. A loaded machine is allowed its second on top; a wait that
+    /// ends early did not wait, and one that never ends is the defect.
+    fn on_the_budget(started: Instant, what: &str) {
+        let held = started.elapsed();
+        let low = Duration::from_millis(WAIT_MS.saturating_sub(50));
+        let high = Duration::from_millis(WAIT_MS + 2000);
+        assert!(
+            low <= held && held <= high,
+            "{what} came back after {held:?}; the budget is {WAIT_MS} ms"
+        );
+    }
+
+    /// A bus that says nothing to `Hello` is given up when the budget is
+    /// spent, and the connection is the one that ended.
+    ///
+    /// The read used to be the socket's own, with nothing to end it.
+    /// MEASURED on the CachyOS box on 2026-12-25: `hello()` to a bus
+    /// that said nothing was still waiting after three seconds.
+    #[test]
+    fn a_bus_that_never_answers_hello_is_given_up_at_the_deadline() {
+        let (ours, theirs) = a_pair();
+        let mut conn = Connection::over(ours);
+        let started = Instant::now();
+        let answer = conn.hello();
+        unsafe { x::close(theirs) };
+        let reason = answer.err().expect("a bus that says nothing gives no name");
+        assert!(
+            reason.as_str().contains("did not answer in time"),
+            "{reason}"
+        );
+        on_the_budget(started, "hello()");
+        assert!(conn.is_dead(), "the connection is the one that ended");
+    }
+
+    /// The handshake's line gets the same budget.
+    ///
+    /// MEASURED on the CachyOS box on 2026-12-25: a handshake the bus
+    /// never answered was still waiting after three seconds.
+    #[test]
+    fn a_handshake_the_bus_never_finishes_is_given_up_at_the_deadline() {
+        let (ours, theirs) = a_pair();
+        let started = Instant::now();
+        let answer = authenticate(ours);
+        unsafe {
+            x::close(ours);
+            x::close(theirs);
+        }
+        let reason = answer.expect_err("a handshake with no answer fails");
+        assert!(
+            reason
+                .as_str()
+                .contains("did not finish the handshake in time"),
+            "{reason}"
+        );
+        on_the_budget(started, "the handshake");
+    }
+
+    /// A bus that stops reading is not written to forever.
+    ///
+    /// The write used to be the socket's own: a reply to a bus that had
+    /// stopped reading was still waiting after three seconds (MEASURED on
+    /// the CachyOS box on 2026-12-25). It is the window's thread that
+    /// writes, and the rule is the one the stderr writer already keeps.
+    #[test]
+    fn a_bus_that_stops_reading_is_given_up_at_the_deadline() {
+        let (ours, theirs) = a_pair();
+        let mut conn = Connection::over(ours);
+        let big = "x".repeat(20_000);
+        let started = Instant::now();
+        let mut refused = None;
+        for _ in 0..500 {
+            let sent =
+                conn.send_signal("/a", "b.C", "Changed", "s", |encoder| encoder.string(&big));
+            if let Err(reason) = sent {
+                refused = Some(reason);
+                break;
+            }
+        }
+        unsafe { x::close(theirs) };
+        let reason = refused.expect("five hundred signals of 20 KB and the bus still read");
+        assert!(
+            reason
+                .as_str()
+                .contains("did not take what was written to it in time"),
+            "{reason}"
+        );
+        on_the_budget(started, "the write");
+        assert!(conn.is_dead(), "a message half written ends the connection");
+    }
+
+    /// A bus whose ear is full — it listens, and accepts nothing — is
+    /// asked again, and given up when the budget is spent.
+    ///
+    /// MEASURED on the CachyOS box on 2026-12-25, against a listener with
+    /// a backlog of one: two connects were taken, the rest answered
+    /// `EAGAIN`, and the blocking connect of the same socket was still
+    /// waiting four seconds later. This one is Linux's path; FreeBSD
+    /// keeps the blocking connect, and no FreeBSD machine has run this.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_bus_that_takes_no_connection_is_given_up_at_the_deadline() {
+        let name = format!("\0rgy-dbus-test-ear-{}", std::process::id()).into_bytes();
+        let mut address = BusAddress {
+            abstract_name: true,
+            bytes: [0; 108],
+            len: name.len(),
+        };
+        address.bytes[..name.len()].copy_from_slice(&name);
+        let (sockaddr, sockaddr_len) = sockaddr_for(&address).unwrap();
+        let listener = unsafe { x::socket(x::AF_UNIX, x::SOCK_STREAM | x::SOCK_CLOEXEC, 0) };
+        assert!(listener >= 0, "the listener is made");
+        assert_eq!(unsafe { x::bind(listener, &sockaddr, sockaddr_len) }, 0);
+        assert_eq!(unsafe { x::listen(listener, 1) }, 0);
+
+        // Fill the ear: connect until the listener's answer is `EAGAIN`.
+        let mut filled = alloc::vec::Vec::new();
+        let mut full = false;
+        for _ in 0..16 {
+            let filler = unsafe {
+                x::socket(
+                    x::AF_UNIX,
+                    x::SOCK_STREAM | x::SOCK_CLOEXEC | x::SOCK_NONBLOCK,
+                    0,
+                )
+            };
+            if unsafe { x::connect(filler, &sockaddr, sockaddr_len) } == 0 {
+                filled.push(filler);
+            } else {
+                unsafe { x::close(filler) };
+                full = true;
+                break;
+            }
+        }
+        assert!(full, "the ear filled inside sixteen connects");
+
+        let started = Instant::now();
+        let answer = connect_address(&address);
+        for fd in filled {
+            unsafe { x::close(fd) };
+        }
+        unsafe { x::close(listener) };
+        let reason = answer.expect_err("a full ear takes no connection");
+        assert!(
+            reason
+                .as_str()
+                .contains("did not take the connection in time"),
+            "{reason}"
+        );
+        on_the_budget(started, "the connect");
+    }
+
+    /// A read that finds nothing where a poll said "readable" is not the
+    /// bus going away: the socket never waits now, and "nothing there" is
+    /// one of its answers.
+    #[test]
+    fn a_read_that_finds_nothing_is_not_the_bus_going_away() {
+        let (ours, theirs) = a_pair();
+        let mut conn = Connection::over(ours);
+        assert!(conn.read_chunk().is_ok());
+        assert!(
+            !conn.is_dead(),
+            "nothing to read is not the end of the connection"
+        );
+        unsafe { x::close(theirs) };
+    }
+
+    /// The answer comes back through the wait, and a call the host made
+    /// before it is kept for the loop that reads the tray.
+    #[test]
+    fn the_reply_comes_back_and_a_call_that_came_first_is_kept() {
+        let (ours, theirs) = a_pair();
+        let mut conn = Connection::over(ours);
+        let writer = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(80));
+            let mut call = [0u8; 128];
+            let call_len = an_incoming_call(
+                &mut call,
+                9,
+                ":1.5",
+                "/StatusNotifierItem",
+                "org.freedesktop.DBus.Peer",
+                "Ping",
+                "",
+                |_| {},
+            )
+            .unwrap();
+            put(theirs, &call[..call_len]);
+            let mut reply = [0u8; 128];
+            let reply_len = encode_message(
+                &mut reply,
+                METHOD_RETURN,
+                0,
+                7,
+                &[Field {
+                    code: FIELD_REPLY_SERIAL,
+                    value: FieldValue::U32(1),
+                }],
+                "s",
+                |encoder| encoder.string(":1.42"),
+            )
+            .unwrap();
+            put(theirs, &reply[..reply_len]);
+        });
+        let started = Instant::now();
+        let name = conn.hello();
+        writer.join().unwrap();
+        assert_eq!(name.unwrap().as_str(), ":1.42");
+        assert!(
+            started.elapsed() >= Duration::from_millis(60),
+            "the reply was waited for, not found waiting"
+        );
+        let mut scratch = [0u8; 128];
+        let taken = conn.take_message_into(&mut scratch).unwrap().unwrap();
+        let (message, _) = parse_message(&scratch[..taken]).unwrap().unwrap();
+        assert_eq!(message.member, Some("Ping"));
+        assert!(!conn.is_dead());
+    }
 
     #[test]
     fn address_entries_are_parsed_and_percent_decoded() {

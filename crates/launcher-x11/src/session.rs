@@ -11,7 +11,10 @@
 //! The check is deliberately a real open, not just a look at the
 //! environment: an environment that names a display whose server has
 //! gone away is not a session the launcher can draw on. The connection
-//! is closed again at once — the window opens its own later.
+//! is closed again at once — the window opens its own later — and on a
+//! server that had no other client that close makes it reset itself.
+//! [`closed_one`] says when it happened, and the window asks again for
+//! as long as the reset lasts (`window::the_display`).
 //!
 //! # `no_std`
 //!
@@ -20,6 +23,7 @@
 
 use alloc::string::String;
 use core::ffi::c_char;
+use core::sync::atomic::{AtomicBool, Ordering};
 
 use crate::x;
 
@@ -49,6 +53,13 @@ fn env_text(name: &[u8]) -> Option<String> {
     let text = String::from_utf8_lossy(bytes).into_owned();
     Some(text)
 }
+
+/// Whether [`available`] has closed a display in this process.
+///
+/// Nothing sets it back. The question is asked once, before the window
+/// is built, and what the window needs to know is only whether a
+/// display was closed before it asked for its own.
+static CLOSED_ONE: AtomicBool = AtomicBool::new(false);
 
 /// Whether this session has a display the launcher can draw on.
 ///
@@ -81,7 +92,24 @@ pub fn available() -> bool {
     unsafe {
         x::XCloseDisplay(opened);
     }
+    CLOSED_ONE.store(true, Ordering::Release);
     true
+}
+
+/// Whether the question above has closed a display of this server, and
+/// the server may be resetting itself for it.
+///
+/// A display server whose last client goes away resets itself — it
+/// re-initialises its screens, and a connection that arrives while it
+/// does is refused or kept waiting. [`available`] is that client on a
+/// server nobody else is on yet: a session that starts the launcher
+/// before its window manager, and any server begun for a test. The
+/// window asks again for its display while this is set and its first
+/// open is refused (`window::the_display`, which carries the
+/// measurement); with the flag down a refused open is a display that is
+/// not there, and is said so at once.
+pub fn closed_one() -> bool {
+    CLOSED_ONE.load(Ordering::Acquire)
 }
 
 #[cfg(test)]

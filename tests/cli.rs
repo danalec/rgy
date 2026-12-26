@@ -894,6 +894,128 @@ fn the_sealed_index_does_not_hold_the_text_on_the_disk() {
     assert!(checked > 0, "there were files to check");
 }
 
+/// A second index of the same user does not take the first one's key.
+///
+/// The kernel keeps one key of the product's per user, under one
+/// description, and `key init` used to mint a fresh secret over it.
+/// MEASURED on the CachyOS box on 2026-12-25: index A was sealed, synced
+/// and answering; `key init` of index B, under another index root,
+/// answered 0; and A's query answered `the sealed bytes did not verify`.
+/// The second index names the key the kernel already holds now.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_second_index_does_not_take_the_first_ones_key() {
+    let dir = fixture_dir("sealed3");
+    std::fs::write(dir.path().join("a.md"), "the idmap config maps posix ids\n").unwrap();
+    let root = dir.path().to_str().unwrap();
+    let first = fixture_dir("sealed3-cache");
+    let second = fixture_dir("sealed3-other");
+
+    let (code, _, err) = run_in_cache(&searchctl(), &["key", "init", "--root", root], first.path());
+    assert_eq!(code, 0, "the first index's key is created; stderr={err}");
+    let (code, _, err) = run_in_cache(&searchctl(), &["sync", "--root", root], first.path());
+    assert_eq!(code, 0, "the sync must succeed; stderr={err}");
+    let (code, out, err) = run_in_cache(
+        &searchctl(),
+        &["--lexical", "idmap", "--root", root],
+        first.path(),
+    );
+    assert_eq!(code, 0, "the query must answer; stderr={err}");
+    assert!(out.contains("a.md"), "got {out}");
+
+    let (code, _, err) = run_in_cache(
+        &searchctl(),
+        &["key", "init", "--root", root],
+        second.path(),
+    );
+    assert_eq!(code, 0, "the second index's key is created; stderr={err}");
+
+    let (code, out, err) = run_in_cache(
+        &searchctl(),
+        &["--lexical", "idmap", "--root", root],
+        first.path(),
+    );
+    assert_eq!(
+        code, 0,
+        "the first index must still answer: the second took nothing from it; stderr={err}"
+    );
+    assert!(out.contains("a.md"), "got {out}");
+}
+
+/// A key the kernel lost is made again, and the index is built again.
+///
+/// The reboot's shape: the kernel's keyring is memory (`keyrings(7)`), so
+/// the id a key file carries names nothing after the next boot, and the
+/// reader used to be told `Required key not available` with no way back
+/// — `key init` refused while the dead material sat there. The test
+/// writes that state by hand, with a serial the kernel handed out to
+/// nobody, because the key on the machine that runs the suite may be the
+/// product's own.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_key_the_kernel_lost_is_made_again_and_the_index_is_built_again() {
+    let dir = fixture_dir("sealed4");
+    std::fs::write(dir.path().join("a.md"), "the idmap config maps posix ids\n").unwrap();
+    let root = dir.path().to_str().unwrap();
+    let cache = fixture_dir("sealed4-cache");
+
+    let (code, out, err) = run_in_cache(&searchctl(), &["key", "--root", root], cache.path());
+    assert_eq!(code, 0, "the key status must answer; stderr={err}");
+    assert!(
+        out.contains("not sealed"),
+        "a fresh index is not sealed; got {out}"
+    );
+    let (code, out, err) =
+        run_in_cache(&searchctl(), &["key", "init", "--root", root], cache.path());
+    assert_eq!(code, 0, "the key must be created; stderr={err}");
+    assert!(out.contains("held by"), "the keyring route; got {out}");
+    let (code, _, err) = run_in_cache(&searchctl(), &["sync", "--root", root], cache.path());
+    assert_eq!(code, 0, "the sync must succeed; stderr={err}");
+
+    // The reboot.
+    let file = cache.path().join("key.salt");
+    let mut bytes = std::fs::read(&file).unwrap();
+    bytes[16..20].copy_from_slice(&i32::MAX.to_le_bytes());
+    std::fs::write(&file, &bytes).unwrap();
+
+    let (code, out, err) = run_in_cache(&searchctl(), &["key", "--root", root], cache.path());
+    assert_eq!(code, 0, "the key status must answer; stderr={err}");
+    assert!(
+        out.contains("no longer holds") && out.contains("rgy key init"),
+        "the status must say what became of the key and the way back; got {out}"
+    );
+    let (code, _, err) = run_in_cache(
+        &searchctl(),
+        &["--lexical", "idmap", "--root", root],
+        cache.path(),
+    );
+    assert_ne!(code, 0, "a sealed index whose key is gone must not answer");
+    assert!(
+        err.contains("no longer holds") && err.contains("rgy key init"),
+        "the error must say what became of the key and the way back; got {err}"
+    );
+
+    let (code, out, err) =
+        run_in_cache(&searchctl(), &["key", "init", "--root", root], cache.path());
+    assert_eq!(
+        code, 0,
+        "the key is made again over the dead material; stderr={err}"
+    );
+    assert!(
+        out.contains("rgy sync"),
+        "and the way on is said; got {out}"
+    );
+    let (code, _, err) = run_in_cache(&searchctl(), &["sync", "--root", root], cache.path());
+    assert_eq!(code, 0, "the index is built again; stderr={err}");
+    let (code, out, err) = run_in_cache(
+        &searchctl(),
+        &["--lexical", "idmap", "--root", root],
+        cache.path(),
+    );
+    assert_eq!(code, 0, "the query answers again; stderr={err}");
+    assert!(out.contains("a.md"), "got {out}");
+}
+
 #[test]
 fn the_saved_searches_and_the_history_work_as_the_design_says() {
     let dir = fixture_dir("saved3");

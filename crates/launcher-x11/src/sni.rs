@@ -973,6 +973,12 @@ const MENU_XML: &str = r#"<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Objec
 #[cfg(test)]
 mod tests {
     use super::*;
+    use alloc::boxed::Box;
+    use core::ffi::c_int;
+
+    use rgy_launcher::text::Lang;
+
+    use crate::x;
 
     fn english_labels() -> MenuLabels {
         MenuLabels::from_text(&Text::ENGLISH)
@@ -1193,5 +1199,191 @@ mod tests {
         }
         assert_eq!(count, props.len());
         assert!(saw_id);
+    }
+
+    /// A tray of the test's own, with one end of a socket pair where the
+    /// bus would be. The pair is made not to wait, as the bus's socket is
+    /// once it is connected. It comes back with the tray: the tray's end
+    /// is closed with the tray, and the other end is the host's.
+    fn a_tray_and_its_host(text: &Text) -> (SniTray, c_int) {
+        let mut pair: [c_int; 2] = [-1, -1];
+        let made = unsafe {
+            x::socketpair(
+                x::AF_UNIX,
+                x::SOCK_STREAM | x::SOCK_CLOEXEC | x::SOCK_NONBLOCK,
+                0,
+                pair.as_mut_ptr(),
+            )
+        };
+        assert_eq!(made, 0, "the pair is made");
+        let tray = SniTray {
+            conn: dbus::Connection::over(pair[0]),
+            labels: MenuLabels::from_text(text),
+            title: text.tray_title.to_string(),
+            tip: text.tray_tip.to_string(),
+            pixmaps: vec![pixmap(22), pixmap(24), pixmap(32)],
+            revision: 1,
+            activation_token: String::new(),
+            pending_events: Vec::new(),
+        };
+        (tray, pair[1])
+    }
+
+    /// Fill `out` from `fd` — a socket that does not wait — by `deadline`.
+    /// `None` when the other end closed, or the deadline passed first.
+    fn read_whole_by(fd: c_int, out: &mut [u8], deadline: u64) -> Option<()> {
+        let mut at = 0;
+        while at < out.len() {
+            // SAFETY: the rest of the slice is as long as it says.
+            let n = unsafe { x::read(fd, out[at..].as_mut_ptr().cast(), out.len() - at) };
+            if n > 0 {
+                at += n as usize;
+                continue;
+            }
+            let error = x::last_error();
+            if n < 0 && error == x::EAGAIN && dbus::ready_by(fd, x::POLLIN, deadline) == Ok(true) {
+                continue;
+            }
+            return None;
+        }
+        Some(())
+    }
+
+    /// One message as the host reads it: the sixteen bytes of the header,
+    /// then exactly as many as it names, all of it inside a second.
+    ///
+    /// `None` when nothing came in time — a tray that wrote nothing is a
+    /// tray that had nothing to send, and a read that waited for it would
+    /// turn that into a hanging test.
+    fn what_the_host_read(host: c_int) -> Option<Vec<u8>> {
+        let deadline = x::monotonic_ms().saturating_add(1000);
+        let mut head = [0u8; 16];
+        read_whole_by(host, &mut head, deadline)?;
+        let body = u32::from_le_bytes([head[4], head[5], head[6], head[7]]) as usize;
+        let fields = u32::from_le_bytes([head[12], head[13], head[14], head[15]]) as usize;
+        let mut bytes = head.to_vec();
+        bytes.resize(16 + fields.div_ceil(8) * 8 + body, 0);
+        read_whole_by(host, &mut bytes[16..], deadline)?;
+        Some(bytes)
+    }
+
+    /// One call from the host, as the bus writes it.
+    fn a_call(
+        serial: u32,
+        interface: &str,
+        member: &str,
+        body: impl FnOnce(&mut Encoder),
+    ) -> Message<'static> {
+        let mut bytes = [0u8; 256];
+        let len = dbus::an_incoming_call(
+            &mut bytes, serial, ":1.5", ITEM_PATH, interface, member, "s", body,
+        )
+        .unwrap();
+        // The message borrows its bytes, so the bytes outlive the call.
+        let bytes: &'static [u8] = Box::leak(Box::new(bytes[..len].to_vec()));
+        let (message, used) = dbus::parse_message(bytes).unwrap().unwrap();
+        assert_eq!(used, len);
+        assert_eq!(message.sender, Some(":1.5"));
+        message
+    }
+
+    /// What a `GetAll` reply carries: how many properties, and how many
+    /// bytes the icons take inside `IconPixmap` and inside `ToolTip`.
+    fn what_the_reply_carries(reply: &[u8]) -> (usize, [usize; 2]) {
+        let (message, used) = dbus::parse_message(reply).unwrap().unwrap();
+        assert_eq!(used, reply.len(), "one whole message");
+        assert_eq!(message.kind, dbus::METHOD_RETURN);
+        assert_eq!(message.reply_serial, Some(41));
+        assert_eq!(message.destination, Some(":1.5"));
+        assert_eq!(message.signature, Some("a{sv}"));
+        let mut reader = message.reader();
+        let body = reader.array_body(8).unwrap();
+        let mut entries = dbus::Reader::new(body);
+        let mut count = 0;
+        let mut icons = [0usize; 2];
+        while entries.remaining() > 0 {
+            entries.align(8).unwrap();
+            let name = entries.string().unwrap();
+            let signature = entries.signature().unwrap();
+            let before = entries.remaining();
+            entries.skip_value(signature).unwrap();
+            let index = match name {
+                "IconPixmap" => Some(0),
+                "ToolTip" => Some(1),
+                _ => None,
+            };
+            if let Some(index) = index {
+                assert_eq!(
+                    signature,
+                    if index == 0 {
+                        "a(iiay)"
+                    } else {
+                        "(sa(iiay)ss)"
+                    }
+                );
+                icons[index] = before - entries.remaining();
+            }
+            count += 1;
+        }
+        (count, icons)
+    }
+
+    /// The biggest reply the tray gives — every property, with the three
+    /// icon sizes in it twice — reaches the host, in every language the
+    /// product speaks.
+    ///
+    /// The tray answers `Properties.GetAll` from a fixed send buffer, and
+    /// a reply that does not fit it is not sent at all: the encoder
+    /// refuses, and the tray takes the refusal for a dead bus and stops
+    /// reading its socket. The host asks for every property as soon as
+    /// the icon is registered, so a tray whose answer did not fit stayed
+    /// on the watcher's list and answered nothing from then on. MEASURED
+    /// on the CachyOS box on 2026-12-25: the English reply is 17,408 bytes
+    /// and `my`'s is 17,510, the buffer was 16,384, this test said `en:
+    /// the tray closed its connection instead of answering`, and on a
+    /// private `dbus-daemon` the host's four questions all timed out
+    /// (`tools/tray_sni_probe.py`). The icons are 8,388 bytes inside
+    /// `IconPixmap` and as much again inside `ToolTip`; the test reads
+    /// them back from the socket, because a reply that carried no icons
+    /// would fit any buffer and prove nothing.
+    #[test]
+    fn the_getall_reply_reaches_the_host_in_every_language() {
+        let mut widest = (0usize, "");
+        let mut icons = [0usize; 2];
+        for lang in Lang::ALL {
+            let (mut tray, host) = a_tray_and_its_host(lang.text());
+            let call = a_call(41, "org.freedesktop.DBus.Properties", "GetAll", |encoder| {
+                encoder.string(SNI_INTERFACE)
+            });
+            let mut events = Vec::new();
+            tray.handle_message(&call, &mut events);
+            let language = lang.code();
+            let came = what_the_host_read(host);
+            unsafe { x::close(host) };
+            assert!(
+                !tray.conn.is_dead(),
+                "{}: the tray closed its connection instead of answering",
+                language
+            );
+            let Some(reply) = came else {
+                panic!("{language}: the host was sent nothing");
+            };
+            let (count, carried) = what_the_reply_carries(&reply);
+            assert_eq!(count, 16, "{language}: every property");
+            icons = carried;
+            if reply.len() > widest.0 {
+                widest = (reply.len(), language);
+            }
+        }
+        assert_ne!(Lang::ALL.len(), 0);
+        assert!(
+            icons.iter().all(|bytes| *bytes > 8000),
+            "the icons travel in both properties: {icons:?}"
+        );
+        assert!(
+            widest.0 <= dbus::send_room(),
+            "the widest reply is {widest:?} and a reply has room to be {} bytes",
+            dbus::send_room()
+        );
     }
 }

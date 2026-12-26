@@ -586,6 +586,7 @@ name = "rgy-store"
 version = "0.9.0"
 dependencies = [
  "rgy-core",
+ "rgy-proto",
 ]
 
 [[package]]

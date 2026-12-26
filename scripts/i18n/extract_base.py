@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Extract canonical English & Portuguese UI strings from crates/launcher/src/text.rs."""
+"""Extract canonical English & Portuguese UI strings from crates/launcher/src/text.rs.
+
+Usage:
+    python3 scripts/i18n/extract_base.py          # rewrite the base tables
+    python3 scripts/i18n/extract_base.py --check  # verify they match text.rs
+"""
 
 from __future__ import annotations
 
@@ -8,6 +13,11 @@ import json
 import pathlib
 import re
 import sys
+
+# The line endings and the `--check` come from `build_locales.py`, for every
+# file this pipeline generates: one rule, written once.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from build_locales import emit  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 TEXT_RS = ROOT / "crates" / "launcher" / "src" / "text.rs"
@@ -136,11 +146,18 @@ def main() -> int:
         if not invariant:
             compact_lines.append(f"{idx}\t{en_esc}")
 
-    OUT_JSON.write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    OUT_TSV.write_text("\n".join(compact_lines) + "\n", encoding="utf-8")
-    TRANS_DIR.mkdir(parents=True, exist_ok=True)
-    (TRANS_DIR / "en.tsv").write_text("\n".join(en_lines) + "\n", encoding="utf-8")
-    (TRANS_DIR / "pt.tsv").write_text("\n".join(pt_lines) + "\n", encoding="utf-8")
+    outputs = {
+        OUT_JSON: json.dumps(records, ensure_ascii=False, indent=2) + "\n",
+        OUT_TSV: "\n".join(compact_lines) + "\n",
+        TRANS_DIR / "en.tsv": "\n".join(en_lines) + "\n",
+        TRANS_DIR / "pt.tsv": "\n".join(pt_lines) + "\n",
+    }
+    check = "--check" in sys.argv[1:]
+    if emit(outputs, check) != 0:
+        return 1
+    if check:
+        print(f"OK: the base tables are what {TEXT_RS.name} extracts to ({len(records)} fields)")
+        return 0
 
     print(
         f"Extracted {len(records)} fields ({len(compact_lines)} translatable, "

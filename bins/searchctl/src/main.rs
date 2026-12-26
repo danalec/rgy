@@ -427,7 +427,16 @@ fn dispatch(query: &str, shared: &rgy_cli::Opts) {
 
 /// Load a valid cached index or rebuild and save it, reporting which happened on stderr.
 fn obtain_index(opts: &Opts) -> Result<Index, String> {
-    // Scope Ctrl-C cancellation to the build so query-time interrupts still terminate.
+    // The handler is the build's, on every way out of this function: a
+    // query-time Ctrl-C still terminates (`interrupt::restore` says what
+    // happens to a process that keeps it).
+    let answer = obtain_index_with_cancel(opts);
+    interrupt::restore();
+    answer
+}
+
+/// [`obtain_index`], with the build's Ctrl-C handler left in place.
+fn obtain_index_with_cancel(opts: &Opts) -> Result<Index, String> {
     let cancel = interrupt::cancel_on_interrupt();
     let root_path = std::path::PathBuf::from(&opts.root);
     let index_path = match &opts.index {

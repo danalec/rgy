@@ -21,7 +21,7 @@ use crate::{CatchUp, Feed, Hit, LineError, Request, Response};
 const READ_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Maximum response line length in bytes (above pack-store replies; bounds peer allocation).
-const MAX_LINE: usize = 8 * 1024 * 1024;
+const MAX_LINE: usize = crate::MAX_LINE_BYTES;
 
 /// Transport read chunk size in bytes.
 const CHUNK: usize = 16 * 1024;

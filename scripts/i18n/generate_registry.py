@@ -7,6 +7,10 @@ so existing on-disk indexes remain binary compatible, and assigns deterministic
 IDs >= 85 to every additional living human language with at least 10 million
 native speakers (L1, Ethnologue / ISO 639-1 / ISO 639-3 / CLDR).
 
+Usage:
+    python3 scripts/i18n/generate_registry.py          # rewrite languages.json
+    python3 scripts/i18n/generate_registry.py --check  # verify it matches the list below
+
 All code, identifiers, and documentation are strictly in English; native
 autonyms are stored in `native` for user-facing language pickers.
 """
@@ -16,6 +20,11 @@ from __future__ import annotations
 import json
 import pathlib
 import sys
+
+# The line endings and the `--check` come from `build_locales.py`, for every
+# file this pipeline generates: one rule, written once.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from build_locales import emit  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT_JSON = ROOT / "scripts" / "i18n" / "languages.json"
@@ -247,9 +256,13 @@ def main() -> int:
             assert a not in alias_owner, f"duplicate alias {a} on {r['code']} and {alias_owner[a]}"
             alias_owner[a] = r["code"]
 
-    OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
-    OUT_JSON.write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Wrote {len(records)} languages to {OUT_JSON} (max id={max(seen_ids)})")
+    check = "--check" in sys.argv[1:]
+    if emit({OUT_JSON: json.dumps(records, ensure_ascii=False, indent=2) + "\n"}, check) != 0:
+        return 1
+    if check:
+        print(f"OK: {OUT_JSON} is what the registry generates ({len(records)} languages)")
+    else:
+        print(f"Wrote {len(records)} languages to {OUT_JSON} (max id={max(seen_ids)})")
     return 0
 
 

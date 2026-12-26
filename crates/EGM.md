@@ -3,8 +3,8 @@
 ## Overview
 
 The library half of the `rgy` workspace. `[Cargo.toml:workspace.members]` at the
-repository root names 27 crate directories under `crates/`: fifteen crates this
-repository owns and twelve vendored upstream trees (`crates/rgx-core`,
+repository root names 36 crate directories under `crates/`: twenty-four crates
+this repository owns and twelve vendored upstream trees (`crates/rgx-core`,
 `crates/rar-codec` and the ten `crates/rgx-adapters-*` families). The root
 manifest's own comment says `crates/rgx-*` are "transported verbatim from
 ../rgx" and that `name-core` and `discovery-windows` carry the zen-rs code with

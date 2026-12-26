@@ -144,11 +144,74 @@ pub(crate) fn wake() -> bool {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+
+    /// The tests that set or take the runtime's one-shot state take turns:
+    /// the activation token and the paste cache are one each for the whole
+    /// process, and two tests that each need to know who took them run at
+    /// the same time. MEASURED on the CachyOS box on 2026-12-25: run side
+    /// by side, the terminal's action took the token another test had
+    /// just set, and that test's child got none.
+    ///
+    /// [`clear`] empties both, so a test that clears the runtime is on the
+    /// turn as well — through [`clear_in_a_test`], which is the only way a
+    /// test clears.
+    pub(crate) static THE_TOKEN_TURNS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    /// The turn, for a test that is about to touch that state.
+    ///
+    /// A poisoned turn is still the turn: one test's panic must not fail
+    /// the two waiting behind it. MEASURED on the CachyOS box on
+    /// 2026-12-26: a token read empty, and the two others then answered
+    /// `PoisonError` and said nothing about themselves.
+    pub(crate) fn the_turn() -> std::sync::MutexGuard<'static, ()> {
+        THE_TOKEN_TURNS
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// [`clear`] for a test, on the turn.
+    ///
+    /// `clear` empties the activation token and the paste cache too, so a
+    /// test that clears the runtime while another holds a token it just
+    /// set leaves that test with none. MEASURED on the CachyOS box on
+    /// 2026-12-26, in the whole workspace's suite under its load: the
+    /// hotkey test's clear landed between another test's setting
+    /// `token-42` and its reading it, and that test's child got `token=`.
+    pub(crate) fn clear_in_a_test() {
+        let _turn = the_turn();
+        clear();
+    }
+
+    /// A test's clear waits for the turn, so it cannot take the token out
+    /// from under the test that holds it.
+    #[test]
+    fn a_tests_clear_waits_for_the_turn() {
+        let turn = the_turn();
+        set_wayland_activation_token("held-42");
+        let clearer = std::thread::spawn(clear_in_a_test);
+        std::thread::sleep(std::time::Duration::from_millis(150));
+        assert!(
+            !clearer.is_finished(),
+            "the clear is still waiting for the turn"
+        );
+        assert_eq!(
+            WAYLAND_ACTIVATION_TOKEN.lock().get().as_slice(),
+            b"held-42\0",
+            "the token is where it was set"
+        );
+        drop(turn);
+        clearer.join().unwrap();
+        assert!(
+            WAYLAND_ACTIVATION_TOKEN.lock().get().is_empty(),
+            "and the clear took it once the turn was given"
+        );
+    }
 
     #[test]
     fn wayland_activation_token_is_one_shot_and_rejects_invalid() {
+        let _turn = the_turn();
         let _ = take_wayland_activation_token();
         set_wayland_activation_token("");
         assert_eq!(take_wayland_activation_token(), None);
@@ -165,6 +228,7 @@ mod tests {
 
     #[test]
     fn wayland_paste_cache_is_one_shot() {
+        let _turn = the_turn();
         set_wayland_paste_cache(Some(b"hello".to_vec()));
         assert_eq!(
             take_wayland_paste_cache().as_deref(),

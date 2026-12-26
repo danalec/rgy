@@ -439,6 +439,11 @@ const MAX_DEPTH: usize = 64;
 /// Maximum hits per request (prevents `1e30` -> `usize::MAX` materializing the whole index).
 pub const MAX_LIMIT: usize = 100_000;
 
+/// The largest line the client reads (`client.rs` reads until it, then refuses the line),
+/// and so the largest line the daemon writes: an answer longer than it is cut to fit
+/// (`Response::to_json_within`) rather than sent to be refused.
+pub const MAX_LINE_BYTES: usize = 8 * 1024 * 1024;
+
 /// Largest integer exact in IEEE-754 `f64` (`2^53`, inclusive).
 pub const WIRE_LIMIT: u64 = 1 << 53;
 
@@ -488,57 +493,103 @@ pub enum LineError {
     TooDeep,
 }
 
+/// One hit as the wire writes it, without the comma that separates it from the next.
+fn push_hit(out: &mut String, h: &Hit) {
+    use core::fmt::Write as _;
+
+    out.push_str(r#"{"path":""#);
+    push_escaped_json(out, &h.path);
+    out.push_str(r#"","score":"#);
+    let _ = write!(out, "{}", h.score);
+    if !h.span.is_empty() {
+        out.push_str(r#","span":["#);
+        for (j, c) in h.span.iter().enumerate() {
+            if j > 0 {
+                out.push(',');
+            }
+            let _ = write!(out, "{c}");
+        }
+        out.push(']');
+    }
+    if h.folder {
+        out.push_str(r#","folder":true"#);
+    }
+    if h.cloud {
+        out.push_str(r#","cloud":true"#);
+    }
+    out.push('}');
+}
+
+/// One content file as the wire writes it, without the separating comma.
+fn push_grep_file(out: &mut String, f: &GrepFile) {
+    use core::fmt::Write as _;
+
+    out.push_str(r#"{"path":""#);
+    push_escaped_json(out, &f.path);
+    out.push_str(r#"","lines":["#);
+    for (j, (n, t)) in f.lines.iter().enumerate() {
+        if j > 0 {
+            out.push(',');
+        }
+        let _ = write!(out, r#"[{n},""#);
+        push_escaped_json(out, t);
+        out.push_str(r#""]"#);
+    }
+    out.push_str("]}");
+}
+
+/// The tail of a hits line, from the closing bracket of `hits` on.
+fn hits_tail(took_us: u64, complete: bool, first_phase: bool, session: Option<u64>) -> String {
+    use core::fmt::Write as _;
+
+    let mut out = String::with_capacity(48);
+    let _ = write!(out, r#"],"took_us":{took_us},"complete":{complete}"#);
+    // Omit `first_phase` when false and `session` when None to preserve v1 bytes.
+    if first_phase {
+        out.push_str(r#","first_phase":true"#);
+    }
+    if let Some(s) = session {
+        let _ = write!(out, r#","session":{s}"#);
+    }
+    out.push('}');
+    out
+}
+
+/// The tail of a content line, from the closing bracket of `files` on.
+fn grep_files_tail(took_us: u64, complete: bool, skipped: usize, skips: &[Skip]) -> String {
+    use core::fmt::Write as _;
+
+    let mut out = String::with_capacity(64);
+    let _ = write!(
+        out,
+        r#"],"took_us":{took_us},"complete":{complete},"skipped":{skipped},"skips":["#
+    );
+    for (i, s) in skips.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        out.push_str(r#"{"reason":""#);
+        push_escaped_json(&mut out, &s.reason);
+        let _ = write!(out, r#"","count":{}"#, s.count);
+        if let Some(p) = &s.path {
+            out.push_str(r#","path":""#);
+            push_escaped_json(&mut out, p);
+            out.push('"');
+        }
+        out.push('}');
+    }
+    out.push_str("]}");
+    out
+}
+
 impl Response {
     pub fn to_json(&self) -> String {
         use core::fmt::Write as _;
 
         match self {
-            Response::Hits {
-                hits,
-                took_us,
-                complete,
-                first_phase,
-                session,
-            } => {
-                let mut out = String::with_capacity(64 + hits.len().saturating_mul(64));
-                out.push_str(r#"{"op":"hits","hits":["#);
-                for (i, h) in hits.iter().enumerate() {
-                    if i > 0 {
-                        out.push(',');
-                    }
-                    out.push_str(r#"{"path":""#);
-                    push_escaped_json(&mut out, &h.path);
-                    out.push_str(r#"","score":"#);
-                    let _ = write!(out, "{}", h.score);
-                    if !h.span.is_empty() {
-                        out.push_str(r#","span":["#);
-                        for (j, c) in h.span.iter().enumerate() {
-                            if j > 0 {
-                                out.push(',');
-                            }
-                            let _ = write!(out, "{c}");
-                        }
-                        out.push(']');
-                    }
-                    if h.folder {
-                        out.push_str(r#","folder":true"#);
-                    }
-                    if h.cloud {
-                        out.push_str(r#","cloud":true"#);
-                    }
-                    out.push('}');
-                }
-                let _ = write!(out, r#"],"took_us":{took_us},"complete":{complete}"#);
-                // Omit `first_phase` when false and `session` when None to preserve v1 bytes.
-                if *first_phase {
-                    out.push_str(r#","first_phase":true"#);
-                }
-                if let Some(s) = session {
-                    let _ = write!(out, r#","session":{s}"#);
-                }
-                out.push('}');
-                out
-            }
+            // One writer for the two answers that can outgrow the line cap: an
+            // uncapped call is the line as it always was.
+            Response::Hits { .. } | Response::GrepFiles { .. } => self.to_json_within(usize::MAX),
             Response::Done { count } => format!(r#"{{"op":"done","count":{count}}}"#),
             Response::Status {
                 docs,
@@ -563,53 +614,6 @@ impl Response {
                     let _ = write!(out, r#","uptime_s":{uptime}"#);
                 }
                 out.push('}');
-                out
-            }
-            Response::GrepFiles {
-                files,
-                took_us,
-                complete,
-                skipped,
-                skips,
-            } => {
-                let mut out = String::with_capacity(96 + files.len().saturating_mul(96));
-                out.push_str(r#"{"op":"grep-files","files":["#);
-                for (i, f) in files.iter().enumerate() {
-                    if i > 0 {
-                        out.push(',');
-                    }
-                    out.push_str(r#"{"path":""#);
-                    push_escaped_json(&mut out, &f.path);
-                    out.push_str(r#"","lines":["#);
-                    for (j, (n, t)) in f.lines.iter().enumerate() {
-                        if j > 0 {
-                            out.push(',');
-                        }
-                        let _ = write!(out, r#"[{n},""#);
-                        push_escaped_json(&mut out, t);
-                        out.push_str(r#""]"#);
-                    }
-                    out.push_str("]}");
-                }
-                let _ = write!(
-                    out,
-                    r#"],"took_us":{took_us},"complete":{complete},"skipped":{skipped},"skips":["#
-                );
-                for (i, s) in skips.iter().enumerate() {
-                    if i > 0 {
-                        out.push(',');
-                    }
-                    out.push_str(r#"{"reason":""#);
-                    push_escaped_json(&mut out, &s.reason);
-                    let _ = write!(out, r#"","count":{}"#, s.count);
-                    if let Some(p) = &s.path {
-                        out.push_str(r#","path":""#);
-                        push_escaped_json(&mut out, p);
-                        out.push('"');
-                    }
-                    out.push('}');
-                }
-                out.push_str("]}");
                 out
             }
             Response::Resolved {
@@ -637,6 +641,211 @@ impl Response {
                 out.push_str(r#""}"#);
                 out
             }
+        }
+    }
+
+    /// The line as [`Self::to_json`] writes it, and never longer than `cap` bytes.
+    ///
+    /// `Hits` and `GrepFiles` keep whole items, from the first, while the line
+    /// fits; when any were left off the line says `"complete":false`, and
+    /// `skipped`/`skips` are kept as they are. Every other variant is written
+    /// as [`Self::to_json`] writes it. A cap too small even for the empty
+    /// answer still gets that answer, saying `complete: false`: never a broken
+    /// line, never a silent lie.
+    pub fn to_json_within(&self, cap: usize) -> String {
+        match self {
+            Response::Hits {
+                hits,
+                took_us,
+                complete,
+                first_phase,
+                session,
+            } => {
+                let head = r#"{"op":"hits","hits":["#;
+                let mut out = String::with_capacity(head.len() + hits.len().saturating_mul(64));
+                out.push_str(head);
+                // Each item's end is remembered, so a cut keeps whole items
+                // without writing them twice.
+                let mut ends = Vec::with_capacity(hits.len());
+                for (i, h) in hits.iter().enumerate() {
+                    if i > 0 {
+                        out.push(',');
+                    }
+                    push_hit(&mut out, h);
+                    ends.push(out.len());
+                }
+                let own_tail = hits_tail(*took_us, *complete, *first_phase, *session);
+                let full = ends.last().copied().unwrap_or(head.len()) + own_tail.len();
+                if full <= cap {
+                    out.push_str(&own_tail);
+                } else {
+                    // The line is cut, so it carries `complete:false` — one byte
+                    // longer than `true` — and that is the tail measured here.
+                    // How many items keep is `kept_within`, the one rule this
+                    // and `cut_to_fit` count by.
+                    let cut_tail = hits_tail(*took_us, false, *first_phase, *session);
+                    let kept = self.kept_within(cap);
+                    out.truncate(if kept == 0 {
+                        head.len()
+                    } else {
+                        ends[kept - 1]
+                    });
+                    out.push_str(&cut_tail);
+                }
+                out
+            }
+            Response::GrepFiles {
+                files,
+                took_us,
+                complete,
+                skipped,
+                skips,
+            } => {
+                let head = r#"{"op":"grep-files","files":["#;
+                let mut out = String::with_capacity(head.len() + files.len().saturating_mul(96));
+                out.push_str(head);
+                let mut ends = Vec::with_capacity(files.len());
+                for (i, f) in files.iter().enumerate() {
+                    if i > 0 {
+                        out.push(',');
+                    }
+                    push_grep_file(&mut out, f);
+                    ends.push(out.len());
+                }
+                let own_tail = grep_files_tail(*took_us, *complete, *skipped, skips);
+                let full = ends.last().copied().unwrap_or(head.len()) + own_tail.len();
+                if full <= cap {
+                    out.push_str(&own_tail);
+                } else {
+                    // Only the files are cut; `skipped` and `skips` stay as they are.
+                    let cut_tail = grep_files_tail(*took_us, false, *skipped, skips);
+                    let kept = self.kept_within(cap);
+                    out.truncate(if kept == 0 {
+                        head.len()
+                    } else {
+                        ends[kept - 1]
+                    });
+                    out.push_str(&cut_tail);
+                }
+                out
+            }
+            // The other answers are written as `to_json` writes them; it sends
+            // only the two variants above here, so the two cannot recurse.
+            _ => self.to_json(),
+        }
+    }
+
+    /// Leaves off, from the end, the items that do not fit `cap` bytes as one
+    /// line, and says how many were left off.
+    ///
+    /// `Hits` keeps the longest prefix of hits whose line — the items and the
+    /// `complete: false` tail together — fits in `cap`; when any is left off,
+    /// `hits` is truncated and `complete` set to `false`. `GrepFiles` does the
+    /// same by whole files, `skipped`/`skips` untouched. Every other variant
+    /// is left as it is and 0 is returned, and a frame that already fits is
+    /// returned untouched and 0.
+    ///
+    /// How many items keep is `kept_within`, the same rule `to_json_within`
+    /// cuts by, so a frame cut here and a line written there agree.
+    pub fn cut_to_fit(&mut self, cap: usize) -> usize {
+        let kept = self.kept_within(cap);
+        match self {
+            Response::Hits { hits, complete, .. } => {
+                let left_off = hits.len() - kept;
+                if left_off > 0 {
+                    hits.truncate(kept);
+                    *complete = false;
+                }
+                left_off
+            }
+            Response::GrepFiles {
+                files, complete, ..
+            } => {
+                let left_off = files.len() - kept;
+                if left_off > 0 {
+                    files.truncate(kept);
+                    *complete = false;
+                }
+                left_off
+            }
+            _ => 0,
+        }
+    }
+
+    /// How many items of this frame keep `cap` bytes as one line, counted
+    /// from the first: all of them when the line fits, and otherwise the
+    /// longest prefix whose line — the items and the `complete: false` tail
+    /// together — fits. The items are written to a measuring string and
+    /// their ends remembered, exactly as `to_json_within` writes them, so
+    /// the two cannot disagree. Every other variant has no items and
+    /// returns 0.
+    fn kept_within(&self, cap: usize) -> usize {
+        match self {
+            Response::Hits {
+                hits,
+                took_us,
+                complete,
+                first_phase,
+                session,
+            } => {
+                let head = r#"{"op":"hits","hits":["#;
+                let mut measure = String::with_capacity(head.len() + hits.len().saturating_mul(64));
+                measure.push_str(head);
+                let mut ends = Vec::with_capacity(hits.len());
+                for (i, h) in hits.iter().enumerate() {
+                    if i > 0 {
+                        measure.push(',');
+                    }
+                    push_hit(&mut measure, h);
+                    ends.push(measure.len());
+                }
+                let own_tail = hits_tail(*took_us, *complete, *first_phase, *session);
+                let full = ends.last().copied().unwrap_or(head.len()) + own_tail.len();
+                if full <= cap {
+                    return hits.len();
+                }
+                // The line is cut, so it carries `complete:false` — one byte
+                // longer than `true` — and that is the tail measured here.
+                let cut_tail = hits_tail(*took_us, false, *first_phase, *session);
+                let mut kept = 0usize;
+                while kept < ends.len() && ends[kept] + cut_tail.len() <= cap {
+                    kept += 1;
+                }
+                kept
+            }
+            Response::GrepFiles {
+                files,
+                took_us,
+                complete,
+                skipped,
+                skips,
+            } => {
+                let head = r#"{"op":"grep-files","files":["#;
+                let mut measure =
+                    String::with_capacity(head.len() + files.len().saturating_mul(96));
+                measure.push_str(head);
+                let mut ends = Vec::with_capacity(files.len());
+                for (i, f) in files.iter().enumerate() {
+                    if i > 0 {
+                        measure.push(',');
+                    }
+                    push_grep_file(&mut measure, f);
+                    ends.push(measure.len());
+                }
+                let own_tail = grep_files_tail(*took_us, *complete, *skipped, skips);
+                let full = ends.last().copied().unwrap_or(head.len()) + own_tail.len();
+                if full <= cap {
+                    return files.len();
+                }
+                // Only the files are cut; `skipped` and `skips` stay as they are.
+                let cut_tail = grep_files_tail(*took_us, false, *skipped, skips);
+                let mut kept = 0usize;
+                while kept < ends.len() && ends[kept] + cut_tail.len() <= cap {
+                    kept += 1;
+                }
+                kept
+            }
+            _ => 0,
         }
     }
 
@@ -1674,6 +1883,329 @@ mod tests {
             line,
             r#"{"op":"grep-files","files":[{"path":"C:\\dir\there","lines":[[1,"a\tb\nc\u0001d"]]}],"took_us":3,"complete":true,"skipped":0,"skips":[]}"#
         );
+    }
+
+    /// The frames of `a_line_that_fits_is_what_to_json_wrote`, shared with
+    /// `a_frame_that_fits_is_left_alone`: each one fits its own line.
+    fn frames_that_fit() -> Vec<Response> {
+        vec![
+            Response::Hits {
+                hits: vec![
+                    Hit {
+                        path: "p".into(),
+                        score: 5,
+                        span: vec![1, 2],
+                        folder: false,
+                        cloud: false,
+                    },
+                    Hit::new("d".into(), 3).with_folder(true),
+                    Hit::new("c".into(), 2).with_cloud(true),
+                ],
+                took_us: 6,
+                complete: true,
+                first_phase: true,
+                session: Some(7),
+            },
+            Response::Hits {
+                hits: vec![Hit::new("p".into(), 5)],
+                took_us: 6,
+                complete: false,
+                first_phase: false,
+                session: None,
+            },
+            Response::GrepFiles {
+                files: vec![
+                    GrepFile {
+                        path: "f".into(),
+                        lines: vec![(1, "t".into())],
+                    },
+                    GrepFile {
+                        path: "g".into(),
+                        lines: vec![(2, "u".into())],
+                    },
+                ],
+                took_us: 8,
+                complete: true,
+                skipped: 3,
+                skips: vec![Skip {
+                    reason: "a cloud placeholder".into(),
+                    count: 3,
+                    path: None,
+                }],
+            },
+        ]
+    }
+
+    #[test]
+    fn a_line_that_fits_is_what_to_json_wrote() {
+        for r in frames_that_fit() {
+            let line = r.to_json();
+            assert_eq!(
+                r.to_json_within(line.len()),
+                line,
+                "a cap of the line's own length changes nothing"
+            );
+            assert_eq!(r.to_json_within(usize::MAX), line, "an uncapped call");
+        }
+    }
+
+    #[test]
+    fn a_long_answer_is_cut_to_whole_hits_and_says_so() {
+        let cap = MAX_LINE_BYTES - 1;
+        let hits: Vec<Hit> = (0..30_000)
+            .map(|i| Hit::new(format!("{i:05}{}", "p".repeat(295)), 1))
+            .collect();
+        let answer = |n: usize, complete: bool| Response::Hits {
+            hits: hits[..n].to_vec(),
+            took_us: 6,
+            complete,
+            first_phase: false,
+            session: None,
+        };
+        let line = answer(30_000, true).to_json_within(cap);
+        assert!(
+            line.len() <= cap,
+            "the line fits the cap: {} > {cap}",
+            line.len()
+        );
+        assert!(
+            line.ends_with(r#""complete":false}"#),
+            "the cut says the answer is not whole"
+        );
+        let back = Response::from_json(&line).expect("the cut line still decodes");
+        let (kept, complete) = match back {
+            Response::Hits { hits, complete, .. } => (hits, complete),
+            other => panic!("the line is a hits answer: {other:?}"),
+        };
+        assert!(!complete, "the decoded line says the answer is not whole");
+        let k = kept.len();
+        assert!(k < 30_000, "something was left off");
+        assert_eq!(
+            kept,
+            hits[..k].to_vec(),
+            "the hits kept are whole, from the first"
+        );
+        assert!(
+            answer(k, false).to_json().len() <= cap,
+            "the first {k} hits fit with the cut tail"
+        );
+        assert!(
+            answer(k + 1, false).to_json().len() > cap,
+            "the first {} hits do not fit",
+            k + 1
+        );
+    }
+
+    #[test]
+    fn a_long_content_answer_is_cut_to_whole_files() {
+        let cap = MAX_LINE_BYTES - 1;
+        let text = "t".repeat(600);
+        let files: Vec<GrepFile> = (0..20_000)
+            .map(|i| GrepFile {
+                path: format!("{i:05}{}", "f".repeat(295)),
+                lines: vec![(1, text.clone())],
+            })
+            .collect();
+        let skips = vec![Skip {
+            reason: "a cloud placeholder".into(),
+            count: 3,
+            path: None,
+        }];
+        let answer = |n: usize, complete: bool| Response::GrepFiles {
+            files: files[..n].to_vec(),
+            took_us: 8,
+            complete,
+            skipped: 3,
+            skips: skips.clone(),
+        };
+        let line = answer(20_000, true).to_json_within(cap);
+        assert!(
+            line.len() <= cap,
+            "the line fits the cap: {} > {cap}",
+            line.len()
+        );
+        let back = Response::from_json(&line).expect("the cut line still decodes");
+        let (kept, complete, skipped, kept_skips) = match back {
+            Response::GrepFiles {
+                files,
+                complete,
+                skipped,
+                skips,
+                ..
+            } => (files, complete, skipped, skips),
+            other => panic!("the line is a content answer: {other:?}"),
+        };
+        assert!(!complete, "the decoded line says the answer is not whole");
+        assert_eq!(skipped, 3, "the skipped count is kept as it is");
+        assert_eq!(kept_skips, skips, "the skip groups are kept as they are");
+        let k = kept.len();
+        assert!(k < 20_000, "something was left off");
+        for f in &kept {
+            assert!(!f.lines.is_empty(), "every kept file is whole: {}", f.path);
+        }
+        assert_eq!(
+            kept,
+            files[..k].to_vec(),
+            "the files kept are whole, from the first"
+        );
+        assert!(
+            answer(k, false).to_json().len() <= cap,
+            "the first {k} files fit with the cut tail"
+        );
+        assert!(
+            answer(k + 1, false).to_json().len() > cap,
+            "the first {} files do not fit",
+            k + 1
+        );
+    }
+
+    #[test]
+    fn one_hit_too_big_for_the_line_leaves_no_hit_and_says_so() {
+        let r = Response::Hits {
+            hits: vec![Hit::new("p".repeat(400), 1)],
+            took_us: 2,
+            complete: true,
+            first_phase: false,
+            session: None,
+        };
+        let line = r.to_json_within(300);
+        let back = Response::from_json(&line).expect("the cut line still decodes");
+        let (hits, complete) = match back {
+            Response::Hits { hits, complete, .. } => (hits, complete),
+            other => panic!("the line is a hits answer: {other:?}"),
+        };
+        assert!(hits.is_empty(), "no whole hit fits, so none is sent");
+        assert!(!complete, "the line says the answer is not whole");
+        // A cap too small even for the empty answer still gets that answer.
+        let tiny = r.to_json_within(10);
+        assert!(
+            Response::from_json(&tiny).is_some(),
+            "the line still decodes: {tiny}"
+        );
+    }
+
+    /// A frame longer than the cap is cut to what fits, and says how much
+    /// was left off.
+    #[test]
+    fn a_frame_is_cut_to_what_fits_and_says_how_much_was_left_off() {
+        let cap = MAX_LINE_BYTES - 1;
+        let hits: Vec<Hit> = (0..30_000)
+            .map(|i| Hit::new(format!("{i:05}{}", "p".repeat(295)), 1))
+            .collect();
+        let mut frame = Response::Hits {
+            hits,
+            took_us: 6,
+            complete: true,
+            first_phase: false,
+            session: None,
+        };
+        let left_off = frame.cut_to_fit(cap);
+        assert!(left_off > 0, "the answer is longer than the cap");
+        let line = frame.to_json();
+        assert!(
+            line.len() <= cap,
+            "the cut line fits the cap: {} > {cap}",
+            line.len()
+        );
+        assert!(
+            line.ends_with(r#""complete":false}"#),
+            "the cut says the answer is not whole"
+        );
+        let back = Response::from_json(&line).expect("the cut line still decodes");
+        let (kept, complete) = match back {
+            Response::Hits { hits, complete, .. } => (hits, complete),
+            other => panic!("the line is a hits answer: {other:?}"),
+        };
+        assert!(!complete, "the decoded line says the answer is not whole");
+        assert_eq!(
+            kept.len() + left_off,
+            30_000,
+            "what the line holds plus what was left off is the whole answer"
+        );
+
+        // The same by whole files.
+        let text = "t".repeat(600);
+        let files: Vec<GrepFile> = (0..20_000)
+            .map(|i| GrepFile {
+                path: format!("{i:05}{}", "f".repeat(295)),
+                lines: vec![(1, text.clone())],
+            })
+            .collect();
+        let mut frame = Response::GrepFiles {
+            files,
+            took_us: 8,
+            complete: true,
+            skipped: 3,
+            skips: vec![Skip {
+                reason: "a cloud placeholder".into(),
+                count: 3,
+                path: None,
+            }],
+        };
+        let left_off = frame.cut_to_fit(cap);
+        assert!(left_off > 0, "the content answer is longer than the cap");
+        let line = frame.to_json();
+        assert!(
+            line.len() <= cap,
+            "the cut line fits the cap: {} > {cap}",
+            line.len()
+        );
+        let back = Response::from_json(&line).expect("the cut line still decodes");
+        let (kept, complete, skipped) = match back {
+            Response::GrepFiles {
+                files,
+                complete,
+                skipped,
+                ..
+            } => (files, complete, skipped),
+            other => panic!("the line is a content answer: {other:?}"),
+        };
+        assert!(!complete, "the decoded line says the answer is not whole");
+        assert_eq!(skipped, 3, "the skipped count is kept as it is");
+        assert_eq!(
+            kept.len() + left_off,
+            20_000,
+            "what the line holds plus what was left off is the whole answer"
+        );
+    }
+
+    /// A frame that already fits is left alone, byte for byte.
+    #[test]
+    fn a_frame_that_fits_is_left_alone() {
+        for frame in frames_that_fit() {
+            let line = frame.to_json();
+            let mut cut = frame;
+            let left_off = cut.cut_to_fit(line.len());
+            assert_eq!(left_off, 0, "a frame that fits loses nothing");
+            assert_eq!(
+                cut.to_json(),
+                line,
+                "a frame that fits is written byte for byte as it was"
+            );
+        }
+    }
+
+    /// A cap too small for even one item leaves nothing and says so.
+    #[test]
+    fn a_cap_too_small_leaves_nothing_and_says_so() {
+        let mut frame = Response::Hits {
+            hits: vec![Hit::new("p".repeat(400), 1)],
+            took_us: 2,
+            complete: true,
+            first_phase: false,
+            session: None,
+        };
+        let left_off = frame.cut_to_fit(10);
+        assert_eq!(left_off, 1, "the one hit does not fit and is left off");
+        let line = frame.to_json();
+        let back = Response::from_json(&line).expect("the line still decodes: {line}");
+        match back {
+            Response::Hits { hits, complete, .. } => {
+                assert!(hits.is_empty(), "no hit is left");
+                assert!(!complete, "the line says the answer is not whole");
+            }
+            other => panic!("the line is a hits answer: {other:?}"),
+        }
     }
 
     #[test]

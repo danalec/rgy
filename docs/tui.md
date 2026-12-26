@@ -39,10 +39,19 @@ implements from the platform backend the window uses:
 | paste | `Ctrl+V` | inserts the clipboard's text into the field; bracketed paste from the terminal works too |
 | choose | `Enter` | prints the selected path to stdout and leaves (or copies the clean answer when evaluating `= <expr>`), so `rgxy --tui` can still be piped onward |
 
-`Ctrl+C` still quits — in a terminal that is what the key means. On a
+`Ctrl+C` asks whether to leave — in a terminal that is what the key means,
+and the box answers **stay** unless `y` (or `←` and `Enter`) says otherwise,
+so a habitual press never loses the session. With rows marked, `Ctrl+C`
+copies their paths instead. On a
 terminal that started without a `Runner` (the older library entry points),
 every action keeps its old, honest notice: the words say what the face
 really did rather than claiming a machine it does not have.
+
+A process that is ended from outside (`kill`, a closing terminal) runs no
+cleanup of its own, so on unix the interface gives the terminal back when a
+`SIGTERM`, `SIGHUP` or `SIGINT` arrives and then dies as the signal said:
+the shell is left cooked, on its own screen, with the mouse and the paste
+off. On Windows a process that is ended runs no handler at all.
 
 The actions menu lists what `rgy_launcher::Action::for_kind` offers for the
 selected row: an image or a folder does not get the preview, exactly as in

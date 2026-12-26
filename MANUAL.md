@@ -324,9 +324,9 @@ rgxy [--tui] [--query <text>] [--limit <n>] [--endpoint <e>] [--no-hook] [--show
 | `Ctrl+D` | Star / unstar selected result | Star / unstar selected result |
 | `Ctrl+P`, `PgUp`/`PgDn` | Toggle live-tracking preview / scroll | Toggle live-tracking preview / scroll |
 | `Ctrl+K` / `Ctrl+Shift+T` | Toggle actions sidebar / open terminal | Open actions menu (or key legend) / open terminal |
-| `Ctrl+C` / `Ctrl+Alt+C` / `Ctrl+Shift+C` | Copy path / name / parent folder | `Ctrl+C` quits; `Ctrl+Alt+C` / `Ctrl+Shift+C` copy name/folder (`>copy` copies path via OSC 52 / Win32) |
+| `Ctrl+C` / `Ctrl+Alt+C` / `Ctrl+Shift+C` | Copy path / name / parent folder | `Ctrl+C` asks whether to leave (the box answers *stay* unless `y` or `←` and `Enter` say otherwise; with marked rows it copies their paths); `Ctrl+Alt+C` / `Ctrl+Shift+C` copy name/folder (`>copy` copies path via OSC 52 / Win32) |
 | `Ctrl+,` / `Ctrl+S` | `Ctrl+,` opens settings | `Ctrl+,` or `Ctrl+S` opens settings |
-| Settings panel | `Tab`/`Shift+Tab` (or click) switches categories (`All`, `General`, `Appearance`, `Search & Tabs`, `Shortcuts`, `Advanced`), `/` or `Ctrl+F` filters rows live, `Backspace` resets row to default, `Enter` opens pickers (Theme / Language / Vision swatches), `Esc` clears filter or closes panel | Same category tabs, live filter, `Backspace` reset, and picker/cycling controls |
+| Settings panel | `Tab`/`Shift+Tab` (or click) switches categories (`All`, `General`, `Appearance`, `Vision`, `CAS`, `Search`, `Tabs`, `Shortcuts`, `Advanced`), `/` or `Ctrl+F` filters rows live, `Backspace` resets row to default, `Enter` opens pickers (Theme / Language / Vision swatches), `Esc` clears filter or closes panel | Same category tabs, live filter, `Backspace` reset, and picker/cycling controls |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom in (`Ctrl++` / `Ctrl+=`), zoom out (`Ctrl+-`), reset zoom to 100% (`Ctrl+0`) | — |
 | `Ctrl+↑` / `Ctrl+↓` | Query history older / newer | Query history older / newer |
 | `Ctrl+Tab`, `Ctrl+PgUp/PgDn`, `Ctrl+←/→` | Step tabs (`Ctrl+←/→` moves by word if 1 tab) | Step tabs (`Ctrl+←/→` moves by word if 1 tab) |

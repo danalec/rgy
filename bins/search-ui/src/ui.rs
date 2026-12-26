@@ -284,6 +284,9 @@ impl TerminalGuard {
         term::enable_raw_mode().map_err(|e| format!("cannot enter raw mode: {e}"))?;
         // Create guard before fallible writes so an early `?` still restores the terminal.
         let guard = TerminalGuard;
+        // A signal from outside is the one way out that runs no destructor:
+        // on unix the terminal is given back before the process goes.
+        term::arm_the_rescue();
         let mut screen = term::Screen::new(&mut *out);
         screen
             .enter_alternate_screen()
@@ -301,14 +304,14 @@ impl TerminalGuard {
 
 impl Drop for TerminalGuard {
     fn drop(&mut self) {
+        // First, so the rescue cannot give the terminal back under this.
+        term::disarm_the_rescue();
         let mut out = rgy_engine::console::stdout();
         let mut screen = term::Screen::new(&mut out);
-        let _ = screen.reset_colour();
-        let _ = screen.disable_bracketed_paste();
-        // Disable mouse reporting before exit so the shell does not receive raw escape sequences.
-        let _ = screen.disable_mouse_reporting();
-        let _ = screen.show();
-        let _ = screen.leave_alternate_screen();
+        // The colour, the paste, the mouse (so the shell does not receive
+        // raw escape sequences), the cursor, the alternate screen: one list,
+        // the same one a signal writes.
+        let _ = screen.give_back();
         let _ = screen.flush();
         let _ = term::disable_raw_mode();
     }
@@ -2846,12 +2849,17 @@ impl App {
         }
     }
 
-    /// Stop the daemon; appends elevation guidance on refusal when the tool omits it.
+    /// Stop the daemon; a refusal is what the machine said, whole.
+    ///
+    /// Nothing is appended to it. The words for a tool that said nothing are
+    /// the stop's own (`rgxy`'s `escalate::refused`), and the Windows service
+    /// command is named only where an elevation was refused — never as the
+    /// answer of a host that has no administrator and no `sc`.
     fn stop_daemon(&mut self) {
         let text = Text::for_lang(self.lang);
         let line = match self.runner.stop_daemon() {
             Ok(said) => said,
-            Err(reason) => refusal(&reason),
+            Err(reason) => reason,
         };
         self.notice = Some(Notice::outcome(text.settings_stop_daemon, line));
     }
@@ -8423,19 +8431,6 @@ fn cycle<T: Copy + PartialEq>(all: &[T], current: T, dir: i32) -> T {
     all[(at + dir as i64).rem_euclid(all.len() as i64) as usize]
 }
 
-/// Format a daemon-stop refusal, appending elevation instructions when omitted.
-fn refusal(said: &str) -> String {
-    const SERVICE: &str = "rgy-searchd";
-    let command = format!("sc stop {SERVICE}");
-    if said.contains(&command) || said.contains("as administrator") {
-        return said.to_string();
-    }
-    if said.is_empty() {
-        return format!("the stop was refused; as administrator, run: {command}");
-    }
-    format!("{said}; as administrator, run: {command}")
-}
-
 /// Handle keys for open dialogs/panels (NewTab > capture/edit > panels).
 fn disarm_confirms(app: &mut App) {
     app.confirm_delete = false;
@@ -12392,6 +12387,7 @@ mod tests {
         std::fs::create_dir_all(dir.join("alpha-dir")).expect("dir");
         std::fs::write(dir.join("alpha.txt"), "x").expect("file");
         std::fs::write(dir.join("beta.txt"), "y").expect("file");
+        let dir = crate::Temp(dir);
         let mut app = app_with("");
         let mut input = dir.to_string_lossy().into_owned();
         if !input.ends_with(['/', '\\']) {
@@ -12426,7 +12422,6 @@ mod tests {
             app.results, before,
             "a stale listing does not overwrite the rows"
         );
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -14560,6 +14555,7 @@ mod tests {
     fn a_preview_with_an_escape_does_not_reach_the_terminal() {
         let path = std::env::temp_dir().join(format!("rgy-tui-preview-{}.txt", std::process::id()));
         std::fs::write(&path, b"before\x1b[2Jafter\n").expect("the file is written");
+        let path = crate::Temp(path);
         let mut app = app_new();
         app.results = vec![path.to_string_lossy().into_owned()];
         app.matched = vec![vec![]];
@@ -14567,7 +14563,6 @@ mod tests {
         let mut buf: Vec<u8> = Vec::new();
         app.draw(&mut buf, FRAME).expect("draw");
         let raw = String::from_utf8(buf).expect("utf-8");
-        let _ = std::fs::remove_file(&path);
         assert!(
             !raw.contains("\u{1b}[2J"),
             "the preview's escape reached the terminal: {raw:?}"
@@ -16299,7 +16294,7 @@ mod tests {
     }
 
     #[test]
-    fn the_stop_row_asks_the_machine_and_a_refusal_names_the_command() {
+    fn the_stop_row_asks_the_machine_and_a_refusal_is_what_the_machine_said() {
         let calls = Rc::new(RefCell::new(Vec::new()));
         let store = Rc::new(RefCell::new(Settings::default()));
         let mut app = with_runner(app_with("main"), calls.clone(), store);
@@ -16345,12 +16340,12 @@ mod tests {
             .join("\n");
         assert!(
             said.contains("the terminal cannot stop the daemon here"),
-            "the machine's own words come first: {said}"
+            "the machine's own words: {said}"
         );
-        assert!(
-            said.contains("sc stop rgy-searchd") && said.contains("as administrator"),
-            "and the command that would do it as administrator is named: {said}"
-        );
+        // It used to end in "; as administrator, run: sc stop rgy-searchd" on
+        // every host: a Windows program, named to a machine that has none.
+        assert!(!said.contains("sc stop"), "{said}");
+        assert!(!said.contains("administrator"), "{said}");
     }
 
     #[test]
@@ -16600,6 +16595,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("rgy-tui-friendliness-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("create temp dir");
+        let dir = crate::Temp(dir);
         let f1 = dir.join("alpha.txt");
         let f2 = dir.join("beta.txt");
         let mut body1 = String::new();
@@ -16706,7 +16702,6 @@ mod tests {
             "double-click opens the clicked row: {:?}",
             calls.borrow()
         );
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -17147,6 +17142,7 @@ mod tests {
         let ig_dir = std::env::temp_dir().join(format!("rgy-tui-ignore-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&ig_dir);
         std::fs::create_dir_all(&ig_dir).unwrap();
+        let ig_dir = crate::Temp(ig_dir);
         let noisy = ig_dir.join("ignore_me.txt");
         std::fs::write(&noisy, b"x").unwrap();
         app.results = vec![noisy.to_string_lossy().into_owned()];
@@ -17159,7 +17155,6 @@ mod tests {
             std::fs::read_to_string(ig_dir.join(".rgyignore")).unwrap(),
             "ignore_me.txt\n"
         );
-        let _ = std::fs::remove_dir_all(&ig_dir);
     }
 
     #[test]

@@ -238,6 +238,9 @@ enum Answer {
 }
 
 impl Answer {
+    /// The line as the wire writes it. A frame is written whole here; the
+    /// cut to the client's line cap happens in `write_answers`, the one
+    /// place that writes answers.
     fn to_json(&self) -> String {
         match self {
             Answer::Frame(r) => r.to_json(),
@@ -1381,6 +1384,9 @@ fn open_index(
             false
         }
     };
+    // The handler was the scan's and the save's. A daemon that serves on is
+    // neither, and a Ctrl-C at it means what it always meant.
+    interrupt::restore();
     Ready {
         index: idx,
         catch_up: CatchUp::Relisted,
@@ -1532,6 +1538,29 @@ fn run_stream(input: impl BufRead, out: impl Write, ctx: &std::sync::Arc<Ctx>, s
     run_stream_tracked(input, out, ctx, serve, None);
 }
 
+/// Write one request's answers, each on its own line: a frame too long for
+/// the client's cap is cut to what fits, and what the frames left off comes
+/// off the `Done` count, so the terminator counts what was sent. Measured on
+/// Linux on 2026-12-26: `--limit 30000` printed nothing, exit 2 — the line was
+/// cut, the count was not ("carries 30000 entries and 25890 arrived").
+fn write_answers(out: &mut impl Write, responses: Vec<Answer>) {
+    let mut left_off = 0usize;
+    for answer in responses {
+        let answer = match answer {
+            Answer::Frame(mut frame) => {
+                left_off += frame.cut_to_fit(rgy_proto::MAX_LINE_BYTES - 1);
+                if let Response::Done { count } = &mut frame {
+                    *count = count.saturating_sub(left_off);
+                    left_off = 0;
+                }
+                Answer::Frame(frame)
+            }
+            other => other,
+        };
+        let _ = writeln!(out, "{}", answer.to_json());
+    }
+}
+
 fn run_stream_tracked(
     mut input: impl BufRead,
     mut out: impl Write,
@@ -1586,9 +1615,7 @@ fn run_stream_tracked(
         if let Some(t) = idle {
             t.end_request();
         }
-        for r in responses {
-            let _ = writeln!(out, "{}", r.to_json());
-        }
+        write_answers(&mut out, responses);
         let _ = out.flush();
     }
 }
@@ -3133,6 +3160,26 @@ fn batch_is_a_change(events: &[rgy_discovery::UsnRecord]) -> bool {
 /// Backoff after an empty batch (Windows USN polls without blocking; 99% CPU without it).
 const EMPTY_BATCH_WAIT: Duration = Duration::from_millis(50);
 
+/// How often a feed that cannot watch the whole tree has the rest re-listed.
+///
+/// An `inotify` watch that spent its budget has folders it never hears
+/// from, and without this it never heard from them again: the feed
+/// waited for a change in the folders it did watch, and the index was a
+/// snapshot of the rest for the life of the daemon. A minute finds a
+/// file a minute late, which is what a snapshot never does.
+const INCOMPLETE_RELIST_EVERY: Duration = Duration::from_secs(60);
+
+/// The feed's answer with the clock's: a feed that cannot see all of the
+/// tree is re-listed when its own answer is "nothing" and a minute has
+/// passed — a change it did bring is applied first, and a feed that
+/// covers the tree is never re-listed here.
+fn on_the_clock(answered: Turn, incomplete: bool, since_relist: Duration) -> Turn {
+    match answered {
+        Turn::Wait if incomplete && since_relist >= INCOMPLETE_RELIST_EVERY => Turn::Rescan,
+        other => other,
+    }
+}
+
 #[derive(Debug, PartialEq, Eq)]
 enum Turn {
     Wait,
@@ -3189,8 +3236,20 @@ fn spawn_watch_root(
             rgy_engine::errln!("searchd: following the tree with {}", feed.name);
             let _ = armed.send(());
             let mut watch = feed.watch;
+            // A feed that cannot see all of the tree is re-listed on a clock.
+            let mut relisted = std::time::Instant::now();
+            let mut said_the_clock = false;
             loop {
-                match turn_of(watch.next_batch()) {
+                let answered = turn_of(watch.next_batch());
+                let turn = on_the_clock(answered, watch.incomplete(), relisted.elapsed());
+                if matches!(&turn, Turn::Rescan) && watch.incomplete() && !said_the_clock {
+                    said_the_clock = true;
+                    rgy_engine::errln!(
+                        "searchd: the watch does not cover the whole tree: re-listing it every {} s",
+                        INCOMPLETE_RELIST_EVERY.as_secs()
+                    );
+                }
+                match turn {
                     Turn::Wait => {
                         std::thread::sleep(EMPTY_BATCH_WAIT);
                     }
@@ -3218,6 +3277,7 @@ fn spawn_watch_root(
                         ctx.changed.ring();
                     }
                     Turn::Rescan => {
+                        relisted = std::time::Instant::now();
                         if target.is_none()
                             && let Some(tx) = &ctx.tv_sync_tx
                             && tx.try_send(TvSyncEvent::Rescan).is_err()
@@ -3614,7 +3674,8 @@ mod tests {
         assert_eq!(mode, 0o600, "the socket is the user's alone");
     }
 
-    /// Temp directory removed on drop.
+    /// Temp directory removed on drop -- and a file too, so a guard held
+    /// over a symlink takes the link with it.
     struct TempTree(std::path::PathBuf);
 
     impl TempTree {
@@ -3642,7 +3703,12 @@ mod tests {
 
     impl Drop for TempTree {
         fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
+            // Try the folder and then the file, so a guard held over a
+            // symlink takes the link out however the test ends. Measured
+            // on the Linux box on 2026-12-26: one leftover
+            // rgy-searchd-tv-spelling-<pid>-<ns>.link per suite run, ten
+            // accumulated since 2026-12-23.
+            let _ = std::fs::remove_dir_all(&self.0).or_else(|_| std::fs::remove_file(&self.0));
         }
     }
     use super::*;
@@ -4248,6 +4314,84 @@ mod tests {
             !line.contains("first_phase"),
             "a frame that is not a first phase is the frame every reader knows: {line}"
         );
+    }
+
+    #[test]
+    fn an_answer_no_client_would_read_is_cut_before_it_is_written() {
+        let hits: Vec<WireHit> = (0..30_000)
+            .map(|i| WireHit::new(format!("{i:05}{}", "p".repeat(295)), 1))
+            .collect();
+        let mut frame = Response::Hits {
+            hits,
+            took_us: 6,
+            complete: true,
+            first_phase: false,
+            session: None,
+        };
+        // The cut happens where the answer is written, in `write_answers`;
+        // here it is done by hand, the same way.
+        let left_off = frame.cut_to_fit(rgy_proto::MAX_LINE_BYTES - 1);
+        assert!(left_off > 0, "the answer is longer than the client's line");
+        let line = Answer::Frame(frame).to_json();
+        assert!(
+            line.len() < rgy_proto::MAX_LINE_BYTES,
+            "the frame fits the client's line: {} bytes",
+            line.len()
+        );
+        let back = Response::from_json(&line).expect("the cut line still decodes");
+        let complete = match back {
+            Response::Hits { complete, .. } => complete,
+            other => panic!("the line is a hits answer: {other:?}"),
+        };
+        assert!(!complete, "the cut says the answer is not whole");
+        let line_answer = Answer::Line(r#"{"op":"done","count":7}"#.into());
+        assert_eq!(line_answer.to_json(), r#"{"op":"done","count":7}"#);
+    }
+
+    /// The terminator counts what was sent, not what was asked.
+    #[test]
+    fn the_terminator_counts_what_was_sent() {
+        let hits: Vec<WireHit> = (0..30_000)
+            .map(|i| WireHit::new(format!("{i:05}{}", "p".repeat(295)), 1))
+            .collect();
+        let mut out: Vec<u8> = Vec::new();
+        write_answers(
+            &mut out,
+            vec![
+                Answer::Frame(Response::Hits {
+                    hits,
+                    took_us: 6,
+                    complete: true,
+                    first_phase: false,
+                    session: None,
+                }),
+                Answer::Frame(Response::Done { count: 30_000 }),
+            ],
+        );
+        let text = String::from_utf8(out).expect("the answers are text");
+        let mut lines = text.lines();
+        let first = lines.next().expect("the frame is written");
+        assert!(
+            first.len() < rgy_proto::MAX_LINE_BYTES,
+            "the frame fits the client's line: {} bytes",
+            first.len()
+        );
+        let back = Response::from_json(first).expect("the cut line still decodes");
+        let k = match back {
+            Response::Hits { hits, complete, .. } => {
+                assert!(!complete, "the cut says the answer is not whole");
+                hits.len()
+            }
+            other => panic!("the line is a hits answer: {other:?}"),
+        };
+        assert!(k < 30_000, "something was left off the line");
+        let second = lines.next().expect("the terminator is written");
+        assert_eq!(
+            second,
+            format!(r#"{{"op":"done","count":{k}}}"#),
+            "the terminator counts what was sent"
+        );
+        assert!(lines.next().is_none(), "nothing else is written");
     }
 
     #[test]
@@ -5014,6 +5158,9 @@ mod tests {
             let link = tree.with_extension("link");
             let _ = std::fs::remove_dir_all(&link);
             std::os::unix::fs::symlink(&*tree, &link).expect("a link to the tree");
+            // The link is a file, not a directory: hold it in a TempTree
+            // so it goes however the test ends.
+            let _link_guard = TempTree(link.clone());
             let through = vec![link.join("a.txt").to_string_lossy().into_owned()];
             assert_eq!(
                 count(&through),
@@ -5420,6 +5567,51 @@ mod tests {
             EMPTY_BATCH_WAIT >= Duration::from_millis(20)
                 && EMPTY_BATCH_WAIT <= Duration::from_secs(1),
             "the wait is bounded: {EMPTY_BATCH_WAIT:?}"
+        );
+    }
+
+    /// A feed that cannot see all of the tree is re-listed on the clock,
+    /// and only when it had nothing to say.
+    #[test]
+    fn an_incomplete_feed_is_relisted_on_the_clock_when_it_has_nothing_to_say() {
+        let due = INCOMPLETE_RELIST_EVERY;
+        assert_eq!(on_the_clock(Turn::Wait, true, due), Turn::Rescan);
+        assert_eq!(
+            on_the_clock(Turn::Wait, true, due - Duration::from_millis(1)),
+            Turn::Wait,
+            "not before the minute"
+        );
+        assert_eq!(
+            on_the_clock(Turn::Wait, false, due + due),
+            Turn::Wait,
+            "a feed that covers the tree is left alone"
+        );
+        let record = rgy_discovery::UsnRecord {
+            file_reference: 0,
+            parent_reference: 0,
+            usn: 0,
+            reason: rgy_discovery::USN_REASON_FILE_CREATE,
+            file_attributes: 0,
+            name: String::from("/tmp/one.txt"),
+        };
+        assert_eq!(
+            on_the_clock(Turn::Change(vec![record.clone()]), true, due + due),
+            Turn::Change(vec![record]),
+            "a change the feed brought is the change applied"
+        );
+        assert_eq!(
+            on_the_clock(Turn::Rescan, false, Duration::ZERO),
+            Turn::Rescan
+        );
+        assert_eq!(
+            on_the_clock(Turn::Stopped("the feed is gone".to_string()), true, due),
+            Turn::Stopped("the feed is gone".to_string()),
+            "and a dead feed is still dead"
+        );
+        assert!(
+            INCOMPLETE_RELIST_EVERY >= Duration::from_secs(10)
+                && INCOMPLETE_RELIST_EVERY <= Duration::from_secs(300),
+            "slow enough not to be a load, quick enough to be useful: {INCOMPLETE_RELIST_EVERY:?}"
         );
     }
 

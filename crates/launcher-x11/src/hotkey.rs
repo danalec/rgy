@@ -225,8 +225,8 @@ impl Hook {
     /// `pointer_mode` is `GrabModeAsync` and `keyboard_mode` is `GrabModeSync`
     /// with `owner_events = 0` so the root sees the key first and
     /// [`on_key_press`] replays it to the focused window via `ReplayKeyboard`.
-    /// A grab that the server refuses is an error that names the keysym and the
-    /// status Xlib returned.
+    /// A grab the server refuses — another program holds the key — is an
+    /// error that names the keysym and says so.
     #[allow(clippy::not_unsafe_ptr_arg_deref)]
     pub fn install(_hwnd: *mut c_void, key: TapKey, window_ms: u32) -> Result<Hook, String> {
         let display = runtime::display();
@@ -241,12 +241,11 @@ impl Hook {
                 ungrab_all(display, root, &codes, 0);
                 return Err(format!("the keysym {keysym:#x} has no key code"));
             }
-            // Xlib answers a passive grab with a status: `Success` (0)
-            // on some builds, 1 when the request was simply queued on
-            // others. Anything else is a refusal (BadAccess and
-            // friends), so both benign values count as installed.
+            // Xlib queues a passive grab and answers `1`, whatever the server
+            // will say: a grab has no reply. The refusal is read after the
+            // round trip, in `grab_queued`.
             for extra in IGNORED_MOD_MASKS {
-                let status = unsafe {
+                unsafe {
                     x::XGrabKey(
                         display,
                         code as c_int,
@@ -257,13 +256,11 @@ impl Hook {
                         x::GrabModeSync,
                     )
                 };
-                if status != x::Success && status != 1 {
-                    ungrab_all(display, root, &codes, 0);
-                    ungrab_all(display, root, &[code], 0);
-                    return Err(format!(
-                        "the key grab for keysym {keysym:#x} was refused ({status})"
-                    ));
-                }
+            }
+            if let Err(why) = grab_queued(display, keysym) {
+                ungrab_all(display, root, &codes, 0);
+                ungrab_all(display, root, &[code], 0);
+                return Err(why);
             }
             codes.push(code);
         }
@@ -313,7 +310,7 @@ impl Combo {
             return Err(format!("the keysym {keysym:#x} has no key code"));
         }
         for extra in IGNORED_MOD_MASKS {
-            let status = unsafe {
+            unsafe {
                 x::XGrabKey(
                     display,
                     code as c_int,
@@ -324,12 +321,10 @@ impl Combo {
                     x::GrabModeAsync,
                 )
             };
-            if status != x::Success && status != 1 {
-                ungrab_all(display, root, &[code], mask);
-                return Err(format!(
-                    "the key grab for keysym {keysym:#x} was refused ({status})"
-                ));
-            }
+        }
+        if let Err(why) = grab_queued(display, keysym) {
+            ungrab_all(display, root, &[code], mask);
+            return Err(why);
         }
         *ARM.lock().get() = Arm::Combo { mask, keysym, code };
         unsafe {
@@ -359,6 +354,30 @@ fn ungrab_all(display: *mut c_void, root: u64, codes: &[u8], mask: u32) {
         }
         x::XFlush(display);
     }
+}
+
+/// Read the server's answer to the grabs just queued.
+///
+/// A passive grab has no reply: Xlib queues it and answers `1`, and the
+/// refusal — `BadAccess`, because another program holds the key — comes
+/// back as an error on the connection's next round trip. The round trip
+/// is made here, so the refusal is this call's answer and not an error the
+/// pump meets later. MEASURED on a private Xvfb on the CachyOS box on
+/// 2026-12-25: with another client holding `Ctrl+Space`, `Combo::install`
+/// answered `Ok`, and the error then ended the process under Xlib's own
+/// handler — a launcher whose whole purpose is to stay. `x::keep_errors`
+/// keeps the error, and this reads it.
+fn grab_queued(display: *mut c_void, keysym: u64) -> Result<(), String> {
+    let before = x::grab_refusals();
+    unsafe {
+        x::XSync(display, 0);
+    }
+    if x::grab_refusals() == before {
+        return Ok(());
+    }
+    Err(format!(
+        "the key grab for keysym {keysym:#x} was refused: another program already holds the key"
+    ))
 }
 
 /// Decide what a `KeyPress` means for the armed hotkey.
@@ -446,6 +465,255 @@ pub(crate) fn reset() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A private X server for a test that needs a display: `Xvfb`, on a
+    /// display of its own, stopped when the guard is dropped.
+    ///
+    /// A grab's behaviour under a real server is the only honest proof of
+    /// a grab, and a test must not touch the session the user is sitting
+    /// at. A machine without `Xvfb` answers `None`, and the test that
+    /// asked returns: nothing is proven there, and nothing is broken.
+    #[cfg(target_os = "linux")]
+    struct Xvfb {
+        pid: c_int,
+        /// The `DISPLAY` the process had, ending in its NUL: put back
+        /// when the server goes.
+        was: Vec<u8>,
+    }
+
+    /// A C string, made before a fork.
+    #[cfg(target_os = "linux")]
+    fn c_text(text: &str) -> Vec<u8> {
+        let mut bytes = Vec::with_capacity(text.len() + 1);
+        bytes.extend_from_slice(text.as_bytes());
+        bytes.push(0);
+        bytes
+    }
+
+    /// The private display, opened for as long as the server was given
+    /// to finish coming up.
+    ///
+    /// [`Xvfb::start`] asks whether the display answers with a connection
+    /// it closes, and a server whose last client has gone away resets
+    /// itself: MEASURED on the CachyOS box on 2026-12-26, with a C client
+    /// that opened a private display, closed it and opened it again.
+    /// Idle, the second open was answered after 33 to 39 ms — the reset
+    /// is what it waited for. With every core busy, the second open
+    /// failed 12 times out of 12, about a millisecond in. The server's
+    /// own log held one re-initialisation of its screens for every client
+    /// that left, and the same client with nothing closed before the
+    /// second open was answered 12 times out of 12 under the same load.
+    /// A desktop always has other clients; a server begun for a test has
+    /// one, and it is the connection just closed. So the display is
+    /// asked for again, and the caller keeps what opens: the first
+    /// connection that stays is what makes the next one safe.
+    #[cfg(target_os = "linux")]
+    unsafe fn the_display_opens() -> *mut x::Display {
+        let deadline = x::monotonic_ms().saturating_add(4000);
+        loop {
+            // SAFETY: the default display is asked for, and the answer is this thread's.
+            let opened = unsafe { x::XOpenDisplay(core::ptr::null()) };
+            if !opened.is_null() || x::monotonic_ms() >= deadline {
+                return opened;
+            }
+            // SAFETY: no descriptor is named, so the call is a sleep.
+            unsafe { x::poll(core::ptr::null_mut(), 0, 20) };
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    impl Xvfb {
+        /// Whether the display answers: a connection to its socket is made
+        /// and closed.
+        ///
+        /// The question cannot be an `open` of the socket file: MEASURED
+        /// on the CachyOS box on 2026-12-25, the kernel answers `ENXIO`
+        /// (6) to an `open` of a unix socket, present or not. A connection
+        /// is refused until the server listens and answered after.
+        ///
+        /// On the server just begun that closed connection is the one
+        /// that makes it reset itself ([`the_display_opens`] says how it
+        /// was measured); on somebody's display it is one among many.
+        fn answers(number: u32) -> bool {
+            let mut addr = x::SockaddrUn {
+                family: x::AF_UNIX as u16,
+                path: [0u8; 108],
+            };
+            let path = c_text(&alloc::format!("/tmp/.X11-unix/X{number}"));
+            let copied = path.len().min(addr.path.len());
+            addr.path[..copied].copy_from_slice(&path[..copied]);
+            // SAFETY: the address is as long as it says, and the descriptor is closed on every path.
+            unsafe {
+                let fd = x::socket(x::AF_UNIX, x::SOCK_STREAM | x::SOCK_CLOEXEC, 0);
+                if fd < 0 {
+                    return false;
+                }
+                let answers = x::connect(fd, &addr, (2 + copied) as u32) == 0;
+                x::close(fd);
+                answers
+            }
+        }
+
+        fn start() -> Option<Xvfb> {
+            // SAFETY: `getenv` answers a live string, and nothing on this thread changes it in between.
+            let was = unsafe {
+                let ptr = x::getenv(c"DISPLAY".as_ptr());
+                if ptr.is_null() {
+                    Vec::from([0u8])
+                } else {
+                    core::slice::from_raw_parts(ptr.cast::<u8>(), x::strlen(ptr) + 1).to_vec()
+                }
+            };
+            for number in 141..200u32 {
+                if Self::answers(number) {
+                    // The display is somebody's.
+                    continue;
+                }
+                let name = c_text(&alloc::format!(":{number}"));
+                let screen = c_text("640x480x24");
+                // Everything the child touches is made before the fork.
+                let argv = [
+                    c"Xvfb".as_ptr(),
+                    name.as_ptr().cast(),
+                    c"-screen".as_ptr(),
+                    c"0".as_ptr(),
+                    screen.as_ptr().cast(),
+                    c"-nolisten".as_ptr(),
+                    c"tcp".as_ptr(),
+                    core::ptr::null(),
+                ];
+                // SAFETY: between the fork and the exec the child calls
+                // nothing but `setsid`, `execvp` and `_exit`.
+                let pid = unsafe {
+                    let pid = x::fork();
+                    if pid == 0 {
+                        x::setsid();
+                        x::execvp(c"Xvfb".as_ptr(), argv.as_ptr());
+                        x::_exit(127);
+                    }
+                    pid
+                };
+                if pid < 0 {
+                    return None;
+                }
+                let mut status: c_int = 0;
+                let deadline = x::monotonic_ms().saturating_add(4000);
+                let mut up = false;
+                while x::monotonic_ms() < deadline {
+                    if Self::answers(number) {
+                        up = true;
+                        break;
+                    }
+                    // SAFETY: `pid` is the child this function forked.
+                    if unsafe { x::waitpid(pid, &mut status, x::WNOHANG) } == pid {
+                        // It ended on its own: the display was somebody's.
+                        break;
+                    }
+                    // SAFETY: no descriptors are named, so the call is a sleep.
+                    unsafe { x::poll(core::ptr::null_mut(), 0, 20) };
+                }
+                if up {
+                    // SAFETY: `name` is NUL-terminated.
+                    unsafe { x::setenv(c"DISPLAY".as_ptr(), name.as_ptr().cast(), 1) };
+                    return Some(Xvfb { pid, was });
+                }
+                // SAFETY: `pid` is the child this function forked — ended, or to be ended.
+                unsafe {
+                    x::kill(pid, x::SIGTERM);
+                    x::waitpid(pid, &mut status, 0);
+                }
+            }
+            None
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    impl Drop for Xvfb {
+        fn drop(&mut self) {
+            let mut status: c_int = 0;
+            // SAFETY: `pid` is the server this guard started, and `was` ends in a NUL.
+            unsafe {
+                x::kill(self.pid, x::SIGTERM);
+                x::waitpid(self.pid, &mut status, 0);
+                x::setenv(c"DISPLAY".as_ptr(), self.was.as_ptr().cast(), 1);
+            }
+        }
+    }
+
+    /// A hotkey another program holds is a refusal, and the launcher stays.
+    ///
+    /// The grab is the server's to refuse — `XGrabKey(3)`: "on the same
+    /// window, a BadAccess error results" — and the refusal is an ERROR on
+    /// the connection, which Xlib's own handler answers by ending the
+    /// process. MEASURED on a private Xvfb on the CachyOS box on
+    /// 2026-12-25: with another client holding `Ctrl+Space`, the install
+    /// answered `Ok`, and the error, met at the next round trip, ended the
+    /// process with `X Error of failed request: BadAccess`. The error is
+    /// kept now, and the install answers with the refusal by name.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_hotkey_another_program_holds_is_a_refusal_and_not_a_death() {
+        let Some(server) = Xvfb::start() else {
+            return;
+        };
+        // SAFETY: both connections are the private server's, and every call
+        // below is made on this thread, in this order.
+        unsafe {
+            // The window installs this when it opens its display.
+            x::keep_errors();
+            let other = the_display_opens();
+            assert!(!other.is_null(), "the private display opens");
+            let mine = the_display_opens();
+            assert!(!mine.is_null(), "and it opens twice");
+            let root = x::XDefaultRootWindow(other);
+            let code = x::XKeysymToKeycode(other, x::XK_space as x::KeySym) as c_int;
+            assert!(code != 0, "Space has a key code");
+            for extra in IGNORED_MOD_MASKS {
+                x::XGrabKey(
+                    other,
+                    code,
+                    x::ControlMask | extra,
+                    root,
+                    0,
+                    x::GrabModeAsync,
+                    x::GrabModeAsync,
+                );
+            }
+            x::XSync(other, 0);
+            crate::runtime::install(mine, root, 0, -1, -1);
+
+            let held = Combo::install(core::ptr::null_mut(), mods::CONTROL, 0x20);
+            assert!(
+                matches!(&held, Err(why) if why.contains("another program already holds the key")),
+                "a held key is refused by name; got {:?}",
+                held.as_ref().err()
+            );
+            drop(held);
+            // The round trip that met the error before: the process is here to make it.
+            x::XSync(mine, 0);
+
+            for extra in IGNORED_MOD_MASKS {
+                x::XUngrabKey(other, code, x::ControlMask | extra, root);
+            }
+            x::XSync(other, 0);
+            let taken = Combo::install(core::ptr::null_mut(), mods::CONTROL, 0x20);
+            assert!(
+                taken.is_ok(),
+                "the same key is the launcher's once it is let go; got {:?}",
+                taken.as_ref().err()
+            );
+            drop(taken);
+            x::XSync(mine, 0);
+
+            // On the token's turn: `clear` empties the activation token
+            // too, and a test here once took it from under another
+            // (`runtime::tests::clear_in_a_test` says when).
+            crate::runtime::tests::clear_in_a_test();
+            x::XCloseDisplay(other);
+            x::XCloseDisplay(mine);
+        }
+        drop(server);
+    }
 
     /// Space and Return are the two keys the settings name most often,
     /// and they are X11's own keysyms.

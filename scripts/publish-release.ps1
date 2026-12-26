@@ -746,6 +746,7 @@ $pins = @(
     @{ File = "install.ps1"; Asset = "rgy-v$Version-x86_64-windows.zip"; Pattern = "('x86_64-windows\.zip'\s*=\s*')[0-9A-Fa-f]{64}(')"; Line = "^\s*'x86_64-windows\.zip'" }
     @{ File = "install.ps1"; Asset = "rgy-v$Version-aarch64-windows.zip"; Pattern = "('aarch64-windows\.zip'\s*=\s*')[0-9A-Fa-f]{64}(')"; Line = "^\s*'aarch64-windows\.zip'" }
     @{ File = "install.sh"; Asset = "rgy-v$Version-x86_64-linux.tar.gz"; Pattern = '(?m)^(expected_linux_x86_64=")[0-9A-Fa-f]{64}(")$'; Line = '^expected_linux_x86_64=' }
+    @{ File = "install.sh"; Asset = "rgy-v$Version-x86_64-linux-musl.tar.gz"; Pattern = '(?m)^(expected_linux_x86_64_musl=")[0-9A-Fa-f]{64}(")$'; Line = '^expected_linux_x86_64_musl=' }
     @{ File = "install.sh"; Asset = "rgy-v$Version-aarch64-linux.tar.gz"; Pattern = '(?m)^(expected_linux_aarch64=")[0-9A-Fa-f]{64}(")$'; Line = '^expected_linux_aarch64=' }
     @{ File = "install.sh"; Asset = "rgy-v$Version-x86_64-apple-darwin.tar.gz"; Pattern = '(?m)^(expected_macos_x86_64=")[0-9A-Fa-f]{64}(")$'; Line = '^expected_macos_x86_64=' }
     @{ File = "install.sh"; Asset = "rgy-v$Version-aarch64-apple-darwin.tar.gz"; Pattern = '(?m)^(expected_macos_aarch64=")[0-9A-Fa-f]{64}(")$'; Line = '^expected_macos_aarch64=' }

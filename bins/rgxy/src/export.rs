@@ -395,7 +395,7 @@ mod tests {
     use rgy_launcher::TapKey;
     use rgy_launcher::settings::Hotkey;
 
-    fn scratch(name: &str) -> PathBuf {
+    fn scratch(name: &str) -> crate::Temp {
         let dir = std::env::temp_dir().join(format!(
             "rgy-export-{}-{name}-{}",
             std::process::id(),
@@ -405,7 +405,7 @@ mod tests {
                 .as_nanos()
         ));
         std::fs::create_dir_all(&dir).unwrap();
-        dir
+        crate::Temp(dir)
     }
 
     fn mine() -> Settings {
@@ -663,7 +663,6 @@ mod tests {
             mine().overlay.palette.template
         );
         assert_eq!(stored.overlay.width, Settings::default().overlay.width);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -693,7 +692,6 @@ mod tests {
                 .len(),
             1
         );
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -737,6 +735,5 @@ mod tests {
             st = stars::render(&Stars::new()),
         );
         assert!(parse(&evil).is_err(), "path traversal must be rejected");
-        let _ = std::fs::remove_dir_all(&dir);
     }
 }

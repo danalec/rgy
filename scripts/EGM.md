@@ -83,6 +83,17 @@ procedure in another language is a second answer to the same question.
   `[check-vendoring.sh:find_files()]`, `[check-vendoring.ps1:Get-RgyTreeFiles]`.
 - The publish `variant` is one of `portable|avx2|znver4|avx512` —
   `[publish-release.sh:--variant]`.
+- Every pin the installers carry is a pin the publishers write
+  (`[publish-release.sh:pins]`, `publish-release.ps1`'s `$pins`): a row
+  that is missing from a publisher's list is a digest that stays at the
+  all-zero placeholder, and the publisher still answers 0. Measured on
+  2026-12-26: the installers pinned eight archives and both publishers
+  rewrote seven — the musl row (`expected_linux_x86_64_musl`) was in
+  neither list — so a release would have shipped with the installer
+  refusing its own musl archive by name. With the row in both lists the
+  pin is written from `SHA256SUMS`, the publishers answer 0 on eight pins,
+  and the installers are byte-identical after a run with the published
+  sums. The two lists are twins too: a row goes in both or in neither.
 - A deployment replaces what the install has and the build can supply, and
   nothing else: a build directory cannot litter an install, and a binary the
   install does not have is not invented for it. A name the install has and

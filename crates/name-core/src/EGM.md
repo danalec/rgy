@@ -62,8 +62,20 @@ and `content` were rewritten independently.
   (`#[cfg(test)] mod nfc_vectors`).
 - `[sync.rs:pub(crate) use rgy_par::sync::{Mutex, OnceCell}]` — the crate's
   lock/cell are re-exported from `rgy-par`, not defined here.
+- `[persist.rs:cache_dir_from]` — the folder the index is kept in, given the
+  environment (std).
 
 ## Invariants
+- `[persist.rs:cache_dir_from]` — a value that is empty or not absolute is
+  ignored, as the XDG base directory specification says: a relative
+  `XDG_CACHE_HOME` put the index under whatever folder the program was
+  started in. Measured on Linux on 2026-12-26 with `XDG_CACHE_HOME=relcache`:
+  "indexed 3 entries → relcache/rgy/…idx" from folder `a`, and "rebuilding —
+  no index on disk" and a second index from folder `b`; with the rule, the
+  index goes to the home's cache from every folder. The same closure is in
+  `rgy-proto`'s `endpoint.rs` (the socket) and `rgy-platform`'s `cache.rs`,
+  and `searchctl` asks the proto's: one rule everywhere the tree reads the
+  cache folder.
 - `[lib.rs:no_std]` — the crate is `no_std` with `alloc`; `extern crate std`
   is declared only behind `#[cfg(all(feature = "std", not(test)))]` and the
   test-only `#[cfg(test)] #[macro_use] extern crate std`.

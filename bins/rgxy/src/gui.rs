@@ -1594,7 +1594,11 @@ pub(crate) fn stop_the_daemon(program: &std::path::Path, lang: Lang) -> Result<S
         });
     }
     if !crate::escalate::should_elevate(crate::escalate::Platform::here(), ran) {
-        return Err(refusal(&crate::start_daemon::said(&output)));
+        // No administrator to ask here: what the tool said is the answer.
+        return Err(crate::escalate::refused(
+            lang,
+            &crate::start_daemon::said(&output),
+        ));
     }
     // Elevated child has no redirected stdout pipe, so poll `verify_freed`.
     if run_elevated(&tool, stop_args()).is_err() {
@@ -1679,19 +1683,6 @@ fn measure(program: &std::path::Path) -> Freed {
 #[cfg(not(windows))]
 fn measure(_program: &std::path::Path) -> Freed {
     Freed::unstoppable()
-}
-
-/// Append the manual elevated `sc stop` command if `said` doesn't already mention it.
-fn refusal(said: &str) -> String {
-    const SERVICE: &str = "rgy-searchd";
-    let command = format!("sc stop {SERVICE}");
-    if said.contains(&command) || said.contains("as administrator") {
-        return said.to_string();
-    }
-    if said.is_empty() {
-        return format!("the stop was refused; as administrator, run: {command}");
-    }
-    format!("{said}; as administrator, run: {command}")
 }
 
 /// Load MRU history; missing file is empty, unreadable file returns a note.
@@ -16526,6 +16517,8 @@ mod tests {
         let dir = scratch("stars-held");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("the folder is made");
+        // Declared before the hold below, so it is dropped after it.
+        let dir = crate::Temp(dir);
         let path = dir.join("stars.tsv");
         // A pool of this test's own: it holds the only worker for as long as the store is locked, as `the_window_does_not_wait_for_the_store` does.
         static HELD_WRITES: rgx::BoundedPool = rgx::BoundedPool::new(WRITE_WORKERS, WRITE_QUEUE);
@@ -16540,7 +16533,6 @@ mod tests {
         let note = wait_for_note(&mut state).expect("the write said something");
         assert!(note.contains("not saved"), "{note}");
         assert!(state.stars.contains("C:/b/report.pdf"), "the star is kept");
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -17011,19 +17003,6 @@ mod tests {
     }
 
     #[test]
-    fn a_refusal_names_the_command_that_would_do_it() {
-        let theirs = "sc refused to stop the service `rgy-searchd` (access denied); \
-                      as administrator, run: sc stop rgy-searchd";
-        assert_eq!(refusal(theirs), theirs, "the tool's sentence is kept whole");
-        let bare = "sc refused to stop the service `rgy-searchd` (access denied)";
-        let note = refusal(bare);
-        assert!(note.starts_with(bare), "{note}");
-        assert!(note.contains("sc stop rgy-searchd"), "{note}");
-        let silent = refusal("");
-        assert!(silent.contains("sc stop rgy-searchd"), "{silent}");
-    }
-
-    #[test]
     fn a_launcher_alone_says_there_is_no_tool_to_stop_with() {
         let dir = scratch("stop-alone");
         let _ = std::fs::remove_dir_all(&dir);
@@ -17037,19 +17016,19 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// Non-elevated hosts preserve the refusal with the manual `sc stop` command.
+    /// A tool that refuses is answered with what it said — the real tool, the
+    /// real function, a real child process — and the answer names no Windows
+    /// command. On a host with no elevator that is the whole of it: it used
+    /// to end in "as administrator, run: sc stop rgy-searchd".
+    #[cfg(not(windows))]
     #[test]
-    fn a_stop_that_is_refused_on_a_host_with_no_elevator_is_the_refusal() {
-        if cfg!(windows) {
-            return;
-        }
+    fn a_stop_the_tool_refuses_is_what_the_tool_said_and_no_more() {
         let dir = scratch("stop-refused");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("the folder is made");
         let tool = dir.join(crate::start_daemon::TOOL);
         std::fs::write(&tool, b"#!/bin/sh\necho access denied >&2\nexit 1\n")
             .expect("the tool is written");
-        #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             std::fs::set_permissions(&tool, std::fs::Permissions::from_mode(0o755))
@@ -17057,8 +17036,34 @@ mod tests {
         }
         let program = dir.join("rgxy");
         let note = stop_the_daemon(&program, Lang::English).expect_err("the tool refused");
-        assert!(note.contains("access denied"), "{note}");
-        assert!(note.contains("sc stop rgy-searchd"), "{note}");
+        assert_eq!(
+            note, "access denied",
+            "the tool's sentence, and nothing else"
+        );
+        let portuguese = stop_the_daemon(&program, Lang::Portuguese).expect_err("the tool refused");
+        assert_eq!(
+            portuguese, "access denied",
+            "a sentence of the tool's is the tool's in any language"
+        );
+
+        // The same tool, saying nothing: the launcher's own words, in the user's language.
+        std::fs::write(&tool, b"#!/bin/sh\nexit 1\n").expect("the silent tool is written");
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&tool, std::fs::Permissions::from_mode(0o755))
+                .expect("the tool can be run");
+        }
+        let english = stop_the_daemon(&program, Lang::English).expect_err("the tool refused");
+        assert_eq!(
+            english,
+            rgy_launcher::Text::for_lang(Lang::English).daemon_stop_refused,
+            "not silence"
+        );
+        let portuguese = stop_the_daemon(&program, Lang::Portuguese).expect_err("the tool refused");
+        assert_eq!(
+            portuguese,
+            rgy_launcher::Text::for_lang(Lang::Portuguese).daemon_stop_refused
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -17245,6 +17250,8 @@ mod tests {
         let dir = scratch("gui-theme-command");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("create scratch dir");
+        // Declared before the state, so it is dropped after it.
+        let dir = crate::Temp(dir);
         let (mut state, _asked) = recording();
         state.app.show();
         state.settings_path = Some(dir.join("settings.tsv"));
@@ -17292,8 +17299,10 @@ mod tests {
         state.app.insert_str(">theme light");
         let _ = on_key(&mut state, Key::Enter);
         assert_eq!(state.settings.overlay.palette.template, "nord");
-
-        let _ = std::fs::remove_dir_all(&dir);
+        // The saves of this test went to the pool every window shares. They
+        // are waited for, or the last of them would make the folder again
+        // after the guard had taken it away.
+        assert!(state.writes.wait_idle(std::time::Duration::from_secs(5)));
     }
 
     #[test]
@@ -17588,6 +17597,14 @@ mod tests {
 
     #[test]
     fn single_line_plot_gets_headroom_and_cas_save_preserves_newlines() {
+        // Declared before the state, so it is dropped after it: on Windows a
+        // folder is not taken away while the state holds a file of it open.
+        let dir = crate::Temp(std::env::temp_dir().join(format!(
+            "rgy-cas-save-ml-{}-{}",
+            std::process::id(),
+            now_epoch_ms()
+        )));
+        let _ = std::fs::create_dir_all(&*dir);
         let (mut state, _) = recording();
         state.app.show();
         state.settings.calc_enabled = true;
@@ -17628,12 +17645,6 @@ mod tests {
         );
 
         // `/cas-save <name>` must preserve multiline CAS sheets instead of flattening them.
-        let dir = std::env::temp_dir().join(format!(
-            "rgy-cas-save-ml-{}-{}",
-            std::process::id(),
-            now_epoch_ms()
-        ));
-        let _ = std::fs::create_dir_all(&dir);
         state.settings_path = Some(dir.join("settings.tsv"));
         state.app.clear_query();
         assert!(paste(
@@ -17647,8 +17658,10 @@ mod tests {
         state.app.insert_str("/cas-save keep-lines");
         let _ = run_action(&mut state, Action::CasSave);
         assert_eq!(state.app.query().text(), "x = 2\nx + 3");
-
-        let _ = std::fs::remove_dir_all(&dir);
+        // The saves of this test went to the pool every window shares. They
+        // are waited for, or the last of them would make the folder again
+        // after the guard had taken it away.
+        assert!(state.writes.wait_idle(std::time::Duration::from_secs(5)));
     }
 
     #[test]

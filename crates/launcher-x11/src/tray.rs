@@ -35,24 +35,31 @@ pub fn menu_event(command: Command) -> Event {
     }
 }
 
-/// Clamped 30px menu row index for pointer `y` (0 = title, 1..=3 = commands).
-fn row_of(y: i32) -> usize {
-    let row = (y - 1) / 30;
-    if row < 0 {
-        0
-    } else if row > 3 {
-        3
-    } else {
-        row as usize
-    }
-}
+/// The menu's rectangle, in pixels, and the height of each of its four rows.
+const MENU_WIDTH: c_int = 220;
+const MENU_HEIGHT: c_int = 120;
+const ROW_HEIGHT: c_int = 30;
 
-fn command_of_row(row: usize) -> Option<Command> {
-    match row {
-        0 => None,
+/// The command at a pointer position, in the menu's own coordinates.
+///
+/// `None` is the title row, and everything outside the rectangle. While
+/// the menu holds the pointer the server reports EVERY press as the
+/// menu's own, in the menu's coordinates — MEASURED on a private Xvfb on
+/// the CachyOS box on 2026-12-25: a click 400 px below the menu arrived at
+/// `y = 420`, and one 300 px to its right at `x = 420` — and the row used
+/// to be clamped to the last one, so the click that dismisses a menu chose
+/// `Quit`, and one to the right at the first row's height chose `Search`.
+/// Outside is where a dismissing click lands, and it chooses nothing.
+fn command_at(x: c_int, y: c_int) -> Option<Command> {
+    if !(0..MENU_WIDTH).contains(&x) || !(0..MENU_HEIGHT).contains(&y) {
+        return None;
+    }
+    // The rows are filled from `row * ROW_HEIGHT`, and the title is row 0.
+    match y / ROW_HEIGHT {
         1 => Some(Command::Search),
         2 => Some(Command::Settings),
-        _ => Some(Command::Quit),
+        3 => Some(Command::Quit),
+        _ => None,
     }
 }
 
@@ -315,8 +322,8 @@ fn open_menu() -> Option<Command> {
             &mut mask,
         )
     };
-    let width: c_uint = 220;
-    let height: c_uint = 120;
+    let width: c_uint = MENU_WIDTH as c_uint;
+    let height: c_uint = MENU_HEIGHT as c_uint;
     let (screen_w, screen_h) = unsafe {
         let s = x::XDefaultScreen(display);
         (x::XDisplayWidth(display, s), x::XDisplayHeight(display, s))
@@ -356,14 +363,15 @@ fn open_menu() -> Option<Command> {
     }
     TRAY_MENU.store(menu, Ordering::Release);
 
-    unsafe {
+    // SAFETY: every call is made on the window's display, about the window made above.
+    let grabbed = unsafe {
         x::XSelectInput(
             display,
             menu,
             x::ButtonPressMask | x::KeyPressMask | x::ExposureMask,
         );
         x::XMapRaised(display, menu);
-        x::XGrabPointer(
+        let status = x::XGrabPointer(
             display,
             menu,
             0,
@@ -375,6 +383,20 @@ fn open_menu() -> Option<Command> {
             x::CurrentTime,
         );
         x::XFlush(display);
+        status == x::GrabSuccess
+    };
+    if !grabbed {
+        // Another client holds the pointer. The loop below waits for a
+        // press reported as the menu's, and without the grab a press
+        // anywhere else never arrives: a menu that cannot take the pointer
+        // cannot be dismissed by one, so it is taken down untaken.
+        // SAFETY: the window is the one made above, on the same display.
+        unsafe {
+            x::XDestroyWindow(display, menu);
+            x::XFlush(display);
+        }
+        TRAY_MENU.store(0, Ordering::Release);
+        return None;
     }
 
     let draw_menu = || {
@@ -425,9 +447,9 @@ fn open_menu() -> Option<Command> {
                 }
             }
             x::ButtonPress => {
-                if x::ev_window(&next) == menu {
-                    chosen = command_of_row(row_of(x::ev_y(&next)));
-                }
+                // The grab reports every press as the menu's own, in the
+                // menu's coordinates: what is outside chooses nothing.
+                chosen = command_at(x::ev_x(&next), x::ev_y(&next));
                 break;
             }
             x::KeyPress => {
@@ -515,27 +537,44 @@ mod tests {
         assert_ne!(menu_event(Command::Search), Event::Toggle);
     }
 
+    /// The three commands sit in their rows, the title is no command, and
+    /// the rows end where the fills end.
     #[test]
-    fn row_of_selects_and_clamps() {
-        assert_eq!(row_of(1), 0);
-        assert_eq!(row_of(30), 0);
-        assert_eq!(row_of(31), 1);
-        assert_eq!(row_of(60), 1);
-        assert_eq!(row_of(61), 2);
-        assert_eq!(row_of(90), 2);
-        assert_eq!(row_of(91), 3);
-        assert_eq!(row_of(120), 3);
-        assert_eq!(row_of(1000), 3);
-        assert_eq!(row_of(0), 0);
-        assert_eq!(row_of(-500), 0);
+    fn the_rows_choose_their_commands_and_the_title_chooses_none() {
+        assert_eq!(command_at(20, 0), None, "the first pixel is the title's");
+        assert_eq!(command_at(20, 29), None, "and the last of its row");
+        assert_eq!(command_at(20, 30), Some(Command::Search));
+        assert_eq!(command_at(20, 59), Some(Command::Search));
+        assert_eq!(command_at(20, 60), Some(Command::Settings));
+        assert_eq!(command_at(20, 89), Some(Command::Settings));
+        assert_eq!(command_at(20, 90), Some(Command::Quit));
+        assert_eq!(command_at(20, 119), Some(Command::Quit));
     }
 
+    /// A click outside the menu chooses nothing.
+    ///
+    /// The grab reports every press as the menu's own, in the menu's
+    /// coordinates — MEASURED on a private Xvfb on the CachyOS box on
+    /// 2026-12-25: a click 400 px below the menu arrived at `y = 420`,
+    /// and one 300 px to its right at `x = 420` — and the row used to be
+    /// clamped to the last one. The click that dismisses a menu chose
+    /// `Quit`, and the launcher left with it.
     #[test]
-    fn the_title_is_not_a_command() {
-        assert_eq!(command_of_row(0), None);
-        assert_eq!(command_of_row(1), Some(Command::Search));
-        assert_eq!(command_of_row(2), Some(Command::Settings));
-        assert_eq!(command_of_row(3), Some(Command::Quit));
-        assert_eq!(command_of_row(1000), Some(Command::Quit));
+    fn a_click_outside_the_menu_chooses_nothing() {
+        assert_eq!(
+            command_at(100, 420),
+            None,
+            "400 px below: where a dismiss lands"
+        );
+        assert_eq!(command_at(420, 15), None, "300 px to the right");
+        assert_eq!(
+            command_at(420, 45),
+            None,
+            "to the right, at Search's height"
+        );
+        assert_eq!(command_at(220, 45), None, "the first pixel past the edge");
+        assert_eq!(command_at(-5, 45), None, "to the left");
+        assert_eq!(command_at(100, 120), None, "the first pixel below");
+        assert_eq!(command_at(100, -1), None, "and the first above");
     }
 }

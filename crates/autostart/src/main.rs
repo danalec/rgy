@@ -64,7 +64,7 @@ fn usage() -> String {
          options:\n  \
            --binary <path>   the daemon to start (default: the {daemon} next to this tool)\n  \
            --args \"<args>\"    arguments handed to the daemon (default: --root <your home> --listen <transport>)\n  \
-           --name <name>     the name of the entry (default: {default})\n  \
+           --name <name>     the name of the entry: letters, digits, -._ (default: {default})\n  \
            --config <path>   forward a searchd.toml file to the daemon\n  \
            --root <dir>      forward a root directory to the daemon (repeatable)\n  \
            --exclude-profile <name>  forward --exclude-profile (none, minimal, developer, cloud)\n  \
@@ -173,6 +173,12 @@ fn run(argv: &[String]) -> Result<ExitCode, String> {
     }
     if options.all && command != "stop" {
         return Err(format!("{ALL_IS_FOR_STOP}\n\n{}", usage()));
+    }
+    // Every command below is about the user's login items, and they live in
+    // the home: with `HOME` unset, `status` answered "not registered" of a
+    // daemon that was registered and running (measured on Linux on 2026-12-26).
+    if rgy_autostart::home_dir().is_none() {
+        return Err(rgy_autostart::no_home());
     }
     match command.as_str() {
         "install" => install(&options),
@@ -306,6 +312,11 @@ fn install(options: &Options) -> Result<ExitCode, String> {
         })
     };
     let name = entry_name(options, platform);
+    // Asked here and not where the option is read: a name that is already
+    // on the machine has to stay reachable for `uninstall` and `status`.
+    if let Some(given) = options.name.as_deref() {
+        rgy_autostart::check_entry_name(given)?;
+    }
 
     // Resolve paths for the daemon's account (the sudo caller on system-service backends).
     let entry_user = match platform {
@@ -552,10 +563,20 @@ fn arm_the_retrieval(platform: Platform, paths: &rgy_autostart::EntryPaths) -> R
         }
     };
 
-    let index = match &paths.cache {
-        Some(cache) => display_path(&cache.join("rgy")),
-        None => String::from("."),
+    let Some(cache) = paths.cache.as_deref() else {
+        return RetrievalArming {
+            report: not_armed("the retrieval daemon was not on the machine"),
+        };
     };
+    if !the_retrieval_index_is_built(cache) {
+        return RetrievalArming {
+            report: not_armed(
+                "the retrieval index was never built, so no retrieval daemon was armed: \
+                 run `rgy sync`, then install again",
+            ),
+        };
+    }
+    let index = display_path(&cache.join("rgy"));
     let args = retrieval_args(&endpoint, &index);
     let args = match platform {
         Platform::Windows => rgy_autostart::windows_retrieval_args(
@@ -583,6 +604,24 @@ fn arm_the_retrieval(platform: Platform, paths: &rgy_autostart::EntryPaths) -> R
         report.notes.push(note);
     }
     RetrievalArming { report }
+}
+
+/// Whether the retrieval index was built under the cache directory: the
+/// store's generation pointer is there.
+///
+/// The daemon answers from a built index, and this tool used to arm it
+/// whatever was on the disk. MEASURED on the CachyOS box on 2026-12-26,
+/// on a machine where `rgy sync` had never run: the unit's
+/// `searchctl serve` exited at once with "no index; run `rgy sync`
+/// first" (status 2), and the unit's `Restart=on-failure` started it
+/// again five seconds later — 44,278 times in two and a half days, four
+/// journal lines each. A unit for a daemon that cannot answer is not an
+/// armed daemon; it is a loop.
+fn the_retrieval_index_is_built(cache: &std::path::Path) -> bool {
+    cache
+        .join("rgy")
+        .join(rgy_proto::endpoint::STORE_POINTER_FILE)
+        .is_file()
 }
 
 /// Arguments for `searchctl serve` (explicit endpoint/index; `--lexical` skips dense model load).
@@ -844,7 +883,7 @@ fn install_linux_launcher(name: &str, binary: &Path, args: &[String]) -> Result<
 
 /// The macOS side: a launchd agent.
 fn install_macos(name: &str, binary: &Path, args: &[String]) -> Result<Report, String> {
-    let home = rgy_autostart::home_dir();
+    let home = rgy_autostart::home_dir().ok_or_else(rgy_autostart::no_home)?;
     let path = macos::plist_path_in(&home, name);
 
     let changed = macos::write_plist(&home, name, binary, args)
@@ -955,7 +994,7 @@ fn start_entry(platform: Platform, name: &str) -> Result<(), String> {
             Ok(())
         }
         Platform::MacOs => {
-            let home = rgy_autostart::home_dir();
+            let home = rgy_autostart::home_dir().ok_or_else(rgy_autostart::no_home)?;
             let path = macos::plist_path_in(&home, name);
             macos::load(&path)?;
             println!("started: {name}");
@@ -1059,7 +1098,9 @@ fn installation_dirs(platform: Platform, names: &[String]) -> Vec<String> {
                 commands.push(freebsd::FreeBsd::detect().registered_command(name));
             }
             Platform::MacOs => {
-                commands.push(macos::registered_command(&home_dir(), name));
+                if let Some(home) = home_dir() {
+                    commands.push(macos::registered_command(&home, name));
+                }
             }
             Platform::Unsupported => {}
         }
@@ -1310,7 +1351,7 @@ fn stop_linux(name: &str) -> Result<Stopped, String> {
 
 /// The macOS side: boot the agent out, and wait for it to be unloaded.
 fn stop_macos(name: &str) -> Result<Stopped, String> {
-    let home = rgy_autostart::home_dir();
+    let home = rgy_autostart::home_dir().ok_or_else(rgy_autostart::no_home)?;
     let path = macos::plist_path_in(&home, name);
     let mut notes = Vec::new();
 
@@ -1495,18 +1536,30 @@ fn uninstall_linux(name: &str) -> Result<Removal, String> {
 
 /// The macOS side: unload the agent, and take the plist away.
 fn uninstall_macos(name: &str) -> Result<Removal, String> {
-    let home = rgy_autostart::home_dir();
+    let home = rgy_autostart::home_dir().ok_or_else(rgy_autostart::no_home)?;
     let path = macos::plist_path_in(&home, name);
     let mut notes = Vec::new();
 
     let mut failures: Vec<String> = Vec::new();
-    match macos::unload(&path, name) {
-        Ok(true) => notes.push("the agent was unloaded".to_string()),
-        Ok(false) => notes.push("the agent was not loaded".to_string()),
-        Err(reason) => {
-            failures.push(reason.clone());
-            notes.push(reason);
+    // launchctl answers by label, from the session's real GUI domain and
+    // not from the home this process was given, so it is asked only when
+    // the plist is there in this tool's view — the same rule as the Linux
+    // disable (measured on Linux on 2026-12-26: an uninstall that saw no
+    // entry still disarmed the owner's).
+    if macos::status(&home, name).file {
+        match macos::unload(&path, name) {
+            Ok(true) => notes.push("the agent was unloaded".to_string()),
+            Ok(false) => notes.push("the agent was not loaded".to_string()),
+            Err(reason) => {
+                failures.push(reason.clone());
+                notes.push(reason);
+            }
         }
+    } else {
+        notes.push(format!(
+            "the agent was not asked: there is no plist at {}",
+            path.display()
+        ));
     }
 
     let removed = macos::remove_plist(&home, name)
@@ -1547,7 +1600,7 @@ fn status(options: &Options) -> Result<ExitCode, String> {
         Platform::Windows => status_windows(&name),
         Platform::Linux => status_linux(&name),
         Platform::FreeBsd => status_freebsd(&name),
-        Platform::MacOs => status_macos(&name),
+        Platform::MacOs => status_macos(&name)?,
         Platform::Unsupported => return Err("autostart is not implemented here".to_string()),
     }
 
@@ -1559,7 +1612,7 @@ fn status(options: &Options) -> Result<ExitCode, String> {
             Platform::Windows => status_windows(&launcher),
             Platform::Linux => status_linux(&launcher),
             Platform::FreeBsd => status_freebsd(&launcher),
-            Platform::MacOs => status_macos(&launcher),
+            Platform::MacOs => status_macos(&launcher)?,
             Platform::Unsupported => return Err("autostart is not implemented here".to_string()),
         }
     }
@@ -1576,7 +1629,9 @@ fn launcher_registered(platform: Platform, name: &str) -> bool {
             .join(format!("{name}.desktop"))
             .is_file(),
         Platform::FreeBsd => false,
-        Platform::MacOs => macos::status(&rgy_autostart::home_dir(), name).file,
+        Platform::MacOs => {
+            rgy_autostart::home_dir().is_some_and(|home| macos::status(&home, name).file)
+        }
         Platform::Unsupported => false,
     }
 }
@@ -1654,16 +1709,16 @@ fn status_linux(name: &str) {
 }
 
 /// The macOS side.
-fn status_macos(name: &str) {
-    let home = rgy_autostart::home_dir();
+fn status_macos(name: &str) -> Result<(), String> {
+    let home = rgy_autostart::home_dir().ok_or_else(rgy_autostart::no_home)?;
     let state = macos::status(&home, name);
 
     println!("mechanism: launchd agent");
     if !state.file {
         println!("  state:   not registered");
-        return;
+        return Ok(());
     }
-    println!("  plist:   {}", macos::plist_path(name).display());
+    println!("  plist:   {}", macos::plist_path_in(&home, name).display());
     if let Some(command) = macos::registered_command(&home, name) {
         println!("  command: {command}");
     }
@@ -1675,6 +1730,7 @@ fn status_macos(name: &str) {
             None => "unknown",
         }
     );
+    Ok(())
 }
 
 /// Whether the daemon is answering, still building its first index, stopped, or unknown.
@@ -1909,7 +1965,27 @@ fn diagnose_linux(name: &str) -> Diagnosis {
 
 /// The macOS side.
 fn diagnose_macos(name: &str) -> Diagnosis {
-    let home = home_dir();
+    let (daemon, daemon_where) = daemon_and_where();
+    let dir = tool_dir();
+    let Some(home) = home_dir() else {
+        // No home: no login item can be named, and nothing true said about
+        // one — the sentence names the variable the user can set.
+        return Diagnosis {
+            daemon,
+            daemon_where,
+            registered: false,
+            mechanism_name: Mechanism::LaunchdAgent.name(),
+            entry: None,
+            running: resolve_running(daemon_is_up(), None, false),
+            root: None,
+            listen: None,
+            missing_binary: None,
+            on_path: dir.as_deref().and_then(on_path),
+            tool_dir: dir,
+            fix_run: Some(rgy_autostart::no_home()),
+            log_path: None,
+        };
+    };
     let state = macos::status(&home, name);
     let command = macos::registered_command(&home, name);
     let listen = command.as_deref().and_then(listen_of);
@@ -1917,14 +1993,12 @@ fn diagnose_macos(name: &str) -> Diagnosis {
     let supervisor = macos::agent_state(name)
         .as_deref()
         .map(macos::state_is_running);
-    let (daemon, daemon_where) = daemon_and_where();
-    let dir = tool_dir();
     Diagnosis {
         daemon,
         daemon_where,
         registered: state.file,
         mechanism_name: Mechanism::LaunchdAgent.name(),
-        entry: Some(macos::plist_path(name).display().to_string()),
+        entry: Some(macos::plist_path_in(&home, name).display().to_string()),
         running: resolve_running(daemon_is_up(), supervisor, matches),
         root: command.as_deref().and_then(root_of),
         listen,
@@ -1933,7 +2007,7 @@ fn diagnose_macos(name: &str) -> Diagnosis {
         tool_dir: dir,
         fix_run: Some(format!(
             "launchctl bootstrap gui/$(id -u) {}",
-            macos::plist_path(name).display()
+            macos::plist_path_in(&home, name).display()
         )),
         log_path: None,
     }
@@ -2103,6 +2177,30 @@ mod tests {
         assert_eq!(args[3], "--index");
         assert_eq!(args[4], "/home/u/.cache/rgy", "the index is named");
         assert_eq!(args[5], "--lexical", "the dense arm is behind a flag");
+    }
+
+    /// The retrieval daemon is armed for a store that was built, and for
+    /// nothing else: the pointer the store publishes is what says so.
+    #[test]
+    fn the_retrieval_index_is_built_when_its_pointer_is_there() {
+        let cache = std::env::temp_dir().join(format!("rgy-retrieve-built-{}", std::process::id()));
+        let store = cache.join("rgy");
+        std::fs::create_dir_all(store.join("gen")).unwrap();
+        std::fs::create_dir_all(store.join("seg")).unwrap();
+        assert!(
+            !the_retrieval_index_is_built(&cache),
+            "opened and never built: the folders the store makes are there, and no pointer"
+        );
+        std::fs::write(
+            store.join(rgy_proto::endpoint::STORE_POINTER_FILE),
+            b"pointer",
+        )
+        .unwrap();
+        assert!(
+            the_retrieval_index_is_built(&cache),
+            "built: the pointer is there"
+        );
+        let _ = std::fs::remove_dir_all(&cache);
     }
 
     use super::*;

@@ -13,7 +13,7 @@ block stream is identical with the feature on or off — the feature only buys
 the thread fan-out.
 
 ## Interface
-- `[lib.rs:Source]` — `fn enumerate(&self) -> Result<Vec<walk::Listing>, String>`; `[lib.rs:Watch]` — `next_batch` and `position`.
+- `[lib.rs:Source]` — `fn enumerate(&self) -> Result<Vec<walk::Listing>, String>`; `[lib.rs:Watch]` — `next_batch`, `position`, and `incomplete` (a feed that cannot see the whole tree says so, and comes back from its waits).
 - `[lib.rs:ChangeBatch]` — `Events(Vec<UsnRecord>)` / `Rescan`; `[lib.rs:UsnRecord]` — the USN journal tail fields.
 - `[lib.rs:USN_REASON_FILE_CREATE]`, `[lib.rs:USN_REASON_PATH_RELEVANT]`, `[lib.rs:FILE_ATTRIBUTE_REPARSE_POINT]`, `[lib.rs:FILE_ATTRIBUTE_DIRECTORY]` — shared constants.
 - `[lib.rs:PortableSource]` — `root`, `threads`, `options`, `DEFAULT_THREADS`, `new`, `with_options`, `enumerate_cancellable`; `[lib.rs:impl Source for PortableSource]`.
@@ -26,7 +26,7 @@ the thread fan-out.
 - `[dir.rs:DirList]`, `[dir.rs:Stat]`, `[dir.rs:list_dir]`, `[dir.rs:stat]` — the directory reader.
 - `[file.rs:read_file]`, `[file.rs:write_file]`, `[file.rs:canonicalize]` — the file layer.
 - `[path.rs:join]`, `[path.rs:cstring]`, `[path.rs:as_c_ptr]` — byte-path helpers; `[path.rs:win_text]`, `[path.rs:win_wide]`, `[path.rs:win_verbatim]` — Windows spelling helpers behind `#[cfg(windows)]` / `#[cfg(any(windows, test))]`.
-- `[interrupt.rs:cancel_on_interrupt]`, `[interrupt.rs:line]`, `[interrupt.rs:TRIPPED]` — cooperative Ctrl-C stop.
+- `[interrupt.rs:cancel_on_interrupt]`, `[interrupt.rs:line]`, `[interrupt.rs:TRIPPED]`, `[interrupt.rs:restore]`, `[interrupt.rs:armed]` — cooperative Ctrl-C stop, and the handler given back when the scan is over.
 
 ## Invariants
 - `[lib.rs:#![no_std]]` — `no_std` + `alloc`; `[lib.rs:extern crate std]` appears only under `#[cfg(feature = "std")]`.
@@ -39,6 +39,8 @@ the thread fan-out.
 - `[cpu.rs:pub fn decide]` — the rule the source builds already use (`rgy-search-git` on the AUR, `rgy-git` on Scoop): an AMD CPU of family 0x19 or later with the AVX-512 set Zen 4 carries runs `Znver4`; any CPU with the x86-64-v3 set runs `Avx2`; everything else runs `Portable`. All three facts or none: an Intel CPU with AVX-512 runs `Avx2`, and so does an AMD of the family without the whole set. The generic AVX-512 build is never chosen (measured 2026-11-28: no more over the AVX-2 build than the noise of the measurement).
 - `[cpu.rs:probe]` — CPUID for the feature bits and XGETBV for the register state the OS saves, written by hand because `std::arch::is_x86_feature_detected!` lives in `std` and the crate is `no_std`. A feature bit alone is not a permission: `v3` requires `XCR0[2:1]`, `zen_avx512` requires `XCR0[7:5]` on top of it. The probe and the rule are apart, so the rule is tested on CPUs that are not on this desk and the probe against the standard library's, on the machine the test runs on (`[cpu.rs:std_tests]`, which stands down without the `std` feature).
 
+- `[lib.rs:incomplete]` — `false` unless a feed says otherwise; a feed that answers `true` must come back from `next_batch` on its own, because the caller re-lists the tree on a clock between its answers.
+- `[interrupt.rs:restore]` — the Ctrl-C handler is the scan's and not the process's. Measured 2026-12-26: a `searchd` that kept it stayed up under Ctrl-C once it served (its caught-signal mask carried `0x2`); `[interrupt.rs:armed]` says whether it is in place, and `[interrupt.rs:install]` arms it again for the next scan that asks.
 ## Side Effects
 - `[dir.rs:openat]`, `[dir.rs:fdopendir]`, `[dir.rs:readdir]`, `[dir.rs:closedir]`, `[dir.rs:close]`, `[dir.rs:fstatat]` — unix directory/stat calls; `[dir.rs:FindFirstFileW]`, `[dir.rs:FindNextFileW]`, `[dir.rs:FindClose]`, `[dir.rs:CreateFileW]` — Windows calls; all declared by hand in `[dir.rs:unsafe extern "C"]` / `[dir.rs:unsafe extern "system"]`.
 - `[file.rs:open]`, `[file.rs:read]`, `[file.rs:write]`, `[file.rs:close]`, `[file.rs:realpath]`, `[file.rs:CreateFileW]` — file read/write/path-resolution calls declared by hand; `[file.rs:write_file]` performs a disk write.

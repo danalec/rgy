@@ -105,6 +105,35 @@ jobs:
       # fail on noise. A perf gate belongs on a host that can be named.
       - run: python3 scripts/bench-names.py render --csv benchmark/baseline-names.csv --check
 
+  generated-files:
+    name: the generated tables are what their generators write
+    # The gate of the first job: the owner, the collaborators, and nobody else.
+    if: github.event_name != 'pull_request' || contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
+    timeout-minutes: 5
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Every file under `crates/` that a script writes has a script that
+      # says whether it is the one the script would write. Nothing ran
+      # these until 2026-12-26, and two of them were red: the generators
+      # wrote `Apache-2.0` into two files whose crates had moved to
+      # `AGPL-3.0-only`, so the next sentence anyone added would have
+      # re-licensed a file and turned the licence audit red. A `--check`
+      # that nothing runs is a note about a check.
+      - run: python3 scripts/i18n/generate_registry.py --check
+      - run: python3 scripts/i18n/extract_base.py --check
+      - run: python3 scripts/i18n/build_locales.py --check
+      - run: python3 scripts/i18n/gen_core_lang.py --check
+      - run: python3 scripts/i18n/build_calc_vocab.py --check
+      # The installers pin eight archives and both publishers rewrite the
+      # pins; measured on 2026-12-26 both rewrote seven (the musl row was
+      # in neither list) and answered 0. A pin nobody rewrites goes stale
+      # silently, and a publisher that answers 0 says nothing about it, so
+      # the comparison of the four tables runs here on every change.
+      - run: python3 tools/check_installer_pins.py
+
   eval-retrieval:
     name: the evaluation harness runs and the corpus is the one it says
     # The harness is the instrument the written decision rule needs, and a
@@ -527,6 +556,36 @@ jobs:
           fi
           echo "the pack-store builder: target/debug/rgx-tv"
       - run: cargo test --workspace --no-fail-fast --locked
+
+      # The installer rules -- the record, the documents left alone, the
+      # upgrade that takes out what a release dropped -- were measured by
+      # hand on 2026-12-26 with the real archive on both hosts. This driver
+      # re-measures them on every runner against a fake release on a
+      # loopback server, each call in a private home with the PATH left
+      # alone, so a regression fails the suite instead of waiting for
+      # somebody's afternoon. The two steps are the neighbour pattern: the
+      # native installer on each OS exercises its own twin.
+      - name: the installers install what is theirs and take out what they put in (unix)
+        if: runner.os != 'Windows'
+        run: python3 tools/installer_roundtrip.py
+      - name: the installers install what is theirs and take out what they put in (windows)
+        if: runner.os == 'Windows'
+        run: python tools/installer_roundtrip.py
+
+      # Two defects of the terminal's unix half, each measured on a
+      # pseudo-terminal before it was fixed and held here after. Shift+Tab
+      # is `ESC [ Z` on a unix terminal and the decoder had no arm for it,
+      # so the key the manual promises did nothing; and a `SIGTERM` from
+      # outside left the terminal raw and on the alternate screen, because a
+      # signal runs no destructor. The unit tests build the key ready-made
+      # and cannot send a signal to a process on a terminal: this driver
+      # does both against the binary the job just built, in a private home.
+      # Its control on 2026-12-26 was the same driver against a binary built
+      # without the two fixes: it failed exactly those two questions.
+      - name: the terminal's unix half answers Shift+Tab and gives the terminal back
+        if: runner.os != 'Windows'
+        run: python3 tools/tui_unix_pty.py target/debug/rgxy
+
       # The lint of the half of the tree this runner is the only one to
       # see. The clippy job runs on ubuntu, where the Windows and the
       # macOS backends are `#![cfg(...)]` and compile empty: a lint in

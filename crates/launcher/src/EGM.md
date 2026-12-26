@@ -290,6 +290,11 @@ references in the directory are inside `#[cfg(test)]` test code in `app.rs`.
   question, a whole answer is its count, an answer cut at the limit says
   there is more — the window's line under the field and the terminal's
   footer cannot disagree about a capped answer or a miss.
+  `[text.rs:daemon_stop_refused]` is what the row says when the daemon was
+  not stopped and the tool said nothing (`bins/rgxy/src/escalate.rs` keeps
+  the tool's own sentence when it said one): it is the LAST field of the
+  table, because a field is appended and never inserted — its index is the
+  key of every translation catalog (`scripts/i18n/EGM.md`).
 - `[text.rs:Text]`'s notification-area words — `tray_tip`, `tray_title`
   (the menu's title: the product's name, the same in both columns, and the
   platform makes it unchooseable), `tray_search`, `tray_settings`,

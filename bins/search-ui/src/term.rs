@@ -176,6 +176,47 @@ mod ready_tests {
         );
     }
 
+    /// The back-tab is `ESC [ Z` on a unix terminal, and the interface
+    /// switches its categories with `Tab`/`Shift+Tab` — the manual says so.
+    /// The tests of the panel built the key ready-made; the decoder had no
+    /// arm for the bytes, so on a real terminal the key did nothing.
+    #[test]
+    fn a_back_tab_is_shift_tab_and_a_cut_one_waits() {
+        use super::{Decoded, KeyEvent};
+        let mut decoder = Decoder::new();
+        assert_eq!(
+            decoder.decode(b"\x1b[Z", false),
+            Decoded::Key(KeyEvent::new(KeyCode::Tab, KeyModifiers::SHIFT), 3)
+        );
+        assert_eq!(
+            decoder.decode(b"\x1b[1;6Z", false),
+            Decoded::Key(
+                KeyEvent::new(
+                    KeyCode::Tab,
+                    KeyModifiers::SHIFT.union(KeyModifiers::CONTROL)
+                ),
+                6
+            )
+        );
+        assert_eq!(decoder.decode(b"\x1b[", true), Decoded::Incomplete);
+
+        // Through the queue the read loop drains, with a key after it.
+        let mut pending = b"\x1b[Zx".to_vec();
+        let mut queue = std::collections::VecDeque::new();
+        drain_ready(&mut pending, &mut decoder, false, &mut queue);
+        assert_eq!(
+            queue.pop_front(),
+            Some(Event::Key(KeyEvent::new(KeyCode::Tab, KeyModifiers::SHIFT)))
+        );
+        assert!(
+            matches!(
+                queue.pop_front(),
+                Some(Event::Key(key)) if key.code == KeyCode::Char('x')
+            ),
+            "the key after the back-tab is still a key"
+        );
+    }
+
     #[test]
     fn a_cut_sequence_waits_while_more_may_come() {
         let mut pending = b"\xc3".to_vec();
@@ -831,6 +872,16 @@ impl Paint for Styled {
 
 // --- the screen -------------------------------------------------------------
 
+/// Everything the interface turns on, turned off: the colour, the bracketed
+/// paste, the mouse, the cursor, the alternate screen — in the order they
+/// are turned off when the interface leaves.
+///
+/// It is one list on purpose. [`Screen::give_back`] writes it when the guard
+/// goes, and on unix the fatal-signal handler writes it itself
+/// (`imp::rescue_on_signal`), because a signal is the one way out that runs
+/// no destructor; two lists of the same thing stop being the same thing.
+pub const GIVE_BACK: &[u8] = b"\x1b[0m\x1b[?2004l\x1b[?1006l\x1b[?1000l\x1b[?25h\x1b[?1049l";
+
 /// ANSI escape writer over an arbitrary [`Write`] sink.
 pub struct Screen<W: Write> {
     out: W,
@@ -899,6 +950,11 @@ impl<W: Write> Screen<W> {
     pub fn disable_mouse_reporting(&mut self) -> std::io::Result<()> {
         self.out.write_all(b"\x1b[?1006l\x1b[?1000l")?;
         Ok(())
+    }
+
+    /// Turns off everything the interface turned on ([`GIVE_BACK`]).
+    pub fn give_back(&mut self) -> std::io::Result<()> {
+        self.out.write_all(GIVE_BACK)
     }
 
     pub fn background(&mut self, colour: Color) -> std::io::Result<()> {
@@ -1311,7 +1367,7 @@ fn decode_csi(bytes: &[u8]) -> Decoded {
     let first = parts.next().unwrap_or(b"");
     let second = parts.next();
     let third = parts.next();
-    let modifiers = second
+    let mut modifiers = second
         .and_then(parse_csi_u32)
         .and_then(|m| u8::try_from(m).ok())
         .map(modifiers_of)
@@ -1324,6 +1380,16 @@ fn decode_csi(bytes: &[u8]) -> Decoded {
         b'D' => KeyCode::Left,
         b'H' => KeyCode::Home,
         b'F' => KeyCode::End,
+        // `CSI Z` is the back-tab: Shift+Tab in every terminal that has the
+        // key (`kcbt=\E[Z` in the terminfo of xterm, VTE, kitty, foot, tmux
+        // and screen). The sequence carries no modifier of its own and the
+        // key is Shift's by definition: a Tab without it completes a word
+        // and steps a category forward. Until 2026-12-26 the arm was not
+        // here, and the key the manual promises did nothing on unix.
+        b'Z' => {
+            modifiers = modifiers.union(KeyModifiers::SHIFT);
+            KeyCode::Tab
+        }
         // `CSI 1;5 P` is Ctrl+Backspace (`0x08` decodes as Ctrl+h).
         b'P' => KeyCode::Backspace,
         b'u' => {
@@ -1389,6 +1455,24 @@ pub fn disable_raw_mode() -> std::io::Result<()> {
     imp::disable_raw_mode()
 }
 
+/// Asks for the signals that end the process with no destructor run, so
+/// that the terminal is given back before the process goes.
+///
+/// The guard restores the terminal in its `Drop`, and a panic unwinds
+/// through it; a `SIGTERM`, a `SIGHUP` or a `SIGINT` from outside does not.
+/// Measured on 2026-12-26 with the real interface on a pseudo-terminal: a
+/// `SIGTERM` left the terminal in raw mode and on the alternate screen,
+/// where an exit through the exit box left it cooked and on the main screen.
+/// After the rescue the process dies as the signal said it would.
+pub fn arm_the_rescue() {
+    imp::arm_the_rescue();
+}
+
+/// Stops asking: the guard is giving the terminal back itself.
+pub fn disarm_the_rescue() {
+    imp::disarm_the_rescue();
+}
+
 pub fn size() -> std::io::Result<(u16, u16)> {
     imp::size()
 }
@@ -1414,16 +1498,98 @@ pub(crate) fn resize_event(drawn: (u16, u16), now: (u16, u16)) -> Option<Event> 
     size_changed(drawn, now).then_some(Event::Resize(now.0, now.1))
 }
 
+#[cfg(test)]
+mod screen_tests {
+    use super::{GIVE_BACK, Screen};
+
+    /// The private modes in `bytes`: the digits of every `ESC [ ? <n> h`
+    /// and `ESC [ ? <n> l`, with the letter that turned the mode on or off.
+    fn private_modes(bytes: &[u8]) -> Vec<(Vec<u8>, u8)> {
+        let mut found = Vec::new();
+        let mut at = 0;
+        while at + 3 <= bytes.len() {
+            if bytes[at] == 0x1b && bytes[at + 1] == b'[' && bytes[at + 2] == b'?' {
+                let mut end = at + 3;
+                while end < bytes.len() && bytes[end].is_ascii_digit() {
+                    end += 1;
+                }
+                if end < bytes.len() && matches!(bytes[end], b'h' | b'l') {
+                    found.push((bytes[at + 3..end].to_vec(), bytes[end]));
+                    at = end + 1;
+                    continue;
+                }
+            }
+            at += 1;
+        }
+        found
+    }
+
+    /// Every private mode the entry writes is written back with the other
+    /// letter: a mode left on is a shell that scrolls the mouse and pastes by
+    /// itself after the interface is gone. (The cursor is the odd one: it is
+    /// hidden with `l`, so the goodbye shows it with `h`.)
+    #[test]
+    fn the_goodbye_turns_back_every_mode_the_entry_turns() {
+        let mut sink = Vec::new();
+        {
+            let mut screen = Screen::new(&mut sink);
+            screen.enter_alternate_screen().unwrap();
+            screen.enable_bracketed_paste().unwrap();
+            screen.enable_mouse_reporting().unwrap();
+            screen.hide().unwrap();
+        }
+        let entry = private_modes(&sink);
+        assert!(!entry.is_empty(), "the entry writes modes");
+        let goodbye = private_modes(GIVE_BACK);
+        for (number, letter) in &entry {
+            let back = if *letter == b'h' { b'l' } else { b'h' };
+            assert!(
+                goodbye
+                    .iter()
+                    .any(|(theirs, state)| theirs == number && *state == back),
+                "mode {} is written {} and the goodbye does not write it back",
+                String::from_utf8_lossy(number),
+                *letter as char
+            );
+        }
+    }
+
+    /// The one list is the five writes the guard always made, in their order.
+    #[test]
+    fn the_goodbye_is_what_the_screen_wrote_when_it_gave_back() {
+        let mut one = Vec::new();
+        {
+            let mut screen = Screen::new(&mut one);
+            screen.give_back().unwrap();
+        }
+        let mut five = Vec::new();
+        {
+            let mut screen = Screen::new(&mut five);
+            screen.reset_colour().unwrap();
+            screen.disable_bracketed_paste().unwrap();
+            screen.disable_mouse_reporting().unwrap();
+            screen.show().unwrap();
+            screen.leave_alternate_screen().unwrap();
+        }
+        assert_eq!(one, GIVE_BACK);
+        assert_eq!(one, five);
+        // The alternate screen is left last: the shell's screen comes back
+        // under a cursor that is already shown.
+        assert!(GIVE_BACK.ends_with(b"\x1b[?25h\x1b[?1049l"));
+    }
+}
+
 // --- the unix half ----------------------------------------------------------
 
 #[cfg(unix)]
 mod imp {
     use std::io;
     use std::os::fd::{AsRawFd, RawFd};
+    use std::sync::atomic::{AtomicI32, AtomicU8, Ordering};
     use std::sync::{Mutex, OnceLock};
     use std::time::Duration;
 
-    use super::{Decoder, Event, clear_ready, flush_pending, has_ready, take_ready};
+    use super::{Decoder, Event, GIVE_BACK, clear_ready, flush_pending, has_ready, take_ready};
 
     /// Platform `termios` layout: Linux 60 B (`u32`, 32 `c_cc`), macOS 72 B (`u64`, 20 `c_cc`;
     /// 44 B overflows on `tcgetattr`), other BSDs/FreeBSD 44 B (`u32`, 20 `c_cc`).
@@ -1650,6 +1816,105 @@ mod imp {
         fn poll_fds(fds: *mut PollFd, count: Count, timeout: i32) -> i32;
         #[link_name = "read"]
         fn read_bytes(fd: i32, buffer: *mut core::ffi::c_void, count: usize) -> isize;
+        #[link_name = "write"]
+        fn write_bytes(fd: i32, buffer: *const core::ffi::c_void, count: usize) -> isize;
+        /// `signal(2)`: the handler is a function pointer, passed as `usize`.
+        fn signal(signum: i32, handler: usize) -> usize;
+        fn raise(sig: i32) -> i32;
+    }
+
+    // --- the rescue: a signal ends the process and no destructor runs --------
+
+    /// The signals that end the process then and there. Their numbers are
+    /// the same `1`, `2` and `15` on Linux, on macOS and on FreeBSD.
+    const SIGHUP: i32 = 1;
+    const SIGINT: i32 = 2;
+    const SIGTERM: i32 = 15;
+    const FATAL: [i32; 3] = [SIGHUP, SIGINT, SIGTERM];
+    /// `SIG_DFL`, the platform's own answer to a signal.
+    const DEFAULT: usize = 0;
+    /// The handler, in the type the platform takes it in before it is a
+    /// `usize`.
+    const HANDLER: unsafe extern "C" fn(i32) = rescue_on_signal;
+
+    /// The size of [`Termios`] in bytes, as the handler copies it.
+    const TERMIOS_BYTES: usize = std::mem::size_of::<Termios>();
+
+    /// The terminal the handler gives back, and its mode as it was before
+    /// raw mode — published by `enable_raw_mode` before the handler is in
+    /// place.
+    ///
+    /// They are atomics and not a lock because the handler may interrupt the
+    /// very thread that holds `ORIGINAL`: a lock taken in a signal handler
+    /// is a deadlock. The bytes are stored first and the fd last, with a
+    /// release that the handler's read of the fd acquires: a handler that
+    /// sees an fd sees the whole mode. `-1` means there is nothing to give back.
+    static RESCUE_FD: AtomicI32 = AtomicI32::new(-1);
+    static RESCUE: [AtomicU8; TERMIOS_BYTES] = [const { AtomicU8::new(0) }; TERMIOS_BYTES];
+
+    /// Copy the mode the handler restores into the rescue. Called with the
+    /// handler disarmed, or about to be.
+    fn publish_rescue(fd: RawFd, attributes: &Termios) {
+        let bytes: [u8; TERMIOS_BYTES] = unsafe { core::mem::transmute_copy(attributes) };
+        for (slot, byte) in RESCUE.iter().zip(bytes) {
+            slot.store(byte, Ordering::Relaxed);
+        }
+        RESCUE_FD.store(fd, Ordering::Release);
+    }
+
+    /// Ask for the signals that end the process with no destructor run.
+    pub fn arm_the_rescue() {
+        for number in FATAL {
+            unsafe { signal(number, HANDLER as usize) };
+        }
+    }
+
+    /// Stop asking, and forget what there was to give back: the guard is
+    /// giving the terminal back itself.
+    pub fn disarm_the_rescue() {
+        for number in FATAL {
+            unsafe { signal(number, DEFAULT) };
+        }
+        RESCUE_FD.store(-1, Ordering::Release);
+    }
+
+    /// `write` until the whole goodbye is out: a short write is not its end.
+    ///
+    /// Async-signal-safe (`write` only).
+    unsafe fn write_all(fd: RawFd, bytes: &[u8]) {
+        let mut left = bytes;
+        while !left.is_empty() {
+            let written = unsafe { write_bytes(fd, left.as_ptr().cast(), left.len()) };
+            if written <= 0 {
+                return;
+            }
+            left = &left[written as usize..];
+        }
+    }
+
+    /// Gives the terminal back, then lets the signal end the process as it
+    /// would have: the default disposition is put back and the signal is
+    /// raised again, so the exit status is the signal's own.
+    ///
+    /// Async-signal-safe only: `tcsetattr`, `write`, `signal`, `raise`, and
+    /// atomics. Nothing that allocates, nothing that locks.
+    unsafe extern "C" fn rescue_on_signal(number: i32) {
+        let fd = RESCUE_FD.load(Ordering::Acquire);
+        if fd >= 0 {
+            let mut attributes = Termios::cleared();
+            let bytes = core::ptr::addr_of_mut!(attributes).cast::<u8>();
+            for (offset, slot) in RESCUE.iter().enumerate() {
+                unsafe { bytes.add(offset).write(slot.load(Ordering::Relaxed)) };
+            }
+            unsafe {
+                tcsetattr(fd, TCSANOW, &attributes);
+                write_all(fd, GIVE_BACK);
+            }
+        }
+        unsafe {
+            signal(number, DEFAULT);
+            raise(number);
+        }
     }
 
     #[repr(C)]
@@ -1734,10 +1999,14 @@ mod imp {
             return Err(io::Error::last_os_error());
         }
         *original = Some(attributes);
+        publish_rescue(fd, &attributes);
         Ok(())
     }
 
     pub fn disable_raw_mode() -> io::Result<()> {
+        // Nothing for a handler to give back from here on: the guard disarms
+        // the rescue first, and a rescue that arrives late finds no fd.
+        RESCUE_FD.store(-1, Ordering::Release);
         let fd = tty()?.fd();
         let mut original = ORIGINAL.lock().unwrap_or_else(|e| e.into_inner());
         let Some(attributes) = original.take() else {
@@ -2252,6 +2521,13 @@ mod imp {
             None => Ok(()),
         }
     }
+
+    /// Nothing to ask for: a Windows process that is ended (`TerminateProcess`)
+    /// runs no handler at all, so there is no rescue to arm. The modes the
+    /// guard restores are the guard's.
+    pub fn arm_the_rescue() {}
+
+    pub fn disarm_the_rescue() {}
 
     pub fn size() -> io::Result<(u16, u16)> {
         let handle = output_handle()?;

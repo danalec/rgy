@@ -278,7 +278,13 @@ impl Surface {
             None => return,
         };
         for py in y0..y1 {
-            let mut i = ((py as i64 - y as i64) as usize).saturating_mul(pitch as usize);
+            // The row of the mask the visible part starts in, and the
+            // column of it: what the surface cut off the left is not the
+            // glyph's first columns. The rows were always skipped; the
+            // columns were not, and a glyph cut off at the left edge was
+            // drawn shifted to the right by as much as had been cut.
+            let row = ((py as i64 - y as i64) as usize).saturating_mul(pitch as usize);
+            let mut i = row.saturating_add((x0 as i64 - x as i64).max(0) as usize);
             for px in x0..x1 {
                 let coverage = mask.get(i).copied().unwrap_or(0) as u32;
                 i = i.saturating_add(1);
@@ -599,6 +605,36 @@ mod tests {
         assert_eq!(s.get(0, 0), 0, "a zero mask changed the pixel");
         assert_eq!(s.get(1, 0), argb(128, 10, 20, 30));
         assert_eq!(s.get(2, 0), paint);
+    }
+
+    /// A glyph cut off at the left edge keeps its columns: what the
+    /// surface cut off is skipped in the mask too.
+    ///
+    /// The rows were skipped and the columns were not, so a glyph drawn
+    /// one pixel off the left edge showed its first column where its
+    /// second should have been: every glyph of a query scrolled sideways
+    /// was drawn shifted to the right, by as much as had been cut off it.
+    #[test]
+    fn a_mask_cut_off_at_the_left_keeps_its_columns() {
+        let mut s = Surface::new(2, 1);
+        let paint = argb(255, 10, 20, 30);
+        s.blend_mask(-1, 0, 3, 1, &[0, 128, 255], 3, paint);
+        assert_eq!(
+            s.get(0, 0),
+            argb(128, 10, 20, 30),
+            "the first visible pixel is the glyph's second column"
+        );
+        assert_eq!(s.get(1, 0), paint);
+    }
+
+    /// The same at the top edge, where the rows were always skipped.
+    #[test]
+    fn a_mask_cut_off_at_the_top_keeps_its_rows() {
+        let mut s = Surface::new(1, 2);
+        let paint = argb(255, 10, 20, 30);
+        s.blend_mask(0, -1, 1, 3, &[0, 128, 255], 1, paint);
+        assert_eq!(s.get(0, 0), argb(128, 10, 20, 30));
+        assert_eq!(s.get(0, 1), paint);
     }
 
     #[test]

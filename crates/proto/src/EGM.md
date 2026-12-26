@@ -14,9 +14,12 @@ rules.
 - `[lib.rs:Request]`, `[lib.rs:Response]`, `[lib.rs:CatchUp]`, `[lib.rs:Feed]`,
   `[lib.rs:Hit]`, `[lib.rs:GrepFile]`, `[lib.rs:Skip]`, `[lib.rs:LineError]`
   — the wire types (`Request::Grep` and `Request::Content` carry additive `multiline` and `dot_all` booleans, emitted only when true).
-- `[lib.rs:MAX_LIMIT]`, `[lib.rs:WIRE_LIMIT]`,
+- `[lib.rs:MAX_LIMIT]`, `[lib.rs:WIRE_LIMIT]`, `[lib.rs:MAX_LINE_BYTES]`,
   `[lib.rs:name_answer_is_complete]`, `[lib.rs:escape_json_string]`,
   `[lib.rs:read_json]`, `[lib.rs:Json]` — limits and the JSON codec.
+- `[lib.rs:Response::to_json_within]`, `[lib.rs:Response::cut_to_fit]`,
+  `[lib.rs:Response::kept_within]` — an answer cut to the line the client
+  reads, by one rule.
 - `[lib.rs:pub mod endpoint]`, `[lib.rs:pub mod client]`,
   `[lib.rs:pub use client::{Client, DaemonStatus, GrepOutcome, Resolved, SearchOutcome}]`,
   `[lib.rs:pub use endpoint::Endpoint]`.
@@ -24,6 +27,7 @@ rules.
   `[endpoint.rs:Endpoint]`, `[endpoint.rs:SocketPathError]`,
   `[endpoint.rs:pipe_name_for]`, `[endpoint.rs:pipe_name]`,
   `[endpoint.rs:cache_dir_from]`, `[endpoint.rs:cache_dir]`,
+  `[endpoint.rs:private_cache_dir_from]`,
   `[endpoint.rs:socket_path_in]`, `[endpoint.rs:socket_path]` — where a daemon
   listens.
 - `[client.rs:Client]`, `[client.rs:ANSWER_STOPS_AT_THE_LIMIT]`,
@@ -97,6 +101,34 @@ rules.
   cancellation before it returns when the window runs out. A file closed over
   a pending operation leaves the platform writing into memory that is gone.
 
+- `[endpoint.rs:STORE_POINTER_FILE]` — the file the retrieval store names its current generation by: one name, in one place, for the store that writes it and for `rgy-autostart`, which arms no daemon for a store without it. Measured 2026-12-26: a unit armed for a store that was never built was restarted every five seconds for two and a half days.
+- `[lib.rs:MAX_LINE_BYTES]` — one number for both ends of a line: the
+  client reads until it and then refuses the line, and the daemon never
+  writes a longer one. Two numbers are two answers: measured on Linux on
+  2026-12-26 over 30,000 files with 255-byte names, `--limit 25000`
+  answered and `--limit 30000` answered nothing — exit 2, "the daemon sent
+  a line longer than 8388608 bytes".
+- `[lib.rs:Response::cut_to_fit]` — an answer longer than the line is cut
+  to WHOLE items, from the first, and says `"complete":false`; a line that
+  fits is byte for byte what `to_json` wrote, because `to_json` is the
+  same writer (`[lib.rs:Response::to_json_within]` with no cap). How many
+  items keep is `[lib.rs:Response::kept_within]`, the one rule both the
+  cut and the line go by: two computations that must agree are one
+  computation. A cap too small for even the empty answer still gets the
+  empty answer, and never a broken line. The caller that counts — the
+  daemon's terminator — counts what was sent (`bins/searchd`).
+- `[endpoint.rs:cache_dir_from]` — a value that is empty or not absolute
+  is ignored, as the XDG base directory specification says, for the
+  cache, for the home and for `%LOCALAPPDATA%` alike: a relative folder
+  puts the index and the socket under whatever folder the program was
+  started in. Measured on Linux on 2026-12-26 with `XDG_CACHE_HOME=relcache`:
+  the index landed in `a/relcache/rgy/` from folder `a`, and a second one
+  under `b/` from folder `b`. The rule is one rule everywhere the tree
+  reads the cache folder: `[endpoint.rs:cache_dir]` is what `searchctl`
+  asks (`crates/name-core`, `crates/platform` carry the same closure).
+- `[endpoint.rs:private_cache_dir_from]` — the home it joins onto is
+  filtered the same way: a relative home would put the short socket under
+  the folder the process was started in.
 ## Side Effects
 - `[client.rs:Client]` — opens a transport to the daemon: stdio, a unix domain
   socket, or a Windows named pipe opened with the ordinary file API.
