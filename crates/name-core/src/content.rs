@@ -118,10 +118,11 @@ fn push_line(g: &Grep, line_no: usize, bytes: &[u8], out: &mut Vec<(usize, Strin
         }
         let mut start = m.start.saturating_sub(width.saturating_sub(m.end - m.start) / 2);
         let mut end = (start + width).min(line.len());
-        while inside_char(start) {
+        // A match can start inside a character, and bytes need not be UTF-8: never cross the match.
+        while start < m.start && inside_char(start) {
             start += 1;
         }
-        while inside_char(end) {
+        while end > m.end && inside_char(end) {
             end -= 1;
         }
         covered = end;
@@ -933,7 +934,9 @@ pub fn scan_paths(root: &[u8], live: &Live, q: Query) -> Vec<Vec<u8>> {
 /// [`scan_paths`] with the file size cap named by the caller.
 pub fn scan_paths_up_to(root: &[u8], live: &Live, mut q: Query, max_file: u64) -> Vec<Vec<u8>> {
     q.kind = Some(rgy_discovery::walk::KIND_FILE);
-    q.limit = q.limit.max(1).saturating_mul(CANDIDATES_PER_FILE).min(MAX_CANDIDATES);
+    if q.limit != usize::MAX {
+        q.limit = q.limit.max(1).saturating_mul(CANDIDATES_PER_FILE).min(MAX_CANDIDATES);
+    }
     q.size = (q.size.0, q.size.1.min(max_file));
     let root_prefix: Vec<u8> = root.iter().map(|&b| if b == b'\\' { b'/' } else { b }).collect();
     let mut p = Vec::new();
@@ -954,14 +957,14 @@ pub fn scan_paths_up_to(root: &[u8], live: &Live, mut q: Query, max_file: u64) -
 
 /// `q` with its hit limit lifted, so [`scan_paths`] names every candidate.
 pub fn exhaustive(q: &Query) -> Query {
-    Query { limit: MAX_CANDIDATES, ..q.clone() }
+    Query { limit: usize::MAX, ..q.clone() }
 }
 
 /// How many files `q` selects that are over `max_file` bytes.
 pub fn oversize_count(live: &Live, q: &Query, max_file: u64) -> usize {
     let mut q = q.clone_for_scan();
     q.kind = Some(rgy_discovery::walk::KIND_FILE);
-    q.limit = MAX_CANDIDATES;
+    q.limit = usize::MAX;
     q.size = (q.size.0.max(max_file.saturating_add(1)), q.size.1);
     if q.size.0 > q.size.1 {
         return 0;
@@ -1117,6 +1120,51 @@ pub fn wants(_live: &Live, _home: &[u8], _dirs: &[Vec<u8>], _trees: &[Vec<u8>], 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_exhaustive_scan_has_no_candidate_ceiling() {
+        use rgy_discovery::walk::{Listing, NONE, RawEnt};
+        let n = MAX_CANDIDATES + 5;
+        let (mut names, mut ents) = (Vec::new(), Vec::new());
+        for i in 0..n {
+            let name = format!("f{i}.txt");
+            let size = if i < 3 { MAX_FILE + 1 } else { 10 };
+            ents.push(RawEnt {
+                name_off: names.len() as u32,
+                name_len: name.len() as u16,
+                kind: rgy_discovery::walk::KIND_FILE,
+                size,
+                mtime: 1_700_000_000,
+                child: NONE,
+            });
+            names.extend_from_slice(name.as_bytes());
+        }
+        let live = Live::new(crate::name_index::Index::build(vec![Listing { id: 0, names, ents }], 0, 1_700_000_000, b"/"));
+        let q = Query::default();
+        assert_eq!(scan_paths(b"/", &live, exhaustive(&q)).len(), n - 3);
+        assert_eq!(oversize_count(&live, &q, MAX_FILE), 3);
+    }
+
+    #[test]
+    fn a_snippet_of_bytes_that_are_not_utf8_does_not_panic() {
+        let lines: [Vec<u8>; 4] = [
+            vec![0x80; 300],
+            "€x".repeat(200).into_bytes(),
+            [vec![0x80; 150], b"x".to_vec(), vec![0xBF; 150]].concat(),
+            "é".repeat(300).into_bytes(),
+        ];
+        for pat in [".", "^", "x", "a*", "x*$"] {
+            for width in [1, 2, 3, 7, 200] {
+                let mut g = Grep::new(pat, GrepMode::Regex).unwrap();
+                g.max_columns = Some(width);
+                for line in &lines {
+                    for (_, text) in g.lines_in(line) {
+                        assert!(text.starts_with("[col ") || line.len() <= width, "{text}");
+                    }
+                }
+            }
+        }
+    }
 
     struct TempDir {
         path: PathBuf,

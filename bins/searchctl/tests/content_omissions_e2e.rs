@@ -116,9 +116,8 @@ fn the_report_goes_where_the_flag_or_the_conf_says() {
         "{last}"
     );
 
-    std::fs::create_dir_all(t.0.join("rgy")).unwrap();
     std::fs::write(
-        t.0.join("rgy").join("searchctl.conf"),
+        t.0.join("searchctl.conf"),
         "limit = 7\nomitted = off\nwat = 1\n",
     )
     .unwrap();
@@ -273,7 +272,7 @@ fn a_cap_says_it_was_reached_and_how_much_is_left() {
     let o = t.run(&["--max-files", "10", "grep:needle"]);
     assert_eq!(out(&o).lines().count(), 10);
     assert!(
-        err(&o).contains("limit reached: stopped at --max-files 10, 30 files not searched yet"),
+        err(&o).contains("limit reached: stopped at --max-files 10, 30 files left to search"),
         "{}",
         err(&o)
     );
@@ -334,4 +333,70 @@ fn a_position_from_another_index_is_called_out() {
         "{}",
         err(&o)
     );
+}
+
+#[test]
+fn max_matches_caps_the_whole_search_and_not_each_file() {
+    let t = Tree::new("total");
+    for f in 0..7 {
+        let body: String = (0..23).map(|i| format!("needle {f} {i}\n")).collect();
+        t.file(&format!("f{f}.txt"), &body);
+    }
+    for cap in [1, 22, 23, 24, 40, 46, 160] {
+        let n = cap.to_string();
+        let args = [
+            "--max-matches",
+            &n,
+            "--max-per-file",
+            "1000",
+            "--limit",
+            "5000",
+            "grep:needle",
+        ];
+        let o = t.run(&args);
+        assert_eq!(out(&o).lines().count(), cap);
+        assert!(
+            err(&o).contains(&format!("stopped at --max-matches {cap}")),
+            "{}",
+            err(&o)
+        );
+        assert_once(pages(&t, &args).0, 161);
+    }
+    let o = t.run(&[
+        "--max-matches",
+        "161",
+        "--max-per-file",
+        "1000",
+        "--limit",
+        "5000",
+        "grep:needle",
+    ]);
+    assert_eq!(out(&o).lines().count(), 161);
+    assert!(!err(&o).contains("limit reached"), "{}", err(&o));
+}
+
+#[test]
+fn many_cut_files_still_say_where_to_continue() {
+    let t = Tree::new("cuts");
+    for f in 0..4 {
+        t.file(&format!("f{f}.txt"), &"needle\n".repeat(12));
+    }
+    let e = err(&t.run(&["grep:needle"]));
+    assert!(
+        e.contains("28 more matches in 4 listed files") && e.contains("--from 0:5@"),
+        "{e}"
+    );
+    let o = out(&t.run(&["--json", "--omitted", "stdout", "grep:needle"]));
+    let last = o.lines().last().unwrap();
+    assert_eq!(last.matches(r#""more":7,"next":""#).count(), 4, "{last}");
+}
+
+#[test]
+fn a_file_of_broken_utf8_does_not_end_the_search() {
+    let t = Tree::new("broken");
+    std::fs::write(t.0.join("tree").join("bad.bin"), vec![0x80u8; 300]).unwrap();
+    t.file("good.txt", "fine\n");
+    let o = t.run(&["regex:."]);
+    assert_eq!(o.status.code(), Some(0), "{}", err(&o));
+    assert!(out(&o).contains("good.txt"), "{}", out(&o));
 }

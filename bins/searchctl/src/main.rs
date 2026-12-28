@@ -324,7 +324,7 @@ fn main() {
 
     // Handle saved-search flags before rejecting an empty query.
     let mut shared = opts.clone();
-    load_conf().apply(&mut shared);
+    load_conf(shared.index.as_deref()).apply(&mut shared);
     let shared = shared;
     if shared.saved {
         if let Err(e) = commands::run_saved(&shared) {
@@ -366,10 +366,13 @@ fn main() {
     dispatch(&query, &shared);
 }
 
-/// The defaults in `searchctl.conf`, which lives beside the index.
-fn load_conf() -> rgy_cli::Conf {
-    let path =
-        persist::default_index_path(std::path::Path::new(".")).with_file_name("searchctl.conf");
+/// The defaults in `searchctl.conf`, which lives beside the index in use.
+fn load_conf(index: Option<&str>) -> rgy_cli::Conf {
+    let index = match index {
+        Some(p) => std::path::PathBuf::from(rgy_engine::paths::expand_home(p)),
+        None => persist::default_index_path(std::path::Path::new(".")),
+    };
+    let path = index.with_file_name("searchctl.conf");
     let text = match std::fs::read_to_string(&path) {
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return rgy_cli::Conf::default(),
@@ -1098,11 +1101,15 @@ impl Omitted {
                     "{more} more in {path} (--max-per-file), continue with --from {at}"
                 ));
             }
+        } else if let Some((_, _, first)) = self.cut.first() {
+            let what = rgy_engine::counted(self.lines, "{} more match", "{} more matches");
+            let files = self.cut.len();
+            out.push(format!(
+                "{what} in {files} listed files: raise --max-per-file, or continue inside the first with --from {first}"
+            ));
         } else if self.lines > 0 {
             let what = rgy_engine::counted(self.lines, "{} more match", "{} more matches");
-            out.push(format!(
-                "{what} in the listed files (--max-per-file, --limit)"
-            ));
+            out.push(format!("{what} in the last listed file (--limit)"));
         }
         if self.oversize > 0 {
             let what = rgy_engine::counted(self.oversize, "{} file", "{} files");
@@ -1119,7 +1126,7 @@ impl Omitted {
         if let Some((cap, left)) = &self.stopped {
             let what = rgy_engine::counted(*left, "{} file", "{} files");
             out.push(format!(
-                "limit reached: stopped at {cap}, {what} not searched yet"
+                "limit reached: stopped at {cap}, {what} left to search"
             ));
         }
         if let Some(next) = &self.next {
@@ -1141,17 +1148,29 @@ impl Omitted {
                 }
             }
             rgy_cli::OmittedTo::Stdout if json => {
+                let esc = rgy_proto::escape_json_string;
                 let next = self
                     .next
                     .as_ref()
                     .map_or("null".to_string(), |n| format!("\"{n}\""));
+                let cut: Vec<String> = self
+                    .cut
+                    .iter()
+                    .map(|(path, more, at)| {
+                        format!(
+                            "{{\"path\":\"{}\",\"more\":{more},\"next\":\"{at}\"}}",
+                            esc(path)
+                        )
+                    })
+                    .collect();
                 rgy_engine::outln!(
-                    "{{\"omitted\":{{\"files\":{},\"lines\":{},\"oversize\":{},\"unread\":{},\"not_searched\":{},\"next\":{next}}}}}",
+                    "{{\"omitted\":{{\"files\":{},\"lines\":{},\"oversize\":{},\"unread\":{},\"not_searched\":{},\"next\":{next},\"cut\":[{}]}}}}",
                     self.files,
                     self.lines,
                     self.oversize,
                     self.unread,
-                    self.stopped.as_ref().map_or(0, |(_, left)| *left)
+                    self.stopped.as_ref().map_or(0, |(_, left)| *left),
+                    cut.join(",")
                 )
             }
             rgy_cli::OmittedTo::Stdout => {
@@ -1164,7 +1183,7 @@ impl Omitted {
 }
 
 /// Candidates read between two looks at the caps.
-const ROUND: usize = 1024;
+const ROUND: usize = 256;
 
 /// Print a content listing from `--from` on, stopping the search at `--max-files` or `--max-matches`.
 /// Returns whether anything matched.
@@ -1226,7 +1245,10 @@ fn list_content(opts: &Opts, alts: &Alternatives, live: &Live, stamp: u32) -> bo
             }
             let end = (at + ROUND).min(paths.len());
             let skip_of = |i: usize| if base + i == from.file { from.skip } else { 0 };
-            g.max_per_file = (opts.max_matches - found).saturating_add(skip_of(at));
+            // One past the budget, so a file that holds more is told from one that ends there.
+            g.max_per_file = (opts.max_matches - found)
+                .saturating_add(skip_of(at))
+                .saturating_add(1);
             let want = opts.max_files - found_files;
             let res = content::verify_paths_with(&g, &paths[at..end], want, Some(&adapter));
             omitted.unread += res.skipped.len();
@@ -1238,9 +1260,22 @@ fn list_content(opts: &Opts, alts: &Alternatives, live: &Live, stamp: u32) -> bo
                 }
                 resume = resume.max(i + 1);
                 let skip = skip_of(i);
-                let lines = f.lines.get(skip..).unwrap_or_default();
+                let mut lines = f.lines.get(skip..).unwrap_or_default();
                 if lines.is_empty() {
                     continue;
+                }
+                let budget = opts.max_matches - found;
+                let over = lines.len() > budget;
+                if over {
+                    omitted.stopped = Some((
+                        format!("--max-matches {}", opts.max_matches),
+                        paths.len() - i,
+                    ));
+                    lines = &lines[..budget];
+                }
+                if budget == 0 {
+                    next.get_or_insert((base + i, skip));
+                    break;
                 }
                 found_files += 1;
                 found += lines.len();
@@ -1281,13 +1316,8 @@ fn list_content(opts: &Opts, alts: &Alternatives, live: &Live, stamp: u32) -> bo
                         ));
                     }
                 }
-                if f.lines.len() >= g.max_per_file {
-                    // The file may hold more than was collected, so the next page starts inside it.
-                    omitted.stopped = Some((
-                        format!("--max-matches {}", opts.max_matches),
-                        paths.len() - i,
-                    ));
-                    next.get_or_insert((base + i, f.lines.len()));
+                if over {
+                    next.get_or_insert((base + i, skip + budget));
                     break;
                 }
             }
