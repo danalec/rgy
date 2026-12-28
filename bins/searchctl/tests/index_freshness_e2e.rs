@@ -230,6 +230,51 @@ fn only_an_order_by_time_needs_new_file_times() {
     }
 }
 
+#[test]
+fn a_root_behind_a_link_is_followed() {
+    let t = Tree::new("link");
+    let link = t.0.join("link");
+    link_dir(&t.0.join("tree"), &link);
+    let run = || {
+        let mut c = t.command();
+        c.arg("--root").arg(&link).args(["--gitignore", "ext:txt"]);
+        c.output().unwrap()
+    };
+    settle();
+    assert_eq!(names(&run()), ["one.txt", "two.txt"]);
+    settle();
+    t.file("three.txt", "");
+    assert_eq!(names(&run()), ["one.txt", "three.txt", "two.txt"]);
+    remove_link(&link);
+}
+
+#[cfg(unix)]
+fn link_dir(to: &std::path::Path, link: &std::path::Path) {
+    std::os::unix::fs::symlink(to, link).unwrap();
+}
+
+#[cfg(unix)]
+fn remove_link(link: &std::path::Path) {
+    std::fs::remove_file(link).unwrap();
+}
+
+/// A junction, which unlike a symbolic link needs no privilege.
+#[cfg(windows)]
+fn link_dir(to: &std::path::Path, link: &std::path::Path) {
+    let made = Command::new("cmd")
+        .args(["/C", "mklink", "/J"])
+        .arg(link)
+        .arg(to)
+        .output()
+        .unwrap();
+    assert!(made.status.success(), "{made:?}");
+}
+
+#[cfg(windows)]
+fn remove_link(link: &std::path::Path) {
+    std::fs::remove_dir(link).unwrap();
+}
+
 /// Past the second in which a change cannot be told from the walk.
 fn settle() {
     std::thread::sleep(std::time::Duration::from_millis(1100));

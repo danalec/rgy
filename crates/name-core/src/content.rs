@@ -328,7 +328,7 @@ fn parse_fact_spec(pattern: &str) -> Result<(rgx_core::filter::Filter, Option<St
 /// A path is bytes. On unix the OS takes them as they are; on Windows the
 /// lossy UTF-8 spelling is the one the console uses too (see
 /// `rgy_engine::console::spell`).
-fn path_of(bytes: &[u8]) -> Option<PathBuf> {
+pub(crate) fn path_of(bytes: &[u8]) -> Option<PathBuf> {
     #[cfg(unix)]
     {
         use std::os::unix::ffi::OsStrExt;

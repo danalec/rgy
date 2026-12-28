@@ -30,7 +30,7 @@ pub fn stale_folders(idx: &Index, root: &[u8]) -> Vec<(u32, u32)> {
 /// The index lacks what the options left out, so the root and the ignore files are held against
 /// the time of the walk and not against the index.
 pub fn filtered_tree_changed(idx: &Index, root: &[u8], rules: &[&[u8]]) -> bool {
-    let since = |path: &[u8]| lstat(path).is_some_and(|a| a.mtime >= idx.synced_at);
+    let since = |path: &[u8]| followed_mtime(path).is_some_and(|t| t >= u64::from(idx.synced_at));
     since(root)
         || !moved_folders(idx, root).is_empty()
         || rgy_par::map_collect_with(idx.d, 256, |i| {
@@ -38,6 +38,12 @@ pub fn filtered_tree_changed(idx: &Index, root: &[u8], rules: &[&[u8]]) -> bool 
             !walk::blocked(&dir) && rules.iter().any(|name| since(&join(&dir, name)))
         })
         .contains(&true)
+}
+
+/// The time of what `path` leads to: the walk goes through a link in the root or an ignore file.
+fn followed_mtime(path: &[u8]) -> Option<u64> {
+    let at = std::fs::metadata(crate::content::path_of(path)?).ok()?.modified().ok()?;
+    Some(at.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs())
 }
 
 /// The folders below the root whose time on disk is not the one in the index.
@@ -113,7 +119,8 @@ pub fn relist(idx: &Index, root: &[u8], stale: &[(u32, u32)], began: u32, rules:
     }
     mark_unsettled(&mut out, began);
     // Folders nothing points at any more are left out by the build.
-    Ok(Index::build_with_rules(out, idx.event_id, idx.synced_at, root, rules))
+    let idx = Index::build_with_rules(out, idx.event_id, idx.synced_at, root, rules);
+    if cancel.is_cancelled() { Err(Cancelled) } else { Ok(idx) }
 }
 
 /// Set back the time of each folder that changed at `began` or later. Another change in the same
