@@ -92,7 +92,7 @@ Core library crates (`no_std + alloc` unless noted): `rgy-core`, `rgy-ann` (`HNS
 
 ## 3. Daemon vs. Scheduled Refresh
 
-- **`searchctl`** needs only an on-disk index (rebuilt on demand when older than `--max-age`, default `30m`).
+- **`searchctl`** needs only an on-disk index. Each search first lists again the folders that changed since it was saved, so new, deleted and renamed files are seen. The whole tree is walked again when the index is older than `--max-age` (default `30m`), or when the query filters or sorts by size or time and `--max-age` is not given. Each set of walk options (`--gitignore`, `--exclude`, ...) has its own index.
 - **`searchd`** keeps the index live in memory via OS change feeds and serves `rgxy` and `searchctl --daemon`.
 - **`rgxy`** connects to `searchd` by default, or falls back to a local cached index of `$HOME` / `%USERPROFILE%` when no daemon is present (unless `--endpoint` is passed). Content queries (`grep:`) require `searchd`.
 

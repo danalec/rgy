@@ -163,5 +163,18 @@ fn a_small_change_does_not_rebuild_the_index() {
     let o = t.run(&["ext:txt"]);
     assert!(err(&o).contains("reusing index"), "{}", err(&o));
     assert!(!err(&o).contains("rebuilding"), "{}", err(&o));
+    assert!(!err(&o).contains("could not save"), "{}", err(&o));
     assert_eq!(names(&o).len(), 3);
+}
+
+#[test]
+fn a_refresh_does_not_make_old_file_sizes_look_new() {
+    let t = Tree::new("age");
+    t.run(&["ext:txt"]);
+    t.file("sub/two.txt", &"x".repeat(20_000));
+    std::thread::sleep(std::time::Duration::from_millis(3200));
+    t.file("three.txt", "");
+    assert_eq!(names(&t.run(&["ext:txt"])).len(), 3);
+    let big = t.run(&["--max-age", "2s", "size:+10k type:file"]);
+    assert_eq!(names(&big), ["two.txt"]);
 }

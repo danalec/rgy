@@ -104,6 +104,11 @@ pub mod content;
 #[cfg(feature = "std")]
 pub mod persist;
 
+/// Following the tree from a saved index: which folders changed, and the
+/// index with only those listed again.
+#[cfg(feature = "std")]
+pub mod refresh;
+
 /// Cloud placeholders: the files whose bytes are not on this disk, and the
 /// attribute that says so. The content path asks before it opens, so a
 /// search never downloads a file the user did not ask for.

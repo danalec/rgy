@@ -425,34 +425,53 @@ fn dispatch(query: &str, shared: &rgy_cli::Opts) {
     }
 }
 
-/// Load a valid cached index or rebuild and save it, reporting which happened on stderr.
-fn obtain_index(opts: &Opts) -> Result<Index, String> {
+/// Whether the answer depends on the size or time of files, which an edit in place changes
+/// without changing the folder.
+fn asks_file_facts(alts: &Alternatives) -> bool {
+    let any = rgy_name_core::name_query::Query::default();
+    alts.alts
+        .iter()
+        .any(|q| q.size != any.size || q.mtime != any.mtime || q.sort != any.sort)
+}
+
+/// Bring a loaded index up to date by listing the folders that changed. `None` asks for a rebuild.
+fn follow_tree(
+    idx: Index,
+    opts: &Opts,
+    options: &rgy_discovery::ignore::WalkOptions,
+    root_path: &std::path::Path,
+    index_path: &std::path::Path,
+) -> Option<Index> {
+    use rgy_name_core::refresh;
+    let root = opts.root.as_bytes();
+    let began = now_secs();
+    let stale = refresh::stale_folders(&idx, root);
+    if *options != Default::default() {
+        // Listing one folder does not apply the options, so any change means a new walk.
+        let rules: &[&[u8]] = &[b".gitignore", b".rgyignore"];
+        let changed = !stale.is_empty() || refresh::any_named_moved(&idx, root, rules);
+        return (!changed).then_some(idx);
+    }
+    if stale.is_empty() {
+        return Some(idx);
+    }
+    let (rules, _) = rgy_name_core::rules::Rules::beside(index_path);
+    let mut idx = refresh::relist(&idx, root, &stale, began, &rules);
+    let built = idx.synced_at as u64;
+    if let Err(e) = persist::save_built_at(&mut idx, root_path, index_path, built) {
+        rgy_engine::errln!(
+            "searchctl: could not save index to {}: {e}",
+            index_path.display()
+        );
+    }
+    Some(idx)
+}
+
+/// Load the cached index and bring it up to date, or rebuild and save it, reporting which on stderr.
+fn obtain_index(opts: &Opts, alts: &Alternatives) -> Result<Index, String> {
     // Scope Ctrl-C cancellation to the build so query-time interrupts still terminate.
     let cancel = interrupt::cancel_on_interrupt();
     let root_path = std::path::PathBuf::from(&opts.root);
-    let index_path = match &opts.index {
-        Some(p) => std::path::PathBuf::from(p),
-        None => persist::default_index_path(&root_path),
-    };
-
-    if !opts.reindex {
-        match persist::load_for(&root_path, &index_path, opts.max_age) {
-            Ok(idx) => {
-                rgy_engine::errln!(
-                    "searchctl: reusing index {} ({}, built {})",
-                    index_path.display(),
-                    rgy_engine::counted(idx.n, "{} entry", "{} entries"),
-                    persist::age_text(age_of(&idx))
-                );
-                return Ok(idx);
-            }
-            Err(why) => rgy_engine::errln!("searchctl: rebuilding — {why}"),
-        }
-    }
-
-    // Prefer the native walk where supported; falls back to portable walk without privileges.
-    let (scan_threads, query_threads) = widths(opts.threads);
-    rgy_par::set_workers(query_threads);
     let walk_options = rgy_discovery::ignore::WalkOptions {
         gitignore: opts.gitignore,
         rgyignore: opts.rgyignore,
@@ -461,12 +480,55 @@ fn obtain_index(opts: &Opts) -> Result<Index, String> {
         profile: opts.exclude_profile,
         excludes: opts.excludes.clone(),
     };
+    let index_path = match &opts.index {
+        Some(p) => std::path::PathBuf::from(p),
+        None => persist::index_path_with(&root_path, &walk_options),
+    };
+
+    if !opts.reindex && opts.max_age.is_none() && asks_file_facts(alts) {
+        rgy_engine::errln!("searchctl: rebuilding — the query asks for file sizes or times");
+    } else if !opts.reindex {
+        match persist::load_for(&root_path, &index_path, opts.max_age) {
+            Ok(idx) => {
+                let age = persist::age_text(age_of(&idx));
+                let Some(idx) = follow_tree(idx, opts, &walk_options, &root_path, &index_path)
+                else {
+                    rgy_engine::errln!("searchctl: rebuilding — the tree changed");
+                    return build_index(opts, walk_options, &root_path, &index_path, &cancel);
+                };
+                rgy_engine::errln!(
+                    "searchctl: reusing index {} ({}, built {})",
+                    index_path.display(),
+                    rgy_engine::counted(idx.n, "{} entry", "{} entries"),
+                    age
+                );
+                return Ok(idx);
+            }
+            Err(why) => rgy_engine::errln!("searchctl: rebuilding — {why}"),
+        }
+    }
+
+    build_index(opts, walk_options, &root_path, &index_path, &cancel)
+}
+
+/// Walk the tree and save what it holds.
+fn build_index(
+    opts: &Opts,
+    walk_options: rgy_discovery::ignore::WalkOptions,
+    root_path: &std::path::Path,
+    index_path: &std::path::Path,
+    cancel: &rgy_discovery::walk::Cancel,
+) -> Result<Index, String> {
+    // Prefer the native walk where supported; falls back to portable walk without privileges.
+    let (scan_threads, query_threads) = widths(opts.threads);
+    rgy_par::set_workers(query_threads);
     let source = source_for_with(opts.root.as_bytes().to_vec(), scan_threads, walk_options);
     // Throttle progress lines across worker threads using an atomic timestamp.
     let started = Instant::now();
     let last_report = std::sync::atomic::AtomicU64::new(0);
-    let listings = source
-        .enumerate_cancellable(&cancel, &|p| {
+    let began = now_secs();
+    let mut listings = source
+        .enumerate_cancellable(cancel, &|p| {
             let now = started.elapsed().as_millis() as u64;
             let prev = last_report.load(std::sync::atomic::Ordering::Relaxed);
             // Strict `>` suppresses duplicate reports within the same millisecond.
@@ -484,15 +546,16 @@ fn obtain_index(opts: &Opts) -> Result<Index, String> {
             }
         })
         .map_err(|_| "scan cancelled — no index written".to_string())?;
+    rgy_name_core::refresh::mark_unsettled(&mut listings, began);
     let mut idx = {
         // Load optional `<index>.rules` sidecar; warnings report fallback or parse errors.
-        let (rules, why) = rgy_name_core::rules::Rules::beside(&index_path);
+        let (rules, why) = rgy_name_core::rules::Rules::beside(index_path);
         if let Some(why) = why {
             rgy_engine::errln!("searchctl: {why}");
         }
-        Index::build_with_rules(listings, 0, now_secs(), opts.root.as_bytes(), &rules)
+        Index::build_with_rules(listings, 0, began, opts.root.as_bytes(), &rules)
     };
-    match persist::save(&mut idx, &root_path, &index_path) {
+    match persist::save(&mut idx, root_path, index_path) {
         Ok(saved) => rgy_engine::errln!(
             "searchctl: indexed {} → {}",
             rgy_engine::counted(idx.n, "{} entry", "{} entries"),
@@ -691,7 +754,7 @@ fn run_pick(opts: &Opts, query: &str) -> Result<i32, String> {
         return Ok(code);
     }
 
-    let idx = obtain_index(opts)?;
+    let idx = obtain_index(opts, &alts)?;
     let live = Live::with_root(idx, opts.root.as_bytes());
     let root_disp = opts.root.trim_end_matches(['/', '\\']).to_string();
     let limit = opts.limit;
@@ -1058,7 +1121,7 @@ fn run(opts: &Opts, query: &str) -> Result<(), String> {
         );
     }
 
-    let idx = obtain_index(opts)?;
+    let idx = obtain_index(opts, &alts)?;
     let live = Live::with_root(idx, root.as_bytes());
     let searcher = Searcher { live: &live };
 
