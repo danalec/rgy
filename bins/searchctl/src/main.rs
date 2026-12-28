@@ -7,6 +7,7 @@
 //! Exit codes: 0 = matches, 1 = no matches, 2 = error, 3 = structured/retrieval failure.
 //! Parse warnings go to stderr as `warning:` lines and affected alternatives fail closed.
 
+use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
 use rgy_discovery::interrupt;
@@ -89,6 +90,10 @@ struct Opts {
     multiline: bool,
     /// Allow `.` to match newlines (`--multiline-dotall`; implies `multiline`).
     multiline_dotall: bool,
+    /// Matching lines listed per file (`--max-count`).
+    max_count: usize,
+    /// Largest file a content search reads (`--max-filesize`).
+    max_filesize: Option<String>,
 }
 
 fn main() {
@@ -418,6 +423,8 @@ fn dispatch(query: &str, shared: &rgy_cli::Opts) {
             .map(|p| rgy_engine::paths::expand_home(p)),
         multiline: shared.multiline || shared.multiline_dotall,
         multiline_dotall: shared.multiline_dotall,
+        max_count: shared.max_count.unwrap_or(5).max(1),
+        max_filesize: shared.max_filesize.clone(),
     };
     if let Err(e) = run(&opts, query) {
         rgy_engine::errln!("searchctl: {e}");
@@ -872,6 +879,164 @@ fn print_selection(records: &[Vec<u8>]) {
     let _ = out.flush();
 }
 
+/// What a content search did not list, reported on stderr.
+#[derive(Default)]
+struct Omitted {
+    files: HashSet<Vec<u8>>,
+    /// Listed files with more lines than were listed, and how many lines more.
+    cut: HashSet<Vec<u8>>,
+    lines: usize,
+    oversize: HashSet<Vec<u8>>,
+    unread: HashSet<Vec<u8>>,
+    /// The search ended before every file was read.
+    stopped: bool,
+}
+
+impl Omitted {
+    fn report(&self, max_file: u64, at_limit: bool) {
+        let count = rgy_engine::counted;
+        if !self.files.is_empty() {
+            let files = count(
+                self.files.len(),
+                "{} more matching file",
+                "{} more matching files",
+            );
+            let least = if self.stopped { "at least " } else { "" };
+            rgy_engine::errln!("searchctl: {least}{files} not listed (--limit)");
+        }
+        if self.lines > 0 {
+            let lines = count(
+                self.lines,
+                "{} more matching line",
+                "{} more matching lines",
+            );
+            let files = count(self.cut.len(), "{} listed file", "{} listed files");
+            let flags = if at_limit {
+                "--max-count, --limit"
+            } else {
+                "--max-count"
+            };
+            rgy_engine::errln!("searchctl: {lines} in {files} ({flags})");
+        }
+        if !self.oversize.is_empty() {
+            let files = count(self.oversize.len(), "{} file", "{} files");
+            let cap = if max_file.is_multiple_of(1 << 20) {
+                format!("{} MiB", max_file >> 20)
+            } else {
+                format!("{max_file} bytes")
+            };
+            rgy_engine::errln!("searchctl: {files} over {cap} not read (--max-filesize)");
+        }
+        if !self.unread.is_empty() {
+            let files = count(self.unread.len(), "{} file", "{} files");
+            rgy_engine::errln!("searchctl: {files} could not be read");
+        }
+    }
+}
+
+/// Files read between two prints: a batch is held in memory with all its matching lines.
+const BATCH: usize = 512;
+
+/// Unlisted files after which a full listing stops counting: a common word in a large tree would
+/// otherwise read all of it for a number nobody needs exactly.
+const COUNTED_AHEAD: usize = 1000;
+
+/// List or count the matching lines of every file the query selects.
+fn search_content(opts: &Opts, alts: &Alternatives, live: &Live) -> Result<(), String> {
+    let max_file = match &opts.max_filesize {
+        Some(size) => tv_cmd::parse_size_bytes(size)?,
+        None => content::MAX_FILE,
+    };
+    let adapter = rgy_adapters::AdaptersUpTo(max_file);
+    let mut omitted = Omitted::default();
+    let mut listed: HashSet<Vec<u8>> = HashSet::new();
+    let (mut found, mut shown, mut dropped) = (0usize, 0usize, 0usize);
+    // Tracks worker-lane errors so an incomplete answer exits 1 rather than under-report.
+    let mut lost: Option<String> = None;
+    'alts: for alt in &alts.alts {
+        let Some(pat) = &alt.grep else { continue };
+        let mut g = match Grep::new_with_options(
+            pat,
+            alt.grep_mode,
+            opts.multiline || alt.multiline || opts.multiline_dotall || alt.dot_all,
+            opts.multiline_dotall || alt.dot_all,
+        ) {
+            Ok(g) => g,
+            Err(e) => {
+                // Warn and skip invalid patterns so exit behavior matches the daemon route.
+                rgy_engine::errln!("warning: {e}");
+                continue;
+            }
+        };
+        // Every line is collected so the ones left out can be counted, and the 250 ms interactive
+        // budget is dropped: under load it can expire before a file is read.
+        g.max_per_file = usize::MAX;
+        g.max_file = max_file;
+        g.budget = None;
+        let (paths, oversize) = content::every_path(opts.root.as_bytes(), live, alt, max_file);
+        omitted.oversize.extend(oversize);
+        for batch in paths.chunks(BATCH) {
+            if omitted.files.len() >= COUNTED_AHEAD {
+                omitted.stopped = true;
+                break 'alts;
+            }
+            let res = content::verify_paths_with(&g, batch, usize::MAX, Some(&adapter));
+            lost = res.error.or(lost);
+            omitted
+                .unread
+                .extend(res.skipped.into_iter().map(|s| s.path));
+            for f in res.files {
+                found += f.lines.len();
+                if opts.count {
+                    continue;
+                }
+                let take = f.lines.len().min(opts.max_count).min(opts.limit - shown);
+                if take == 0 {
+                    if !listed.contains(&f.path) {
+                        omitted.files.insert(f.path);
+                    }
+                    continue;
+                }
+                shown += take;
+                let path = rgy_engine::console::spell(&f.path);
+                if opts.json || rgy_pick::carries_line(path.as_bytes()) {
+                    let mut formatted = Vec::new();
+                    for (ln, text) in &f.lines[..take] {
+                        push_formatted_content_hit(&path, *ln, text, opts.json, &mut formatted);
+                    }
+                    print_lines(&formatted);
+                } else {
+                    dropped += take;
+                }
+                if f.lines.len() > take {
+                    omitted.lines += f.lines.len() - take;
+                    omitted.cut.insert(f.path.clone());
+                }
+                listed.insert(f.path);
+            }
+        }
+    }
+    if dropped > 0 {
+        eprintln!("searchctl: {}", rgy_pick::uncarryable_paths(dropped));
+    }
+    omitted.report(max_file, shown >= opts.limit);
+    if let Some(why) = lost {
+        eprintln!("searchctl: {why}");
+        std::process::exit(1);
+    }
+    if found == 0 {
+        std::process::exit(1);
+    }
+    if opts.count {
+        if opts.json {
+            rgy_engine::outln!("{{\"count\":{found}}}");
+        } else {
+            rgy_engine::outln!("{found}");
+        }
+    }
+    Ok(())
+}
+
 /// Query the running daemon using the same output formats as the local path.
 /// Never falls back to a local index, because the daemon searches its own tree, not `--root`.
 fn run_daemon(opts: &Opts, query: &str) -> Result<(), String> {
@@ -1125,148 +1290,9 @@ fn run(opts: &Opts, query: &str) -> Result<(), String> {
     let live = Live::with_root(idx, root.as_bytes());
     let searcher = Searcher { live: &live };
 
-    // Auto-select sibling `<index>.content` when present; `Content::covers` verifies stats
-    // against disk so stale entries fall back to reading the file directly.
-    let content_index = {
-        let root_path = std::path::PathBuf::from(&opts.root);
-        let base = opts
-            .index
-            .as_ref()
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| persist::default_index_path(&root_path));
-        let dir = base.with_extension("content");
-        dir.is_dir()
-            .then(|| content::Content::open_shared(dir))
-            .filter(|c| !c.segs.is_empty())
-    };
-
     // Content search (`grep:`/`regex:`/`sym:`): name filters narrow candidates for rgx.
     if alts.alts.iter().any(|a| a.grep.is_some()) {
-        // Count all matching lines without preview caps (per rg `-c`).
-        if count {
-            let mut n = 0usize;
-            // Tracks worker-lane errors so partial counts fail rather than silently under-report.
-            let mut lost: Option<String> = None;
-            for alt in &alts.alts {
-                let Some(pat) = &alt.grep else { continue };
-                let mut g = match Grep::new_with_options(
-                    pat,
-                    alt.grep_mode,
-                    opts.multiline || alt.multiline || opts.multiline_dotall || alt.dot_all,
-                    opts.multiline_dotall || alt.dot_all,
-                ) {
-                    Ok(g) => g,
-                    Err(e) => {
-                        // Warn and skip invalid patterns so exit behavior matches the daemon route.
-                        rgy_engine::errln!("warning: {e}");
-                        continue;
-                    }
-                };
-                // Disable preview caps (5 lines/file, 250 ms) so `--count` reports the true total.
-                g.max_per_file = usize::MAX;
-                g.budget = None;
-                let res = content::answer_with(
-                    &g,
-                    alt,
-                    content::Scope {
-                        root: root.as_bytes(),
-                        live: searcher.live,
-                        home: home.as_bytes(),
-                        index: content_index.as_ref(),
-                        adapter: Some(&rgy_adapters::Adapters),
-                    },
-                    usize::MAX,
-                );
-                n += res.files.iter().map(|f| f.lines.len()).sum::<usize>();
-                if let Some(why) = &res.error {
-                    lost = Some(why.clone());
-                }
-            }
-            if let Some(why) = lost {
-                eprintln!("searchctl: {why}");
-                std::process::exit(1);
-            }
-            if n == 0 {
-                std::process::exit(1);
-            }
-            if json {
-                rgy_engine::outln!("{{\"count\":{n}}}");
-            } else {
-                rgy_engine::outln!("{n}");
-            }
-            return Ok(());
-        }
-        let mut shown = 0usize;
-        // Tracks worker-lane errors so incomplete listings exit 1.
-        let mut lost: Option<String> = None;
-        for alt in &alts.alts {
-            let Some(pat) = &alt.grep else { continue };
-            let remaining = limit.saturating_sub(shown);
-            if remaining == 0 {
-                break;
-            }
-            let mut g = match Grep::new_with_options(
-                pat,
-                alt.grep_mode,
-                opts.multiline || alt.multiline || opts.multiline_dotall || alt.dot_all,
-                opts.multiline_dotall || alt.dot_all,
-            ) {
-                Ok(g) => g,
-                Err(e) => {
-                    // Warn and skip invalid patterns so exit behavior matches the daemon route.
-                    rgy_engine::errln!("warning: {e}");
-                    continue;
-                }
-            };
-            // Drop the 250 ms interactive budget: under load, one-shot CLI listings can expire
-            // before reading files and wrongly exit 1 with empty output.
-            g.budget = None;
-            g.max_per_file = g.max_per_file.min(remaining);
-            let res = content::answer_with(
-                &g,
-                alt,
-                content::Scope {
-                    root: root.as_bytes(),
-                    live: searcher.live,
-                    home: home.as_bytes(),
-                    index: content_index.as_ref(),
-                    // Search adapter-claimed formats via `rgy_adapters`.
-                    adapter: Some(&rgy_adapters::Adapters),
-                },
-                remaining,
-            );
-            if let Some(why) = &res.error {
-                lost = Some(why.clone());
-            }
-            let mut dropped = 0usize;
-            'files: for f in &res.files {
-                let path = rgy_engine::console::spell(&f.path);
-                for (ln, text) in &f.lines {
-                    if shown >= limit {
-                        break 'files;
-                    }
-                    shown += 1;
-                    if json || rgy_pick::carries_line(path.as_bytes()) {
-                        let mut formatted = Vec::new();
-                        push_formatted_content_hit(&path, *ln, text, json, &mut formatted);
-                        print_lines(&formatted);
-                    } else {
-                        dropped += 1;
-                    }
-                }
-            }
-            if dropped > 0 {
-                eprintln!("searchctl: {}", rgy_pick::uncarryable_paths(dropped));
-            }
-        }
-        if let Some(why) = lost {
-            eprintln!("searchctl: {why}");
-            std::process::exit(1);
-        }
-        if shown == 0 {
-            std::process::exit(1);
-        }
-        return Ok(());
+        return search_content(opts, &alts, searcher.live);
     }
 
     // `--explain`: report chosen execution plan and rejected attempts on stderr.

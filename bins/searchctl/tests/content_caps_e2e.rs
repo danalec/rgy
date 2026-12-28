@@ -86,6 +86,19 @@ fn unlisted_files_are_counted() {
 }
 
 #[test]
+fn a_full_listing_stops_counting_and_says_so() {
+    let t = Tree::new("ahead");
+    for i in 0..1700 {
+        t.file(&format!("f{i}.txt"), "needle\n");
+    }
+    let o = t.run(&["--limit", "1", "grep:needle"]);
+    assert_eq!(lines(&o), 1);
+    assert!(err(&o).contains("searchctl: at least 1"), "{}", err(&o));
+    let count = t.run(&["--count", "grep:needle"]);
+    assert_eq!(String::from_utf8_lossy(&count.stdout).trim(), "1700");
+}
+
+#[test]
 fn cut_lines_are_counted_and_max_count_moves_the_cut() {
     let t = Tree::new("lines");
     t.file("a.txt", "needle\n".repeat(12));

@@ -377,6 +377,10 @@ pub struct Opts {
     pub multiline: bool,
     /// Allow `.` to match newlines (`--multiline-dotall`; implies `multiline`).
     pub multiline_dotall: bool,
+    /// Matching lines listed per file (`--max-count`; `None` is 5).
+    pub max_count: Option<usize>,
+    /// Largest file a content search reads (`--max-filesize`; `None` is 1 MiB).
+    pub max_filesize: Option<String>,
 }
 
 impl Default for Opts {
@@ -453,6 +457,8 @@ impl Default for Opts {
             headers_only: false,
             multiline: false,
             multiline_dotall: false,
+            max_count: None,
+            max_filesize: None,
         }
     }
 }
@@ -534,6 +540,8 @@ const KNOWN_LONG_FLAGS: &[&str] = &[
     "tv-dir",
     "multiline",
     "multiline-dotall",
+    "max-count",
+    "max-filesize",
     "mcp",
     "mcp-allow-root",
     "mcp-profile",
@@ -1466,6 +1474,25 @@ fn parse_search(args: &[String]) -> Result<Command, CliError> {
                         .ok_or(CliError::MissingValue("--index"))?,
                 );
             }
+            "--max-count" => {
+                i += 1;
+                let v = args
+                    .get(i)
+                    .cloned()
+                    .ok_or(CliError::MissingValue("--max-count"))?;
+                opts.max_count = Some(
+                    v.parse()
+                        .map_err(|_| CliError::NotANumber("--max-count", v))?,
+                );
+            }
+            "--max-filesize" => {
+                i += 1;
+                opts.max_filesize = Some(
+                    args.get(i)
+                        .cloned()
+                        .ok_or(CliError::MissingValue("--max-filesize"))?,
+                );
+            }
             "--max-age" => {
                 i += 1;
                 let v = args
@@ -1744,6 +1771,8 @@ pub fn usage() -> String {
          options:\n  \
            --root <dir>       tree to index (default: .)\n  \
            --limit <n>        max hits (default: 50; capped at 100 000)\n  \
+           --max-count <n>    matching lines listed per file (default: 5)\n  \
+           --max-filesize <s> largest file a content search reads, e.g. 50M (default: 1M)\n  \
            --threads <n>      workers for the scan and the query\n                \
            (default: 4 for the scan, the machine's cores for the query;\n    \
            RGY_NUM_THREADS sets both)\n  \

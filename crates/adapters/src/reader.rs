@@ -40,7 +40,7 @@ impl Adapters {
         if !reg.may_claim_for_path(&as_text) {
             return Vec::new();
         }
-        let Some(data) = read_for_adapter(path) else {
+        let Some(data) = read_for_adapter(path, MAX_READ) else {
             // Unreadable file: return empty so the plain path reports it (incl. cloud placeholders).
             return Vec::new();
         };
@@ -64,6 +64,29 @@ impl AdapterReader for Adapters {
     }
 
     fn for_each_rendered(&self, path: &[u8], on_unit: &mut dyn FnMut(Rendered) -> bool) -> bool {
+        AdaptersUpTo(MAX_READ).for_each_rendered(path, on_unit)
+    }
+
+    fn facts(&self, path: &[u8]) -> Vec<(String, String)> {
+        let as_text = String::from_utf8_lossy(path);
+        crate::inspect::file_and_adapter_facts(std::path::Path::new(as_text.as_ref()))
+    }
+}
+
+/// [`Adapters`] reading files of up to this many bytes, never less than [`Adapters`] does.
+pub struct AdaptersUpTo(pub u64);
+
+impl AdapterReader for AdaptersUpTo {
+    fn rendered(&self, path: &[u8]) -> Vec<Rendered> {
+        let mut out = Vec::new();
+        self.for_each_rendered(path, &mut |unit| {
+            out.push(unit);
+            true
+        });
+        out
+    }
+
+    fn for_each_rendered(&self, path: &[u8], on_unit: &mut dyn FnMut(Rendered) -> bool) -> bool {
         if adapters_disabled() {
             return false;
         }
@@ -72,7 +95,7 @@ impl AdapterReader for Adapters {
         if !reg.may_claim_for_path(&as_text) {
             return false;
         }
-        let Some(data) = read_for_adapter(path) else {
+        let Some(data) = read_for_adapter(path, self.0.max(MAX_READ)) else {
             return false;
         };
         let mut emitted = false;
@@ -88,8 +111,7 @@ impl AdapterReader for Adapters {
     }
 
     fn facts(&self, path: &[u8]) -> Vec<(String, String)> {
-        let as_text = String::from_utf8_lossy(path);
-        crate::inspect::file_and_adapter_facts(std::path::Path::new(as_text.as_ref()))
+        Adapters.facts(path)
     }
 }
 
@@ -99,14 +121,15 @@ pub(crate) fn shared_registry() -> &'static Registry {
     REGISTRY.get_or_init(registry)
 }
 
-/// Read up to `4 * content::MAX_FILE` bytes via the plain path's regular-file policy.
-fn read_for_adapter(path: &[u8]) -> Option<Vec<u8>> {
+/// How much of a file [`Adapters`] reads.
+const MAX_READ: u64 = content::MAX_FILE * 4;
+
+/// Read up to `cap` bytes via the plain path's regular-file policy.
+fn read_for_adapter(path: &[u8], cap: u64) -> Option<Vec<u8>> {
     use std::io::Read;
     let (file, hint) = content::open_regular_sized(path)?;
     let mut buf = Vec::with_capacity(hint);
-    file.take(content::MAX_FILE * 4)
-        .read_to_end(&mut buf)
-        .ok()?;
+    file.take(cap).read_to_end(&mut buf).ok()?;
     Some(buf)
 }
 

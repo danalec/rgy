@@ -388,6 +388,8 @@ pub struct Grep {
     /// Let `.` match `\n` (`--multiline-dotall`; implies `multiline`).
     pub dot_all: bool,
     pub max_per_file: usize,
+    /// Read at most this many bytes of a file.
+    pub max_file: u64,
     /// Stop reading candidates after this long (None = read them all).
     pub budget: Option<std::time::Duration>,
     re: Box<ByteRegex>,
@@ -479,6 +481,7 @@ impl Grep {
             multiline: effective_ml,
             dot_all,
             max_per_file: 5,
+            max_file: MAX_FILE,
             budget: Some(std::time::Duration::from_millis(250)),
             re,
             fuzzy,
@@ -660,7 +663,7 @@ fn read_candidate(
     use std::io::Read;
     buf.clear();
     buf.reserve(hint);
-    if file.take(MAX_FILE * 4).read_to_end(buf).is_err() {
+    if file.take(g.max_file.max(MAX_FILE * 4)).read_to_end(buf).is_err() {
         return Verdict::Skip(SKIP_READ_FAILED);
     }
     let lines = collect_lines_with(g, buf, Some(path), scratch, offsets);
@@ -884,9 +887,28 @@ fn join_normalized_root(root_prefix: &[u8], rel: &[u8]) -> Vec<u8> {
 /// names every file, and `grep:foo ext:pdf` names only PDFs. The limit is
 /// expanded because most candidates will not carry a match.
 pub fn scan_paths(root: &[u8], live: &Live, mut q: Query) -> Vec<Vec<u8>> {
-    q.kind = Some(rgy_discovery::walk::KIND_FILE);
     q.limit = q.limit.max(1).saturating_mul(CANDIDATES_PER_FILE).min(MAX_CANDIDATES);
     q.size = (q.size.0, q.size.1.min(MAX_FILE));
+    files_of(root, live, q)
+}
+
+/// Every file `q` selects, however many: those of up to `max_file` bytes to read, and those over it.
+pub fn every_path(root: &[u8], live: &Live, q: &Query, max_file: u64) -> (Vec<Vec<u8>>, Vec<Vec<u8>>) {
+    let within = |least: u64, most: u64| {
+        if least > most {
+            return Vec::new();
+        }
+        let mut q = q.clone_for_scan();
+        q.limit = usize::MAX;
+        q.size = (least, most);
+        files_of(root, live, q)
+    };
+    (within(q.size.0, q.size.1.min(max_file)), within(q.size.0.max(max_file.saturating_add(1)), q.size.1))
+}
+
+/// The files `q` selects, newest first.
+fn files_of(root: &[u8], live: &Live, mut q: Query) -> Vec<Vec<u8>> {
+    q.kind = Some(rgy_discovery::walk::KIND_FILE);
     let root_prefix: Vec<u8> = root.iter().map(|&b| if b == b'\\' { b'/' } else { b }).collect();
     let mut p = Vec::new();
     let mut files: Vec<(Vec<u8>, u32)> = Searcher { live }
@@ -1052,6 +1074,28 @@ pub fn wants(_live: &Live, _home: &[u8], _dirs: &[Vec<u8>], _trees: &[Vec<u8>], 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_path_has_no_candidate_ceiling() {
+        use rgy_discovery::walk::{Listing, NONE, RawEnt};
+        let n = MAX_CANDIDATES + 5;
+        let (mut names, mut ents) = (Vec::new(), Vec::new());
+        for i in 0..n {
+            let name = format!("f{i}.txt");
+            ents.push(RawEnt {
+                name_off: names.len() as u32,
+                name_len: name.len() as u16,
+                kind: rgy_discovery::walk::KIND_FILE,
+                size: if i < 3 { MAX_FILE + 1 } else { 10 },
+                mtime: 1_700_000_000,
+                child: NONE,
+            });
+            names.extend_from_slice(name.as_bytes());
+        }
+        let live = Live::new(crate::name_index::Index::build(vec![Listing { id: 0, names, ents }], 0, 1_700_000_000, b"/"));
+        let (within, over) = every_path(b"/", &live, &Query::default(), MAX_FILE);
+        assert_eq!((within.len(), over.len()), (n - 3, 3));
+    }
 
     struct TempDir {
         path: PathBuf,

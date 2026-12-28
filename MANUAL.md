@@ -234,6 +234,7 @@ Setting `RGY_ADAPTERS=off` only in `rgxy`'s shell does **not** affect an already
 | `mcp` / `--mcp` | Run Security 3-Lite MCP JSON-RPC 2.0 server over stdio with embedded `rgx` engine, TV packs, and format adapters. |
 | `--root <dir>` | Root directory to search (`~` expanded on all OSes; default `.`). |
 | `--limit <n>` | Max hits (default `50`, clamped at `100 000`). |
+| `--max-count <n>` / `--max-filesize <size>` | Content searches: matching lines listed per file (default `5`), and the largest file read, documents included (`50M`, 1024-based; default `1M`). What a listing leaves out is counted on stderr. |
 | `--count` / `--json` / `--explain` | Print match count, JSON lines (`path`, `score`, optional `match`, `folder`), or query plan on stderr. |
 | `--index <file>` / `--reindex` / `--max-age <dur>` | Index path, force full walk, cache TTL (default `30m`, `0` disables reuse). |
 | `--tv-dir <dir>` | Answer `grep:`/`regex:`/`sym:` queries directly from a prepared TV pack store (and default store in `--mcp`). |
