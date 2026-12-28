@@ -178,3 +178,59 @@ fn a_refresh_does_not_make_old_file_sizes_look_new() {
     let big = t.run(&["--max-age", "2s", "size:+10k type:file"]);
     assert_eq!(names(&big), ["two.txt"]);
 }
+
+#[test]
+fn an_edited_ignore_file_that_hides_itself_is_noticed() {
+    let t = Tree::new("hidden-rules");
+    t.file("sub/.rgyignore", ".rgyignore\ntwo.txt\n");
+    settle();
+    assert_eq!(names(&t.run(&["--rgyignore", "ext:txt"])), ["one.txt"]);
+    settle();
+    t.file("sub/.rgyignore", ".rgyignore\n");
+    assert_eq!(
+        names(&t.run(&["--rgyignore", "ext:txt"])),
+        ["one.txt", "two.txt"]
+    );
+}
+
+#[test]
+fn an_ignored_entry_in_the_root_does_not_stop_reuse() {
+    let t = Tree::new("ignored-root");
+    std::fs::create_dir_all(t.at("target")).unwrap();
+    t.file("target/out.txt", "");
+    t.file(".gitignore", "target/\n");
+    settle();
+    t.run(&["--gitignore", "ext:txt"]);
+    let o = t.run(&["--gitignore", "ext:txt"]);
+    assert!(err(&o).contains("reusing index"), "{}", err(&o));
+    t.file("late.txt", "");
+    assert_eq!(
+        names(&t.run(&["--gitignore", "ext:txt"])),
+        ["late.txt", "one.txt", "two.txt"]
+    );
+}
+
+#[test]
+fn only_an_order_by_time_needs_new_file_times() {
+    let t = Tree::new("sort");
+    t.run(&["ext:txt"]);
+    for (order, reused) in [
+        ("name", true),
+        ("index", true),
+        ("none", true),
+        ("mtime", false),
+    ] {
+        let o = t.run(&[&format!("ext:txt sort:{order}")]);
+        assert_eq!(
+            err(&o).contains("reusing index"),
+            reused,
+            "{order}: {}",
+            err(&o)
+        );
+    }
+}
+
+/// Past the second in which a change cannot be told from the walk.
+fn settle() {
+    std::thread::sleep(std::time::Duration::from_millis(1100));
+}

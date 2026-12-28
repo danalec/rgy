@@ -9,7 +9,7 @@
 use alloc::vec::Vec;
 use std::collections::HashMap as Map;
 
-use rgy_discovery::walk::{self, FLAG_MOUNT, KIND_DIR, Listing, NONE, RawEnt};
+use rgy_discovery::walk::{self, Cancel, Cancelled, FLAG_MOUNT, KIND_DIR, Listing, NONE, RawEnt};
 
 use crate::live::lstat;
 use crate::name_index::Index;
@@ -17,7 +17,32 @@ use crate::rules::Rules;
 
 /// The folders of `idx` to list again, each with the time it has on disk.
 pub fn stale_folders(idx: &Index, root: &[u8]) -> Vec<(u32, u32)> {
-    let mut out: Vec<(u32, u32)> = rgy_par::map_collect_with(idx.d.saturating_sub(1), 256, |i| {
+    let mut out = moved_folders(idx, root);
+    if root_changed(idx, root) {
+        out.push((0, 0));
+    }
+    out
+}
+
+/// Whether a tree that was walked with options has changed since. `rules` names the ignore files
+/// those options read.
+///
+/// The index lacks what the options left out, so the root and the ignore files are held against
+/// the time of the walk and not against the index.
+pub fn filtered_tree_changed(idx: &Index, root: &[u8], rules: &[&[u8]]) -> bool {
+    let since = |path: &[u8]| lstat(path).is_some_and(|a| a.mtime >= idx.synced_at);
+    since(root)
+        || !moved_folders(idx, root).is_empty()
+        || rgy_par::map_collect_with(idx.d, 256, |i| {
+            let dir = folder_path(idx, root, i as u32);
+            !walk::blocked(&dir) && rules.iter().any(|name| since(&join(&dir, name)))
+        })
+        .contains(&true)
+}
+
+/// The folders below the root whose time on disk is not the one in the index.
+fn moved_folders(idx: &Index, root: &[u8]) -> Vec<(u32, u32)> {
+    rgy_par::map_collect_with(idx.d.saturating_sub(1), 256, |i| {
         let dir = i as u32 + 1;
         let entry = idx.dir_entry()[dir as usize] as usize;
         let path = folder_path(idx, root, dir);
@@ -30,26 +55,13 @@ pub fn stale_folders(idx: &Index, root: &[u8]) -> Vec<(u32, u32)> {
     })
     .into_iter()
     .flatten()
-    .collect();
-    if root_changed(idx, root) {
-        out.push((0, 0));
-    }
-    out
-}
-
-/// Whether an entry named one of `names` changed since it was indexed.
-pub fn any_named_moved(idx: &Index, root: &[u8], names: &[&[u8]]) -> bool {
-    let mut buf = Vec::new();
-    (1..idx.n).filter(|&i| names.contains(&idx.name(i))).any(|i| {
-        idx.path(i, &mut buf);
-        lstat(&join(root, &buf)).is_none_or(|a| a.mtime != idx.mtime()[i])
-    })
+    .collect()
 }
 
 /// `idx` with the `stale` folders listed again, `began` being when the check started.
 ///
 /// It keeps the age of the last full walk, because the sizes and times of most files do.
-pub fn relist(idx: &Index, root: &[u8], stale: &[(u32, u32)], began: u32, rules: &Rules) -> Index {
+pub fn relist(idx: &Index, root: &[u8], stale: &[(u32, u32)], began: u32, rules: &Rules, cancel: &Cancel) -> Result<Index, Cancelled> {
     let fresh: Map<u32, Listing> = rgy_par::map_collect_with(stale.len(), 1, |i| {
         let dir = stale[i].0;
         walk::list_one(&folder_path(idx, root, dir)).map(|l| (dir, l))
@@ -62,6 +74,9 @@ pub fn relist(idx: &Index, root: &[u8], stale: &[(u32, u32)], began: u32, rules:
     let mut out = Vec::with_capacity(idx.d);
     let mut next_id = idx.d as u32;
     for dir in 0..idx.d as u32 {
+        if cancel.is_cancelled() {
+            return Err(Cancelled);
+        }
         let Some(new) = fresh.get(&dir) else {
             out.push(as_listing(idx, dir, &times));
             continue;
@@ -84,7 +99,7 @@ pub fn relist(idx: &Index, root: &[u8], stale: &[(u32, u32)], began: u32, rules:
             }
             ent.child = next_id;
             let mut last = 0;
-            for mut l in walk::scan(&path, 4) {
+            for mut l in walk::scan_with(&path, 4, cancel, &|_| {})? {
                 last = last.max(l.id);
                 l.id += next_id;
                 for e in l.ents.iter_mut().filter(|e| e.child != NONE) {
@@ -98,7 +113,7 @@ pub fn relist(idx: &Index, root: &[u8], stale: &[(u32, u32)], began: u32, rules:
     }
     mark_unsettled(&mut out, began);
     // Folders nothing points at any more are left out by the build.
-    Index::build_with_rules(out, idx.event_id, idx.synced_at, root, rules)
+    Ok(Index::build_with_rules(out, idx.event_id, idx.synced_at, root, rules))
 }
 
 /// Set back the time of each folder that changed at `began` or later. Another change in the same
@@ -238,7 +253,7 @@ mod tests {
             }
             let at = now();
             let stale = stale_folders(&idx, &root);
-            idx = relist(&idx, &root, &stale, at, &Rules::defaults());
+            idx = relist(&idx, &root, &stale, at, &Rules::defaults(), &Cancel::new()).unwrap();
             assert_eq!(held(&idx), held(&built(&root)), "round {round}");
         }
         std::fs::remove_dir_all(&dir).unwrap();
@@ -254,8 +269,23 @@ mod tests {
         // The second the tree was made in is the one a change could hide in.
         std::thread::sleep(std::time::Duration::from_millis(1100));
         let first = built(&root);
-        let settled = relist(&first, &root, &stale_folders(&first, &root), now(), &Rules::defaults());
+        let settled = relist(&first, &root, &stale_folders(&first, &root), now(), &Rules::defaults(), &Cancel::new()).unwrap();
         assert!(stale_folders(&settled, &root).is_empty());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_tripped_token_stops_the_refresh() {
+        let dir = std::env::temp_dir().join(format!("rgy-cancel-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let root = String::from(dir.to_str().unwrap()).replace('\\', "/").into_bytes();
+        let idx = built(&root);
+        std::fs::create_dir_all(dir.join("new/in")).unwrap();
+        let stale = stale_folders(&idx, &root);
+        let cancel = Cancel::new();
+        cancel.trip();
+        assert!(relist(&idx, &root, &stale, now(), &Rules::defaults(), &cancel).is_err());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

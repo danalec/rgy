@@ -24,7 +24,7 @@ use rgy_discovery_dispatch::source_for_with;
 use rgy_name_core::content::{self, Grep};
 use rgy_name_core::live::Live;
 use rgy_name_core::name_index::Index;
-use rgy_name_core::name_query::{Alternatives, Hit, Searcher, merge_hits};
+use rgy_name_core::name_query::{Alternatives, Hit, Searcher, SortBy, merge_hits};
 use rgy_name_core::persist;
 
 #[global_allocator]
@@ -425,13 +425,15 @@ fn dispatch(query: &str, shared: &rgy_cli::Opts) {
     }
 }
 
+const SCAN_CANCELLED: &str = "scan cancelled — no index written";
+
 /// Whether the answer depends on the size or time of files, which an edit in place changes
 /// without changing the folder.
 fn asks_file_facts(alts: &Alternatives) -> bool {
     let any = rgy_name_core::name_query::Query::default();
     alts.alts
         .iter()
-        .any(|q| q.size != any.size || q.mtime != any.mtime || q.sort != any.sort)
+        .any(|q| q.size != any.size || q.mtime != any.mtime || q.sort == SortBy::MTime)
 }
 
 /// Bring a loaded index up to date by listing the folders that changed. `None` asks for a rebuild.
@@ -441,22 +443,30 @@ fn follow_tree(
     options: &rgy_discovery::ignore::WalkOptions,
     root_path: &std::path::Path,
     index_path: &std::path::Path,
-) -> Option<Index> {
+    cancel: &rgy_discovery::walk::Cancel,
+) -> Result<Option<Index>, String> {
     use rgy_name_core::refresh;
     let root = opts.root.as_bytes();
     let began = now_secs();
-    let stale = refresh::stale_folders(&idx, root);
     if *options != Default::default() {
         // Listing one folder does not apply the options, so any change means a new walk.
-        let rules: &[&[u8]] = &[b".gitignore", b".rgyignore"];
-        let changed = !stale.is_empty() || refresh::any_named_moved(&idx, root, rules);
-        return (!changed).then_some(idx);
+        let mut rules: Vec<&[u8]> = Vec::new();
+        if options.gitignore {
+            rules.push(b".gitignore");
+        }
+        if options.rgyignore {
+            rules.push(b".rgyignore");
+        }
+        let changed = refresh::filtered_tree_changed(&idx, root, &rules);
+        return Ok((!changed).then_some(idx));
     }
+    let stale = refresh::stale_folders(&idx, root);
     if stale.is_empty() {
-        return Some(idx);
+        return Ok(Some(idx));
     }
     let (rules, _) = rgy_name_core::rules::Rules::beside(index_path);
-    let mut idx = refresh::relist(&idx, root, &stale, began, &rules);
+    let mut idx = refresh::relist(&idx, root, &stale, began, &rules, cancel)
+        .map_err(|_| SCAN_CANCELLED.to_string())?;
     let built = idx.synced_at as u64;
     if let Err(e) = persist::save_built_at(&mut idx, root_path, index_path, built) {
         rgy_engine::errln!(
@@ -464,7 +474,7 @@ fn follow_tree(
             index_path.display()
         );
     }
-    Some(idx)
+    Ok(Some(idx))
 }
 
 /// Load the cached index and bring it up to date, or rebuild and save it, reporting which on stderr.
@@ -491,7 +501,8 @@ fn obtain_index(opts: &Opts, alts: &Alternatives) -> Result<Index, String> {
         match persist::load_for(&root_path, &index_path, opts.max_age) {
             Ok(idx) => {
                 let age = persist::age_text(age_of(&idx));
-                let Some(idx) = follow_tree(idx, opts, &walk_options, &root_path, &index_path)
+                let Some(idx) =
+                    follow_tree(idx, opts, &walk_options, &root_path, &index_path, &cancel)?
                 else {
                     rgy_engine::errln!("searchctl: rebuilding — the tree changed");
                     return build_index(opts, walk_options, &root_path, &index_path, &cancel);
@@ -545,7 +556,7 @@ fn build_index(
                 rgy_engine::errln!("searchctl: scanning… {}", interrupt::line(p));
             }
         })
-        .map_err(|_| "scan cancelled — no index written".to_string())?;
+        .map_err(|_| SCAN_CANCELLED.to_string())?;
     rgy_name_core::refresh::mark_unsettled(&mut listings, began);
     let mut idx = {
         // Load optional `<index>.rules` sidecar; warnings report fallback or parse errors.
