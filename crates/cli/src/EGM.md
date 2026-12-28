@@ -30,7 +30,7 @@ renderer is a pure function of its data.
 - `[models.rs:Models]`, `[models.rs:Installed]`, `[models.rs:Scope]` — the
   installed models, and the consent to install one.
 - `[args.rs:Opts]` — the shared flags (including `--lang-order`, `--model`,
-  `--tv-dir`, `-U` / `--multiline`, `--multiline-dotall`, `--outline`, `--member` and `--mcp*` security/profile knobs).
+  `--tv-dir`, `-U` / `--multiline`, `--multiline-dotall`, the listing caps (`--max-per-file`, `--max-files`, `--max-matches`, `--max-columns`, `--max-file-size`), `--from`, `--omitted`, `--outline`, `--member` and `--mcp*` security/profile knobs).
 - `[args.rs:CliError]` — why the command line was refused.
 - `[args.rs:usage]` — the help text, naming the whole accepted surface (C5):
   the model-install flags (`--digest --dim --kind --tokenizer --pooling

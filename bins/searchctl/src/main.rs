@@ -89,6 +89,13 @@ struct Opts {
     multiline: bool,
     /// Allow `.` to match newlines (`--multiline-dotall`; implies `multiline`).
     multiline_dotall: bool,
+    max_per_file: usize,
+    omitted: rgy_cli::OmittedTo,
+    max_file: u64,
+    max_files: usize,
+    max_matches: usize,
+    max_columns: usize,
+    from: Option<rgy_cli::Cursor>,
 }
 
 fn main() {
@@ -316,7 +323,9 @@ fn main() {
     };
 
     // Handle saved-search flags before rejecting an empty query.
-    let shared = opts.clone();
+    let mut shared = opts.clone();
+    load_conf().apply(&mut shared);
+    let shared = shared;
     if shared.saved {
         if let Err(e) = commands::run_saved(&shared) {
             rgy_engine::errln!("searchctl: {e}");
@@ -355,6 +364,25 @@ fn main() {
     }
 
     dispatch(&query, &shared);
+}
+
+/// The defaults in `searchctl.conf`, which lives beside the index.
+fn load_conf() -> rgy_cli::Conf {
+    let path =
+        persist::default_index_path(std::path::Path::new(".")).with_file_name("searchctl.conf");
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return rgy_cli::Conf::default(),
+        Err(e) => {
+            rgy_engine::errln!("warning: {}: {e}", path.display());
+            return rgy_cli::Conf::default();
+        }
+    };
+    let (conf, problems) = rgy_cli::Conf::parse(&text);
+    for problem in problems {
+        rgy_engine::errln!("warning: {}: {problem}", path.display());
+    }
+    conf
 }
 
 /// Route a query to structured, retrieval, or name/daemon search.
@@ -418,6 +446,13 @@ fn dispatch(query: &str, shared: &rgy_cli::Opts) {
             .map(|p| rgy_engine::paths::expand_home(p)),
         multiline: shared.multiline || shared.multiline_dotall,
         multiline_dotall: shared.multiline_dotall,
+        max_per_file: shared.max_per_file.unwrap_or(5),
+        omitted: shared.omitted.unwrap_or_default(),
+        max_file: shared.max_file_size.unwrap_or(content::MAX_FILE),
+        max_files: shared.max_files.unwrap_or(1000).max(1),
+        max_matches: shared.max_matches.unwrap_or(10_000).max(1),
+        max_columns: shared.max_columns.unwrap_or(200).max(1),
+        from: shared.from,
     };
     if let Err(e) = run(&opts, query) {
         rgy_engine::errln!("searchctl: {e}");
@@ -436,7 +471,13 @@ fn obtain_index(opts: &Opts) -> Result<Index, String> {
     };
 
     if !opts.reindex {
-        match persist::load_for(&root_path, &index_path, opts.max_age) {
+        // A position only means something in the index it was printed from.
+        let max_age = if opts.from.is_some() {
+            Some(Duration::MAX)
+        } else {
+            opts.max_age
+        };
+        match persist::load_for(&root_path, &index_path, max_age) {
             Ok(idx) => {
                 rgy_engine::errln!(
                     "searchctl: reusing index {} ({}, built {})",
@@ -1021,6 +1062,253 @@ fn print_lines(lines: &[String]) {
     }
 }
 
+/// What a listing left out of its answer, and where to pick it up.
+#[derive(Default)]
+struct Omitted {
+    /// Matching files with no line printed.
+    files: usize,
+    /// Matches cut from the files that were printed.
+    lines: usize,
+    /// The files `--max-per-file` cut: path, matches left, position of the next one.
+    cut: Vec<(String, usize, String)>,
+    oversize: usize,
+    unread: usize,
+    /// The size `oversize` was measured against.
+    max_file: u64,
+    /// The search ended early: which cap, and the files it did not get to.
+    stopped: Option<(String, usize)>,
+    next: Option<String>,
+}
+
+impl Omitted {
+    fn notes(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        if self.files > 0 {
+            let what = rgy_engine::counted(
+                self.files,
+                "{} more matching file",
+                "{} more matching files",
+            );
+            out.push(format!("{what} not listed (--limit)"));
+        }
+        // Naming each cut file is only worth its lines while they are few.
+        if (1..=3).contains(&self.cut.len()) {
+            for (path, more, at) in &self.cut {
+                out.push(format!(
+                    "{more} more in {path} (--max-per-file), continue with --from {at}"
+                ));
+            }
+        } else if self.lines > 0 {
+            let what = rgy_engine::counted(self.lines, "{} more match", "{} more matches");
+            out.push(format!(
+                "{what} in the listed files (--max-per-file, --limit)"
+            ));
+        }
+        if self.oversize > 0 {
+            let what = rgy_engine::counted(self.oversize, "{} file", "{} files");
+            let cap = match self.max_file {
+                n if n >= 1 << 20 && n % (1 << 20) == 0 => format!("{} MiB", n >> 20),
+                n => format!("{n} bytes"),
+            };
+            out.push(format!("{what} over {cap} not searched (--max-file-size)"));
+        }
+        if self.unread > 0 {
+            let what = rgy_engine::counted(self.unread, "{} file", "{} files");
+            out.push(format!("{what} could not be read"));
+        }
+        if let Some((cap, left)) = &self.stopped {
+            let what = rgy_engine::counted(*left, "{} file", "{} files");
+            out.push(format!(
+                "limit reached: stopped at {cap}, {what} not searched yet"
+            ));
+        }
+        if let Some(next) = &self.next {
+            out.push(format!("continue with --from {next}"));
+        }
+        out
+    }
+
+    fn report(&self, to: rgy_cli::OmittedTo, json: bool) {
+        let notes = self.notes();
+        if notes.is_empty() {
+            return;
+        }
+        match to {
+            rgy_cli::OmittedTo::Off => {}
+            rgy_cli::OmittedTo::Stderr => {
+                for note in notes {
+                    rgy_engine::errln!("searchctl: {note}");
+                }
+            }
+            rgy_cli::OmittedTo::Stdout if json => {
+                let next = self
+                    .next
+                    .as_ref()
+                    .map_or("null".to_string(), |n| format!("\"{n}\""));
+                rgy_engine::outln!(
+                    "{{\"omitted\":{{\"files\":{},\"lines\":{},\"oversize\":{},\"unread\":{},\"not_searched\":{},\"next\":{next}}}}}",
+                    self.files,
+                    self.lines,
+                    self.oversize,
+                    self.unread,
+                    self.stopped.as_ref().map_or(0, |(_, left)| *left)
+                )
+            }
+            rgy_cli::OmittedTo::Stdout => {
+                for note in notes {
+                    rgy_engine::outln!("{note}");
+                }
+            }
+        }
+    }
+}
+
+/// Candidates read between two looks at the caps.
+const ROUND: usize = 1024;
+
+/// Print a content listing from `--from` on, stopping the search at `--max-files` or `--max-matches`.
+/// Returns whether anything matched.
+fn list_content(opts: &Opts, alts: &Alternatives, live: &Live, stamp: u32) -> bool {
+    let from = opts.from.unwrap_or_default();
+    let adapter = rgy_adapters::AdaptersUpTo(opts.max_file);
+    let mut omitted = Omitted {
+        max_file: opts.max_file,
+        ..Omitted::default()
+    };
+    let mut next: Option<(usize, usize)> = None;
+    let (mut shown, mut dropped, mut found_files, mut found) = (0usize, 0usize, 0usize, 0usize);
+    // Positions number the candidates of every alternative in one sequence.
+    let mut base = 0usize;
+    for alt in &alts.alts {
+        let Some(pat) = &alt.grep else { continue };
+        let mut g = match Grep::new_with_options(
+            pat,
+            alt.grep_mode,
+            opts.multiline || alt.multiline || opts.multiline_dotall || alt.dot_all,
+            opts.multiline_dotall || alt.dot_all,
+        ) {
+            Ok(g) => g,
+            Err(e) => {
+                // Warn and skip invalid patterns so exit behavior matches the daemon route.
+                rgy_engine::errln!("warning: {e}");
+                continue;
+            }
+        };
+        // Drop the 250 ms interactive budget: a one-shot listing under load would exit 1 empty.
+        g.budget = None;
+        g.max_file = opts.max_file;
+        g.max_columns = Some(opts.max_columns);
+        let paths = content::scan_paths_up_to(
+            opts.root.as_bytes(),
+            live,
+            content::exhaustive(alt).clone_for_scan(),
+            opts.max_file,
+        );
+        omitted.oversize += content::oversize_count(live, alt, opts.max_file);
+        if let Some((_, left)) = &mut omitted.stopped {
+            *left += paths.len();
+            base += paths.len();
+            continue;
+        }
+        let mut at = from.file.saturating_sub(base).min(paths.len());
+        while at < paths.len() {
+            let cap = if found_files >= opts.max_files {
+                Some(format!("--max-files {}", opts.max_files))
+            } else if found >= opts.max_matches {
+                Some(format!("--max-matches {}", opts.max_matches))
+            } else {
+                None
+            };
+            if let Some(cap) = cap {
+                omitted.stopped = Some((cap, paths.len() - at));
+                next.get_or_insert((base + at, 0));
+                break;
+            }
+            let end = (at + ROUND).min(paths.len());
+            let skip_of = |i: usize| if base + i == from.file { from.skip } else { 0 };
+            g.max_per_file = (opts.max_matches - found).saturating_add(skip_of(at));
+            let want = opts.max_files - found_files;
+            let res = content::verify_paths_with(&g, &paths[at..end], want, Some(&adapter));
+            omitted.unread += res.skipped.len();
+            let mut i = at;
+            let mut resume = if res.files.len() < want { end } else { at };
+            for f in &res.files {
+                while paths[i] != f.path {
+                    i += 1;
+                }
+                resume = resume.max(i + 1);
+                let skip = skip_of(i);
+                let lines = f.lines.get(skip..).unwrap_or_default();
+                if lines.is_empty() {
+                    continue;
+                }
+                found_files += 1;
+                found += lines.len();
+                // Continuing inside a file is asking for that file: only `--limit` cuts it.
+                let per_file = if skip > 0 {
+                    usize::MAX
+                } else {
+                    opts.max_per_file
+                };
+                let take = lines
+                    .len()
+                    .min(per_file)
+                    .min(opts.limit.saturating_sub(shown));
+                let path = rgy_engine::console::spell(&f.path);
+                for (ln, text) in &lines[..take] {
+                    shown += 1;
+                    if opts.json || rgy_pick::carries_line(path.as_bytes()) {
+                        let mut formatted = Vec::new();
+                        push_formatted_content_hit(&path, *ln, text, opts.json, &mut formatted);
+                        print_lines(&formatted);
+                    } else {
+                        dropped += 1;
+                    }
+                }
+                let left = lines.len() - take;
+                if take == 0 {
+                    omitted.files += 1;
+                    next.get_or_insert((base + i, skip));
+                } else if left > 0 {
+                    omitted.lines += left;
+                    if take < per_file {
+                        next.get_or_insert((base + i, skip + take));
+                    } else {
+                        omitted.cut.push((
+                            path.to_string(),
+                            left,
+                            format!("{}:{}@{stamp}", base + i, skip + take),
+                        ));
+                    }
+                }
+                if f.lines.len() >= g.max_per_file {
+                    // The file may hold more than was collected, so the next page starts inside it.
+                    omitted.stopped = Some((
+                        format!("--max-matches {}", opts.max_matches),
+                        paths.len() - i,
+                    ));
+                    next.get_or_insert((base + i, f.lines.len()));
+                    break;
+                }
+            }
+            if omitted.stopped.is_some() {
+                break;
+            }
+            at = resume;
+        }
+        base += paths.len();
+    }
+    if dropped > 0 {
+        eprintln!("searchctl: {}", rgy_pick::uncarryable_paths(dropped));
+    }
+    omitted.next = next.map(|(file, skip)| match skip {
+        0 => format!("{file}@{stamp}"),
+        _ => format!("{file}:{skip}@{stamp}"),
+    });
+    omitted.report(opts.omitted, opts.json);
+    shown > 0
+}
+
 fn run(opts: &Opts, query: &str) -> Result<(), String> {
     // Runs before index loading since the daemon may already serve the list.
     if opts.pick {
@@ -1059,6 +1347,13 @@ fn run(opts: &Opts, query: &str) -> Result<(), String> {
     }
 
     let idx = obtain_index(opts)?;
+    let stamp = idx.synced_at;
+    let from = opts.from.unwrap_or_default();
+    if from.stamp.is_some_and(|s| s != stamp) {
+        rgy_engine::errln!(
+            "warning: the index was rebuilt since --from was printed; results may repeat or be missing"
+        );
+    }
     let live = Live::with_root(idx, root.as_bytes());
     let searcher = Searcher { live: &live };
 
@@ -1082,6 +1377,10 @@ fn run(opts: &Opts, query: &str) -> Result<(), String> {
         // Count all matching lines without preview caps (per rg `-c`).
         if count {
             let mut n = 0usize;
+            let mut omitted = Omitted {
+                max_file: opts.max_file,
+                ..Omitted::default()
+            };
             // Tracks worker-lane errors so partial counts fail rather than silently under-report.
             let mut lost: Option<String> = None;
             for alt in &alts.alts {
@@ -1101,20 +1400,23 @@ fn run(opts: &Opts, query: &str) -> Result<(), String> {
                 };
                 // Disable preview caps (5 lines/file, 250 ms) so `--count` reports the true total.
                 g.max_per_file = usize::MAX;
+                g.max_file = opts.max_file;
                 g.budget = None;
                 let res = content::answer_with(
                     &g,
-                    alt,
+                    &content::exhaustive(alt),
                     content::Scope {
                         root: root.as_bytes(),
                         live: searcher.live,
                         home: home.as_bytes(),
                         index: content_index.as_ref(),
-                        adapter: Some(&rgy_adapters::Adapters),
+                        adapter: Some(&rgy_adapters::AdaptersUpTo(opts.max_file)),
                     },
                     usize::MAX,
                 );
                 n += res.files.iter().map(|f| f.lines.len()).sum::<usize>();
+                omitted.oversize += content::oversize_count(searcher.live, alt, opts.max_file);
+                omitted.unread += res.skipped.len();
                 if let Some(why) = &res.error {
                     lost = Some(why.clone());
                 }
@@ -1123,84 +1425,18 @@ fn run(opts: &Opts, query: &str) -> Result<(), String> {
                 eprintln!("searchctl: {why}");
                 std::process::exit(1);
             }
+            if n > 0 && json {
+                rgy_engine::outln!("{{\"count\":{n}}}");
+            } else if n > 0 {
+                rgy_engine::outln!("{n}");
+            }
+            omitted.report(opts.omitted, json);
             if n == 0 {
                 std::process::exit(1);
             }
-            if json {
-                rgy_engine::outln!("{{\"count\":{n}}}");
-            } else {
-                rgy_engine::outln!("{n}");
-            }
             return Ok(());
         }
-        let mut shown = 0usize;
-        // Tracks worker-lane errors so incomplete listings exit 1.
-        let mut lost: Option<String> = None;
-        for alt in &alts.alts {
-            let Some(pat) = &alt.grep else { continue };
-            let remaining = limit.saturating_sub(shown);
-            if remaining == 0 {
-                break;
-            }
-            let mut g = match Grep::new_with_options(
-                pat,
-                alt.grep_mode,
-                opts.multiline || alt.multiline || opts.multiline_dotall || alt.dot_all,
-                opts.multiline_dotall || alt.dot_all,
-            ) {
-                Ok(g) => g,
-                Err(e) => {
-                    // Warn and skip invalid patterns so exit behavior matches the daemon route.
-                    rgy_engine::errln!("warning: {e}");
-                    continue;
-                }
-            };
-            // Drop the 250 ms interactive budget: under load, one-shot CLI listings can expire
-            // before reading files and wrongly exit 1 with empty output.
-            g.budget = None;
-            g.max_per_file = g.max_per_file.min(remaining);
-            let res = content::answer_with(
-                &g,
-                alt,
-                content::Scope {
-                    root: root.as_bytes(),
-                    live: searcher.live,
-                    home: home.as_bytes(),
-                    index: content_index.as_ref(),
-                    // Search adapter-claimed formats via `rgy_adapters`.
-                    adapter: Some(&rgy_adapters::Adapters),
-                },
-                remaining,
-            );
-            if let Some(why) = &res.error {
-                lost = Some(why.clone());
-            }
-            let mut dropped = 0usize;
-            'files: for f in &res.files {
-                let path = rgy_engine::console::spell(&f.path);
-                for (ln, text) in &f.lines {
-                    if shown >= limit {
-                        break 'files;
-                    }
-                    shown += 1;
-                    if json || rgy_pick::carries_line(path.as_bytes()) {
-                        let mut formatted = Vec::new();
-                        push_formatted_content_hit(&path, *ln, text, json, &mut formatted);
-                        print_lines(&formatted);
-                    } else {
-                        dropped += 1;
-                    }
-                }
-            }
-            if dropped > 0 {
-                eprintln!("searchctl: {}", rgy_pick::uncarryable_paths(dropped));
-            }
-        }
-        if let Some(why) = lost {
-            eprintln!("searchctl: {why}");
-            std::process::exit(1);
-        }
-        if shown == 0 {
+        if !list_content(opts, &alts, searcher.live, stamp) {
             std::process::exit(1);
         }
         return Ok(());
@@ -1286,7 +1522,10 @@ fn run(opts: &Opts, query: &str) -> Result<(), String> {
     }
 
     // `Searcher` deduplicates live entries (which share `u32::MAX` as `Hit::idx`).
-    let hits = searcher.search_alternatives(&alts.alts, limit);
+    let mut hits = searcher.search_alternatives(&alts.alts, usize::MAX);
+    let total = hits.len();
+    hits.truncate(from.file.saturating_add(limit));
+    hits.drain(..from.file.min(hits.len()));
 
     let mut out = Vec::new();
     let root_disp = root.trim_end_matches(['/', '\\']);
@@ -1333,9 +1572,13 @@ fn run(opts: &Opts, query: &str) -> Result<(), String> {
     if dropped > 0 {
         eprintln!("searchctl: {}", rgy_pick::uncarryable_paths(dropped));
     }
-    if let Some(why) = local_name_note(hits.len(), limit) {
-        eprintln!("searchctl: {why}");
+    let listed = from.file.min(total) + hits.len();
+    Omitted {
+        files: total - listed,
+        next: (listed < total).then(|| format!("{listed}@{stamp}")),
+        ..Omitted::default()
     }
+    .report(opts.omitted, json);
     if hits.is_empty() {
         // rg convention: 0 = matches, 1 = none, 2 = error.
         std::process::exit(1);

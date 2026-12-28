@@ -44,6 +44,7 @@ pub use args::{
     CliError, Command, Mode, ModelAction, Opts, SavedAction, StarsAction, SyncAction, TvAction,
     clamp_limit, parse, usage,
 };
+pub use args::{Conf, Cursor, OmittedTo};
 pub use models::{Installed, Models, Scope};
 pub use render::RenderedHit;
 pub use render::{

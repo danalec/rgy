@@ -94,8 +94,45 @@ fn is_ndjson_path(path: &[u8]) -> bool {
     p.len() >= 6 && p[p.len() - 6..].eq_ignore_ascii_case(b".jsonl") || p.len() >= 7 && p[p.len() - 7..].eq_ignore_ascii_case(b".ndjson")
 }
 
+/// Push one matched line, or one snippet per stretch of matches when the line is wider than
+/// `max_columns`: its head would hide the match, and one hit would hide the others.
+fn push_line(g: &Grep, line_no: usize, bytes: &[u8], out: &mut Vec<(usize, String)>) {
+    let Some(width) = g.max_columns else {
+        out.push((line_no, format_single_line(bytes)));
+        return;
+    };
+    let line = bytes.strip_suffix(b"\n").unwrap_or(bytes);
+    let line = line.strip_suffix(b"\r").unwrap_or(line);
+    if line.len() <= width {
+        out.push((line_no, String::from_utf8_lossy(line).trim_end().to_string()));
+        return;
+    }
+    let inside_char = |i: usize| line.get(i).is_some_and(|b| b & 0xC0 == 0x80);
+    let (mut at, mut covered) = (0usize, 0usize);
+    while out.len() < g.max_per_file
+        && let Some(m) = g.re.search(line, at)
+    {
+        at = m.end.max(m.start + 1);
+        if m.end <= covered && covered > 0 {
+            continue;
+        }
+        let mut start = m.start.saturating_sub(width.saturating_sub(m.end - m.start) / 2);
+        let mut end = (start + width).min(line.len());
+        while inside_char(start) {
+            start += 1;
+        }
+        while inside_char(end) {
+            end -= 1;
+        }
+        covered = end;
+        let head = if start > 0 { "…" } else { "" };
+        let tail = if end < line.len() { "…" } else { "" };
+        out.push((line_no, format!("[col {}] {head}{}{tail}", m.start + 1, String::from_utf8_lossy(&line[start..end]))));
+    }
+}
+
 struct LineCollectSink<'a> {
-    max_per_file: usize,
+    g: &'a Grep,
     out: &'a mut Vec<(usize, String)>,
 }
 
@@ -104,8 +141,8 @@ impl rgx_core::searcher::Sink for LineCollectSink<'_> {
 
     fn matched(&mut self, mat: &rgx_core::searcher::SinkMatch<'_>) -> Result<bool, Self::Error> {
         let line_no = mat.line_number.unwrap_or(1) as usize;
-        self.out.push((line_no, format_single_line(mat.bytes)));
-        Ok(self.out.len() < self.max_per_file)
+        push_line(self.g, line_no, mat.bytes, self.out);
+        Ok(self.out.len() < self.g.max_per_file)
     }
 
     fn context(&mut self, _ctx: &rgx_core::searcher::SinkContext<'_>) -> Result<bool, Self::Error> {
@@ -147,7 +184,7 @@ fn collect_lines_with(
             && !buf[..buf.len().min(65_536)].contains(&0)
         {
             rgx_core::json_venturi::ndjson_prefilter_each(buf, g.pattern.as_bytes(), |line_no, line| {
-                out.push((line_no, format_single_line(line)));
+                push_line(g, line_no, line, &mut out);
                 out.len() < g.max_per_file
             });
             return out;
@@ -159,7 +196,7 @@ fn collect_lines_with(
             ..rgx_core::searcher::Config::default()
         };
         let searcher = rgx_core::searcher::Searcher::with_candidates(g.re.as_ref(), g.re.as_ref(), cfg);
-        let mut sink = LineCollectSink { max_per_file: g.max_per_file, out: &mut out };
+        let mut sink = LineCollectSink { g, out: &mut out };
         let _ = searcher.search_slice_with_scratch(buf, &mut sink, scratch, offsets);
         return out;
     }
@@ -388,6 +425,10 @@ pub struct Grep {
     /// Let `.` match `\n` (`--multiline-dotall`; implies `multiline`).
     pub dot_all: bool,
     pub max_per_file: usize,
+    /// Show a line wider than this as snippets around its matches (None = its first 400 bytes).
+    pub max_columns: Option<usize>,
+    /// Leave out files over this many bytes.
+    pub max_file: u64,
     /// Stop reading candidates after this long (None = read them all).
     pub budget: Option<std::time::Duration>,
     re: Box<ByteRegex>,
@@ -479,6 +520,8 @@ impl Grep {
             multiline: effective_ml,
             dot_all,
             max_per_file: 5,
+            max_columns: None,
+            max_file: MAX_FILE,
             budget: Some(std::time::Duration::from_millis(250)),
             re,
             fuzzy,
@@ -660,7 +703,7 @@ fn read_candidate(
     use std::io::Read;
     buf.clear();
     buf.reserve(hint);
-    if file.take(MAX_FILE * 4).read_to_end(buf).is_err() {
+    if file.take(g.max_file.max(MAX_FILE * 4)).read_to_end(buf).is_err() {
         return Verdict::Skip(SKIP_READ_FAILED);
     }
     let lines = collect_lines_with(g, buf, Some(path), scratch, offsets);
@@ -883,10 +926,15 @@ fn join_normalized_root(root_prefix: &[u8], rel: &[u8]) -> Vec<u8> {
 /// This is a name search with the filters still applied: `grep:` on its own
 /// names every file, and `grep:foo ext:pdf` names only PDFs. The limit is
 /// expanded because most candidates will not carry a match.
-pub fn scan_paths(root: &[u8], live: &Live, mut q: Query) -> Vec<Vec<u8>> {
+pub fn scan_paths(root: &[u8], live: &Live, q: Query) -> Vec<Vec<u8>> {
+    scan_paths_up_to(root, live, q, MAX_FILE)
+}
+
+/// [`scan_paths`] with the file size cap named by the caller.
+pub fn scan_paths_up_to(root: &[u8], live: &Live, mut q: Query, max_file: u64) -> Vec<Vec<u8>> {
     q.kind = Some(rgy_discovery::walk::KIND_FILE);
     q.limit = q.limit.max(1).saturating_mul(CANDIDATES_PER_FILE).min(MAX_CANDIDATES);
-    q.size = (q.size.0, q.size.1.min(MAX_FILE));
+    q.size = (q.size.0, q.size.1.min(max_file));
     let root_prefix: Vec<u8> = root.iter().map(|&b| if b == b'\\' { b'/' } else { b }).collect();
     let mut p = Vec::new();
     let mut files: Vec<(Vec<u8>, u32)> = Searcher { live }
@@ -904,6 +952,23 @@ pub fn scan_paths(root: &[u8], live: &Live, mut q: Query) -> Vec<Vec<u8>> {
     files.into_iter().map(|(p, _)| p).collect()
 }
 
+/// `q` with its hit limit lifted, so [`scan_paths`] names every candidate.
+pub fn exhaustive(q: &Query) -> Query {
+    Query { limit: MAX_CANDIDATES, ..q.clone() }
+}
+
+/// How many files `q` selects that are over `max_file` bytes.
+pub fn oversize_count(live: &Live, q: &Query, max_file: u64) -> usize {
+    let mut q = q.clone_for_scan();
+    q.kind = Some(rgy_discovery::walk::KIND_FILE);
+    q.limit = MAX_CANDIDATES;
+    q.size = (q.size.0.max(max_file.saturating_add(1)), q.size.1);
+    if q.size.0 > q.size.1 {
+        return 0;
+    }
+    Searcher { live }.search(&q).len()
+}
+
 /// Grep `g` over the files `q` selects under `root`.
 pub fn answer(g: &Grep, q: &Query, root: &[u8], live: &Live, home: &[u8], index: Option<&Content>, limit: usize) -> GrepResult {
     answer_with(g, q, Scope { root, live, home, index, adapter: None }, limit)
@@ -912,7 +977,7 @@ pub fn answer(g: &Grep, q: &Query, root: &[u8], live: &Live, home: &[u8], index:
 /// [`answer`] with the full scope, including an adapter reader.
 pub fn answer_with(g: &Grep, q: &Query, scope: Scope<'_>, limit: usize) -> GrepResult {
     let _ = scope.index; // no persisted index: the direct path is the answer
-    let paths = scan_paths(scope.root, scope.live, q.clone_for_scan());
+    let paths = scan_paths_up_to(scope.root, scope.live, q.clone_for_scan(), g.max_file);
     let mut r = verify_paths_with(g, &paths, limit, scope.adapter);
     if !r.complete {
         r.error = Some("the content search ran out of its time budget".to_string());

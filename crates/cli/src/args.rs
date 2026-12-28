@@ -220,6 +220,138 @@ impl Mode {
     }
 }
 
+/// Where a content search says what it left out (`--omitted`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum OmittedTo {
+    #[default]
+    Stderr,
+    Stdout,
+    Off,
+}
+
+impl OmittedTo {
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "stderr" => Some(Self::Stderr),
+            "stdout" => Some(Self::Stdout),
+            "off" => Some(Self::Off),
+            _ => None,
+        }
+    }
+}
+
+/// Where to pick a listing up (`--from <file>[:<match>][@<index stamp>]`), as a cut listing prints it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Cursor {
+    pub file: usize,
+    /// Matches of that file already listed.
+    pub skip: usize,
+    pub stamp: Option<u32>,
+}
+
+impl Cursor {
+    pub fn parse(s: &str) -> Option<Self> {
+        let (at, stamp) = match s.split_once('@') {
+            Some((at, stamp)) => (at, Some(stamp.parse().ok()?)),
+            None => (s, None),
+        };
+        let (file, skip) = at.split_once(':').unwrap_or((at, "0"));
+        Some(Self {
+            file: file.parse().ok()?,
+            skip: skip.parse().ok()?,
+            stamp,
+        })
+    }
+}
+
+/// Defaults read from `searchctl.conf`; a flag on the command line wins over them.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Conf {
+    pub limit: Option<usize>,
+    pub max_per_file: Option<usize>,
+    pub omitted: Option<OmittedTo>,
+    pub max_file_size: Option<u64>,
+    pub max_files: Option<usize>,
+    pub max_matches: Option<usize>,
+    pub max_columns: Option<usize>,
+}
+
+/// Parse `300`, `64k`, `10M` or `1GiB` into bytes (1024-based).
+fn parse_file_size(raw: &str) -> Option<u64> {
+    let t = raw.trim();
+    let at = t.find(|c: char| !c.is_ascii_digit()).unwrap_or(t.len());
+    let (num, unit) = t.split_at(at);
+    let mult: u64 = match unit.trim().to_ascii_lowercase().as_str() {
+        "" | "b" => 1,
+        "k" | "kb" | "kib" => 1 << 10,
+        "m" | "mb" | "mib" => 1 << 20,
+        "g" | "gb" | "gib" => 1 << 30,
+        _ => return None,
+    };
+    num.parse::<u64>().ok()?.checked_mul(mult)
+}
+
+impl Conf {
+    /// Parse `key = value` lines (`#` comments), returning what could not be used.
+    pub fn parse(text: &str) -> (Self, Vec<String>) {
+        let mut conf = Self::default();
+        let mut problems = Vec::new();
+        for (n, raw) in text.trim_start_matches('\u{feff}').lines().enumerate() {
+            let line = raw.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let Some((key, value)) = line.split_once('=').map(|(k, v)| (k.trim(), v.trim())) else {
+                problems.push(alloc::format!("line {}: expected `key = value`", n + 1));
+                continue;
+            };
+            let taken = match key {
+                "limit" => value
+                    .parse()
+                    .map(|v| conf.limit = Some(clamp_limit(v)))
+                    .is_ok(),
+                "max-per-file" => value
+                    .parse()
+                    .map(|v| conf.max_per_file = Some(clamp_limit(v)))
+                    .is_ok(),
+                "max-files" => value.parse().map(|v| conf.max_files = Some(v)).is_ok(),
+                "max-matches" => value.parse().map(|v| conf.max_matches = Some(v)).is_ok(),
+                "max-columns" => value.parse().map(|v| conf.max_columns = Some(v)).is_ok(),
+                "max-file-size" => parse_file_size(value)
+                    .map(|v| conf.max_file_size = Some(v))
+                    .is_some(),
+                "omitted" => OmittedTo::parse(value)
+                    .map(|v| conf.omitted = Some(v))
+                    .is_some(),
+                _ => {
+                    problems.push(alloc::format!("line {}: unknown key `{key}`", n + 1));
+                    continue;
+                }
+            };
+            if !taken {
+                problems.push(alloc::format!(
+                    "line {}: bad value `{value}` for `{key}`",
+                    n + 1
+                ));
+            }
+        }
+        (conf, problems)
+    }
+
+    /// Fill in what the command line did not set.
+    pub fn apply(&self, opts: &mut Opts) {
+        if let Some(v) = self.limit.filter(|_| !opts.limit_given) {
+            opts.limit = v;
+        }
+        opts.max_per_file = opts.max_per_file.or(self.max_per_file);
+        opts.omitted = opts.omitted.or(self.omitted);
+        opts.max_file_size = opts.max_file_size.or(self.max_file_size);
+        opts.max_files = opts.max_files.or(self.max_files);
+        opts.max_matches = opts.max_matches.or(self.max_matches);
+        opts.max_columns = opts.max_columns.or(self.max_columns);
+    }
+}
+
 /// The flags every command shares.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Opts {
@@ -377,6 +509,21 @@ pub struct Opts {
     pub multiline: bool,
     /// Allow `.` to match newlines (`--multiline-dotall`; implies `multiline`).
     pub multiline_dotall: bool,
+    /// Matching lines printed per file in a content listing (`--max-per-file`; `None` is 5).
+    pub max_per_file: Option<usize>,
+    /// Where the omissions are reported (`--omitted`; `None` is stderr).
+    pub omitted: Option<OmittedTo>,
+    /// Largest file a content search reads, in bytes (`--max-file-size`; `None` is 1 MiB).
+    pub max_file_size: Option<u64>,
+    /// Matching files a content search finds before it stops (`--max-files`; `None` is 1000).
+    pub max_files: Option<usize>,
+    /// Matches a content search finds before it stops (`--max-matches`; `None` is 10 000).
+    pub max_matches: Option<usize>,
+    /// Widest line printed whole (`--max-columns`; `None` is 200).
+    pub max_columns: Option<usize>,
+    pub from: Option<Cursor>,
+    /// `--limit` was on the command line, so `searchctl.conf` does not replace it.
+    pub limit_given: bool,
 }
 
 impl Default for Opts {
@@ -453,6 +600,14 @@ impl Default for Opts {
             headers_only: false,
             multiline: false,
             multiline_dotall: false,
+            max_per_file: None,
+            omitted: None,
+            max_file_size: None,
+            max_files: None,
+            max_matches: None,
+            max_columns: None,
+            from: None,
+            limit_given: false,
         }
     }
 }
@@ -534,6 +689,13 @@ const KNOWN_LONG_FLAGS: &[&str] = &[
     "tv-dir",
     "multiline",
     "multiline-dotall",
+    "max-per-file",
+    "omitted",
+    "max-file-size",
+    "max-files",
+    "max-matches",
+    "max-columns",
+    "from",
     "mcp",
     "mcp-allow-root",
     "mcp-profile",
@@ -1457,6 +1619,75 @@ fn parse_search(args: &[String]) -> Result<Command, CliError> {
                     .parse()
                     .map(clamp_limit)
                     .map_err(|_| CliError::NotANumber("--limit", v))?;
+                opts.limit_given = true;
+            }
+            "--max-files" => {
+                i += 1;
+                let v = args
+                    .get(i)
+                    .cloned()
+                    .ok_or(CliError::MissingValue("--max-files"))?;
+                opts.max_files = Some(
+                    v.parse()
+                        .map_err(|_| CliError::NotANumber("--max-files", v))?,
+                );
+            }
+            "--max-matches" => {
+                i += 1;
+                let v = args
+                    .get(i)
+                    .cloned()
+                    .ok_or(CliError::MissingValue("--max-matches"))?;
+                opts.max_matches = Some(
+                    v.parse()
+                        .map_err(|_| CliError::NotANumber("--max-matches", v))?,
+                );
+            }
+            "--max-columns" => {
+                i += 1;
+                let v = args
+                    .get(i)
+                    .cloned()
+                    .ok_or(CliError::MissingValue("--max-columns"))?;
+                opts.max_columns = Some(
+                    v.parse()
+                        .map_err(|_| CliError::NotANumber("--max-columns", v))?,
+                );
+            }
+            "--from" => {
+                i += 1;
+                let v = args.get(i).ok_or(CliError::MissingValue("--from"))?;
+                opts.from = Some(Cursor::parse(v).ok_or(CliError::MissingArgument(
+                    "--from takes the position a cut listing printed",
+                ))?);
+            }
+            "--max-file-size" => {
+                i += 1;
+                let v = args
+                    .get(i)
+                    .ok_or(CliError::MissingValue("--max-file-size"))?;
+                opts.max_file_size = Some(parse_file_size(v).ok_or(CliError::MissingArgument(
+                    "--max-file-size takes a size such as 50M",
+                ))?);
+            }
+            "--omitted" => {
+                i += 1;
+                let v = args.get(i).ok_or(CliError::MissingValue("--omitted"))?;
+                opts.omitted = Some(OmittedTo::parse(v).ok_or(CliError::MissingArgument(
+                    "--omitted takes stderr, stdout or off",
+                ))?);
+            }
+            "--max-per-file" => {
+                i += 1;
+                let v = args
+                    .get(i)
+                    .cloned()
+                    .ok_or(CliError::MissingValue("--max-per-file"))?;
+                opts.max_per_file = Some(
+                    v.parse()
+                        .map(clamp_limit)
+                        .map_err(|_| CliError::NotANumber("--max-per-file", v))?,
+                );
             }
             "--index" => {
                 i += 1;
@@ -1744,6 +1975,14 @@ pub fn usage() -> String {
          options:\n  \
            --root <dir>       tree to index (default: .)\n  \
            --limit <n>        max hits (default: 50; capped at 100 000)\n  \
+           --max-per-file <n> matching lines printed per file (default: 5)\n  \
+           --max-files <n>    stop a content search after this many matching files (default: 1000)\n  \
+           --max-matches <n>  stop a content search after this many matches (default: 10000)\n  \
+           --max-columns <n>  show a wider line as snippets around its matches (default: 200)\n  \
+           --from <pos>       continue a cut listing from the position it printed\n  \
+           --max-file-size <s> largest file a content search reads, e.g. 50M (default: 1M)\n  \
+           --omitted <where>  report what the listing left out: stderr (default), stdout, off\n  \
+                              (searchctl.conf sets defaults for all of these but --from)\n  \
            --threads <n>      workers for the scan and the query\n                \
            (default: 4 for the scan, the machine's cores for the query;\n    \
            RGY_NUM_THREADS sets both)\n  \
@@ -1918,6 +2157,99 @@ mod tests {
             Command::Search { query, .. } => assert_eq!(query, "invoice status"),
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn max_per_file_takes_a_number() {
+        match parse(&args(&["grep:x"])).unwrap() {
+            Command::Search { opts, .. } => assert_eq!(opts.max_per_file, None),
+            other => panic!("{other:?}"),
+        }
+        match parse(&args(&["--max-per-file", "40", "grep:x"])).unwrap() {
+            Command::Search { opts, .. } => assert_eq!(opts.max_per_file, Some(40)),
+            other => panic!("{other:?}"),
+        }
+        assert!(parse(&args(&["--max-per-file", "x", "grep:x"])).is_err());
+    }
+
+    #[test]
+    fn a_flag_wins_over_the_conf_and_the_conf_over_the_default() {
+        let (conf, problems) = Conf::parse(
+            "# mine\nlimit = 20\r\nmax-per-file=3\nomitted = stdout\nmax-file-size = 50M\n",
+        );
+        assert!(problems.is_empty(), "{problems:?}");
+        let read = |a: &[&str]| match parse(&args(a)).unwrap() {
+            Command::Search { mut opts, .. } => {
+                conf.apply(&mut opts);
+                (
+                    opts.limit,
+                    opts.max_per_file,
+                    opts.omitted,
+                    opts.max_file_size,
+                )
+            }
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(
+            read(&["grep:x"]),
+            (20, Some(3), Some(OmittedTo::Stdout), Some(50 << 20))
+        );
+        assert_eq!(
+            read(&[
+                "--limit",
+                "50",
+                "--max-per-file",
+                "9",
+                "--omitted",
+                "off",
+                "--max-file-size",
+                "64k",
+                "grep:x"
+            ]),
+            (50, Some(9), Some(OmittedTo::Off), Some(64 << 10))
+        );
+        assert!(parse(&args(&["--omitted", "maybe", "grep:x"])).is_err());
+    }
+
+    #[test]
+    fn a_cursor_reads_what_a_listing_prints() {
+        assert_eq!(
+            Cursor::parse("50"),
+            Some(Cursor {
+                file: 50,
+                skip: 0,
+                stamp: None
+            })
+        );
+        assert_eq!(
+            Cursor::parse("812:40@17"),
+            Some(Cursor {
+                file: 812,
+                skip: 40,
+                stamp: Some(17)
+            })
+        );
+        assert_eq!(Cursor::parse("a"), None);
+        assert_eq!(Cursor::parse("1:"), None);
+        let (conf, problems) = Conf::parse("max-files = 9\nmax-matches = 8\nmax-columns = 7\n");
+        assert!(problems.is_empty(), "{problems:?}");
+        assert_eq!(
+            (conf.max_files, conf.max_matches, conf.max_columns),
+            (Some(9), Some(8), Some(7))
+        );
+    }
+
+    #[test]
+    fn a_bad_conf_line_is_named_and_the_rest_is_kept() {
+        let (conf, problems) = Conf::parse("limit = many\ncolour = red\nnonsense\nomitted = off\n");
+        assert_eq!(problems.len(), 3, "{problems:?}");
+        assert_eq!(
+            conf,
+            Conf {
+                omitted: Some(OmittedTo::Off),
+                ..Conf::default()
+            }
+        );
     }
 
     #[test]

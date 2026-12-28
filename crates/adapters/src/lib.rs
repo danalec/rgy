@@ -56,7 +56,7 @@ pub use inspect::{
     file_and_adapter_facts, inspect_file, is_archive_path, list_archive_members, outline_lines,
     read_archive_member,
 };
-pub use reader::{Adapters, adapters_disabled};
+pub use reader::{Adapters, AdaptersUpTo, adapters_disabled};
 
 use rgx_core::{Adapter, Registry};
 

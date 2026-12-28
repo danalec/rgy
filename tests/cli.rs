@@ -2618,7 +2618,7 @@ fn the_local_route_says_the_answer_stopped_at_the_limit() {
         "the answer holds the two hits; stdout={out}"
     );
     assert!(
-        err.contains(STOPS_AT_THE_LIMIT),
+        err.contains("3 more matching files not listed") && err.contains("continue with --from 2@"),
         "the answer says it stopped at the limit; stderr={err}"
     );
 
@@ -2633,7 +2633,7 @@ fn the_local_route_says_the_answer_stopped_at_the_limit() {
         "the answer holds every hit; stdout={out}"
     );
     assert!(
-        !err.contains(STOPS_AT_THE_LIMIT),
+        !err.contains("not listed"),
         "a whole answer does not say it stopped at the limit; stderr={err}"
     );
 }

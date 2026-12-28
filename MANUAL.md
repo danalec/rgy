@@ -234,6 +234,13 @@ Setting `RGY_ADAPTERS=off` only in `rgxy`'s shell does **not** affect an already
 | `mcp` / `--mcp` | Run Security 3-Lite MCP JSON-RPC 2.0 server over stdio with embedded `rgx` engine, TV packs, and format adapters. |
 | `--root <dir>` | Root directory to search (`~` expanded on all OSes; default `.`). |
 | `--limit <n>` | Max hits (default `50`, clamped at `100 000`). |
+| `--max-per-file <n>` | Matching lines printed per file in a content listing (default `5`). What a listing leaves out (files, lines, files over 1 MiB) is counted. |
+| `--omitted <stderr\|stdout\|off>` | Where that count is reported (default `stderr`; with `--json` on stdout it is one `{"omitted":{…}}` line). |
+| `--max-files <n>` / `--max-matches <n>` | Stop a content search after finding this many matching files (default `1000`) or matches (default `10000`). |
+| `--max-columns <n>` | A line wider than this is shown as one `[col N] …snippet…` per stretch of matches (default `200`). |
+| `--from <pos>` | Continue a cut listing from the position it printed (`file[:match]@index`). Reuses the index as it is. |
+| `--max-file-size <size>` | Largest file a content search reads, documents and archives included (`50M`, 1024-based; default `1M`). |
+| `searchctl.conf` | Defaults for `limit`, `max-per-file`, `max-files`, `max-matches`, `max-columns`, `max-file-size` and `omitted`, as `key = value` lines, beside the index (`%LOCALAPPDATA%\rgy\`, `~/.cache/rgy/`). A flag wins over the file. |
 | `--count` / `--json` / `--explain` | Print match count, JSON lines (`path`, `score`, optional `match`, `folder`), or query plan on stderr. |
 | `--index <file>` / `--reindex` / `--max-age <dur>` | Index path, force full walk, cache TTL (default `30m`, `0` disables reuse). |
 | `--tv-dir <dir>` | Answer `grep:`/`regex:`/`sym:` queries directly from a prepared TV pack store (and default store in `--mcp`). |
