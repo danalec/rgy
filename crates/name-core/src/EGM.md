@@ -67,6 +67,8 @@ and `content` were rewritten independently.
 - `[lib.rs:no_std]` — the crate is `no_std` with `alloc`; `extern crate std`
   is declared only behind `#[cfg(all(feature = "std", not(test)))]` and the
   test-only `#[cfg(test)] #[macro_use] extern crate std`.
+- `[lib.rs:pub mod refresh]` — `refresh` brings a saved index in line with
+  the disk by listing only the folders whose time changed; also behind `std`.
 - `[lib.rs:pub mod content]` — `content`, `persist` and `placeholder` are
   `#[cfg(feature = "std")]`; the index, query, ranking, fold, NFC tables and
   transliterations compile without it.
