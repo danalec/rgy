@@ -45,6 +45,16 @@ environment, and there is no environment without a standard library.
 - `[cache.rs:cache_dir_from]` — an **empty** environment variable is not a
   directory. `XDG_CACHE_HOME=` in a shell profile is a way of saying
   "unset", not a way of pointing the cache at the current folder.
+- `[cache.rs:non_empty]` — neither is one that is not absolute, and for the
+  override too: a relative folder resolves against whatever folder the
+  process was started in, and the XDG base directory specification says
+  such a value is invalid and is to be ignored. Measured on Linux on
+  2026-12-26 in `searchctl`, which had a fourth copy of the rule: with an
+  empty `XDG_CACHE_HOME` it created `a/rgy/seg` and `a/rgy/gen`, and
+  `key init` wrote the index key's salt to `c/rgy/key.salt` — the key the
+  index opens with depended on the folder the command ran from. The rule
+  is the same closure in `rgy-proto`'s `endpoint.rs` and `rgy-name-core`'s
+  `persist.rs`.
 - `[cache.rs:index_dir]` — the index files live in `rgy` under the base
   directory, which is where `crates/name-core/src/persist.rs` puts them.
   The two resolvers must agree, or the next generation's manifest lands

@@ -23,6 +23,7 @@
 mod harness;
 
 use harness::bin;
+use harness::fixture_dir;
 use harness::run_stdin;
 
 /// The PE subsystem of a binary: 2 is the GUI, 3 is the console.
@@ -80,9 +81,9 @@ fn the_daemon_is_a_console_application() {
 /// writes them to a file, and the file is where a reader looks.
 #[test]
 fn the_daemons_diagnostics_go_to_the_file() {
-    let dir = std::env::temp_dir().join(format!("rgy-service-log-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).expect("the folder is made");
+    // The folder is the guard's: a test that fails on the way takes it with
+    // it, as every other test here does.
+    let dir = fixture_dir("service-log");
     std::fs::write(dir.join("a.md"), "the idmap config maps posix ids\n")
         .expect("the file is there");
     let log = dir.join("daemon.log");
@@ -101,7 +102,6 @@ fn the_daemons_diagnostics_go_to_the_file() {
         !err.contains("indexed"),
         "and not to the standard error; got {err}"
     );
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// The programs the reader runs in a terminal are still console programs.

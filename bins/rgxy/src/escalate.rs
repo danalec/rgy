@@ -167,13 +167,35 @@ fn still_running(images: &[String], lang: Lang) -> String {
 ///
 /// It is the command the refusal has always named: the service is the one
 /// step the tool cannot take, and `sc stop` as an administrator is the one
-/// line that takes it.
+/// line that takes it. It is named in one place — when the elevation itself
+/// did not happen ([`outcome`]) — and `sc` is a Windows program: on a host
+/// with no elevator the answer is [`refused`], which never names it.
 pub fn manual_command_sentence(lang: Lang) -> String {
     format!(
         "{} sc stop {}",
         Text::for_lang(lang).elevation_run_by_hand,
         SERVICE
     )
+}
+
+/// What a refused stop is told as on a host with no administrator to ask.
+///
+/// `rgy-autostart stop` is the user's own tool there, and what it said is
+/// the whole answer. The launcher has words for one case only: a tool that
+/// refused and said nothing at all, which would otherwise leave the line
+/// under the field empty — a key that does nothing and says nothing.
+///
+/// Both faces used to append "as administrator, run: sc stop rgy-searchd"
+/// to every refusal, and reached that branch only where there is no
+/// administrator and no `sc`: the window elevates instead on Windows, and
+/// the terminal wrapped the machine's own sentence in it. A test on each
+/// held that as the rule until 2026-12-26.
+pub fn refused(lang: Lang, said: &str) -> String {
+    if said.is_empty() {
+        Text::for_lang(lang).daemon_stop_refused.to_string()
+    } else {
+        said.to_string()
+    }
 }
 
 /// The Windows service this installation's package registers.
@@ -293,8 +315,32 @@ mod tests {
         }
     }
 
+    /// On a host with no elevator the tool's sentence is the whole answer:
+    /// kept as it came, naming no Windows command, and never empty.
+    #[test]
+    fn a_refused_stop_on_a_host_with_no_elevator_is_what_the_tool_said() {
+        let said = "stopped: nothing\n  there is no systemd user unit at /home/me/.config/systemd/user/rgy-searchd.service";
+        assert_eq!(refused(Lang::English, said), said, "kept whole");
+        assert_eq!(refused(Lang::Portuguese, "access denied"), "access denied");
+
+        let english = refused(Lang::English, "");
+        assert_eq!(
+            english,
+            Text::for_lang(Lang::English).daemon_stop_refused,
+            "a tool that said nothing is answered in the user's words"
+        );
+        let portuguese = refused(Lang::Portuguese, "");
+        assert_ne!(english, portuguese, "the words are the user's");
+        for answer in [refused(Lang::English, said), english, portuguese] {
+            assert!(!answer.contains("sc stop"), "{answer}");
+            assert!(!answer.contains("administrator"), "{answer}");
+            assert!(!answer.is_empty(), "never silent");
+        }
+    }
+
     /// An elevation that did not happen is said as such, with the command
-    /// to run by hand — and never as a daemon that was stopped.
+    /// to run by hand — and never as a daemon that was stopped. That is the
+    /// one place the Windows command is named.
     #[test]
     fn a_refused_elevation_names_the_command_and_claims_nothing() {
         let freed = Freed {

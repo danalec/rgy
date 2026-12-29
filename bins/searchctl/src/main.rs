@@ -7,6 +7,7 @@
 //! Exit codes: 0 = matches, 1 = no matches, 2 = error, 3 = structured/retrieval failure.
 //! Parse warnings go to stderr as `warning:` lines and affected alternatives fail closed.
 
+use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
 use rgy_discovery::interrupt;
@@ -24,7 +25,7 @@ use rgy_discovery_dispatch::source_for_with;
 use rgy_name_core::content::{self, Grep};
 use rgy_name_core::live::Live;
 use rgy_name_core::name_index::Index;
-use rgy_name_core::name_query::{Alternatives, Hit, Searcher, merge_hits};
+use rgy_name_core::name_query::{Alternatives, Hit, Searcher, SortBy, merge_hits};
 use rgy_name_core::persist;
 
 #[global_allocator]
@@ -89,6 +90,12 @@ struct Opts {
     multiline: bool,
     /// Allow `.` to match newlines (`--multiline-dotall`; implies `multiline`).
     multiline_dotall: bool,
+    /// Max content matches listed per file (`--max-count`; `Some(0)` = unlimited).
+    max_count: Option<usize>,
+    /// Max file size read in content searches (`--max-filesize`; `Some(0)` = unlimited).
+    max_filesize: Option<u64>,
+    /// Max displayed byte width per line before match snippets (`--max-columns`; `Some(0)` = unlimited).
+    max_columns: Option<usize>,
 }
 
 fn main() {
@@ -418,6 +425,9 @@ fn dispatch(query: &str, shared: &rgy_cli::Opts) {
             .map(|p| rgy_engine::paths::expand_home(p)),
         multiline: shared.multiline || shared.multiline_dotall,
         multiline_dotall: shared.multiline_dotall,
+        max_count: shared.max_count,
+        max_filesize: shared.max_filesize,
+        max_columns: shared.max_columns,
     };
     if let Err(e) = run(&opts, query) {
         rgy_engine::errln!("searchctl: {e}");
@@ -425,38 +435,53 @@ fn dispatch(query: &str, shared: &rgy_cli::Opts) {
     }
 }
 
+const SCAN_CANCELLED: &str = "scan cancelled — no index written";
+
 /// Whether the answer depends on the size or time of files, which an edit in place changes
 /// without changing the folder.
 fn asks_file_facts(alts: &Alternatives) -> bool {
     let any = rgy_name_core::name_query::Query::default();
     alts.alts
         .iter()
-        .any(|q| q.size != any.size || q.mtime != any.mtime || q.sort != any.sort)
+        .any(|q| q.size != any.size || q.mtime != any.mtime || q.sort == SortBy::MTime)
 }
 
-/// Bring a loaded index up to date by listing the folders that changed. `None` asks for a rebuild.
+/// Bring a loaded index up to date by listing the folders that changed. `Ok(None)` asks for a rebuild.
 fn follow_tree(
     idx: Index,
     opts: &Opts,
     options: &rgy_discovery::ignore::WalkOptions,
     root_path: &std::path::Path,
     index_path: &std::path::Path,
-) -> Option<Index> {
+    scan_threads: usize,
+    cancel: &rgy_discovery::walk::Cancel,
+) -> Result<Option<Index>, String> {
     use rgy_name_core::refresh;
     let root = opts.root.as_bytes();
     let began = now_secs();
-    let stale = refresh::stale_folders(&idx, root);
+    let started = Instant::now();
     if *options != Default::default() {
-        // Listing one folder does not apply the options, so any change means a new walk.
-        let rules: &[&[u8]] = &[b".gitignore", b".rgyignore"];
-        let changed = !stale.is_empty() || refresh::any_named_moved(&idx, root, rules);
-        return (!changed).then_some(idx);
+        // Listing one folder does not apply walk options, so any change triggers a rebuild.
+        let mut rules: Vec<&[u8]> = Vec::new();
+        if options.gitignore {
+            rules.push(b".gitignore");
+        }
+        if options.rgyignore {
+            rules.push(b".rgyignore");
+        }
+        let changed = refresh::filtered_tree_changed(&idx, root, &rules, cancel)
+            .map_err(|_| SCAN_CANCELLED.to_string())?;
+        return Ok((!changed).then_some(idx));
     }
+    let stale = refresh::stale_folders_cancellable(&idx, root, cancel)
+        .map_err(|_| SCAN_CANCELLED.to_string())?;
     if stale.is_empty() {
-        return Some(idx);
+        return Ok(Some(idx));
     }
     let (rules, _) = rgy_name_core::rules::Rules::beside(index_path);
-    let mut idx = refresh::relist(&idx, root, &stale, began, &rules);
+    let mut idx =
+        refresh::relist_with_threads(&idx, root, &stale, began, &rules, scan_threads, cancel)
+            .map_err(|_| SCAN_CANCELLED.to_string())?;
     let built = idx.synced_at as u64;
     if let Err(e) = persist::save_built_at(&mut idx, root_path, index_path, built) {
         rgy_engine::errln!(
@@ -464,13 +489,31 @@ fn follow_tree(
             index_path.display()
         );
     }
-    Some(idx)
+    if opts.explain {
+        rgy_engine::errln!(
+            "plan: refreshed {} in {} ms",
+            rgy_engine::counted(stale.len(), "{} changed folder", "{} changed folders"),
+            started.elapsed().as_millis()
+        );
+    }
+    Ok(Some(idx))
 }
 
-/// Load the cached index and bring it up to date, or rebuild and save it, reporting which on stderr.
+/// Load a valid cached index and bring it up to date, or rebuild and save it.
 fn obtain_index(opts: &Opts, alts: &Alternatives) -> Result<Index, String> {
-    // Scope Ctrl-C cancellation to the build so query-time interrupts still terminate.
+    // The handler is the build's, on every way out of this function: a
+    // query-time Ctrl-C still terminates (`interrupt::restore` says what
+    // happens to a process that keeps it).
+    let answer = obtain_index_with_cancel(opts, alts);
+    interrupt::restore();
+    answer
+}
+
+/// [`obtain_index`], with the build's Ctrl-C handler left in place.
+fn obtain_index_with_cancel(opts: &Opts, alts: &Alternatives) -> Result<Index, String> {
     let cancel = interrupt::cancel_on_interrupt();
+    let (scan_threads, query_threads) = widths(opts.threads);
+    rgy_par::set_workers(query_threads);
     let root_path = std::path::PathBuf::from(&opts.root);
     let walk_options = rgy_discovery::ignore::WalkOptions {
         gitignore: opts.gitignore,
@@ -491,10 +534,25 @@ fn obtain_index(opts: &Opts, alts: &Alternatives) -> Result<Index, String> {
         match persist::load_for(&root_path, &index_path, opts.max_age) {
             Ok(idx) => {
                 let age = persist::age_text(age_of(&idx));
-                let Some(idx) = follow_tree(idx, opts, &walk_options, &root_path, &index_path)
+                let Some(idx) = follow_tree(
+                    idx,
+                    opts,
+                    &walk_options,
+                    &root_path,
+                    &index_path,
+                    scan_threads,
+                    &cancel,
+                )?
                 else {
                     rgy_engine::errln!("searchctl: rebuilding — the tree changed");
-                    return build_index(opts, walk_options, &root_path, &index_path, &cancel);
+                    return build_index(
+                        opts,
+                        walk_options,
+                        &root_path,
+                        &index_path,
+                        scan_threads,
+                        &cancel,
+                    );
                 };
                 rgy_engine::errln!(
                     "searchctl: reusing index {} ({}, built {})",
@@ -508,7 +566,14 @@ fn obtain_index(opts: &Opts, alts: &Alternatives) -> Result<Index, String> {
         }
     }
 
-    build_index(opts, walk_options, &root_path, &index_path, &cancel)
+    build_index(
+        opts,
+        walk_options,
+        &root_path,
+        &index_path,
+        scan_threads,
+        &cancel,
+    )
 }
 
 /// Walk the tree and save what it holds.
@@ -517,11 +582,10 @@ fn build_index(
     walk_options: rgy_discovery::ignore::WalkOptions,
     root_path: &std::path::Path,
     index_path: &std::path::Path,
+    scan_threads: usize,
     cancel: &rgy_discovery::walk::Cancel,
 ) -> Result<Index, String> {
     // Prefer the native walk where supported; falls back to portable walk without privileges.
-    let (scan_threads, query_threads) = widths(opts.threads);
-    rgy_par::set_workers(query_threads);
     let source = source_for_with(opts.root.as_bytes().to_vec(), scan_threads, walk_options);
     // Throttle progress lines across worker threads using an atomic timestamp.
     let started = Instant::now();
@@ -545,7 +609,7 @@ fn build_index(
                 rgy_engine::errln!("searchctl: scanning… {}", interrupt::line(p));
             }
         })
-        .map_err(|_| "scan cancelled — no index written".to_string())?;
+        .map_err(|_| SCAN_CANCELLED.to_string())?;
     rgy_name_core::refresh::mark_unsettled(&mut listings, began);
     let mut idx = {
         // Load optional `<index>.rules` sidecar; warnings report fallback or parse errors.
@@ -555,6 +619,9 @@ fn build_index(
         }
         Index::build_with_rules(listings, 0, began, opts.root.as_bytes(), &rules)
     };
+    if cancel.is_cancelled() {
+        return Err(SCAN_CANCELLED.to_string());
+    }
     match persist::save(&mut idx, root_path, index_path) {
         Ok(saved) => rgy_engine::errln!(
             "searchctl: indexed {} → {}",
@@ -759,31 +826,32 @@ fn run_pick(opts: &Opts, query: &str) -> Result<i32, String> {
     let root_disp = opts.root.trim_end_matches(['/', '\\']).to_string();
     let limit = opts.limit;
     let carried = note.clone();
-    // Reuse sibling `<index>.content` store when present to skip ruled-out files.
-    let content_index = {
-        let root_path = std::path::PathBuf::from(&opts.root);
-        let base = opts
-            .index
-            .as_ref()
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| persist::default_index_path(&root_path));
-        let dir = base.with_extension("content");
-        dir.is_dir()
-            .then(|| content::Content::open_shared(dir))
-            .filter(|c| !c.segs.is_empty())
-    };
+    let deferred_notes = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let deferred = deferred_notes.clone();
     let root = opts.root.clone();
-    let home = home.clone();
     let ml = opts.multiline;
     let dot_all = opts.multiline_dotall;
+    let max_filesize_opt = opts.max_filesize;
     let search = Box::new(
         move |out: &mut (dyn Write + Send + 'static)| -> Result<bool, String> {
             if content {
                 let mut any = false;
                 let mut shown = 0usize;
+                let mut limit_stopped = false;
+                let mut unread_candidates = 0usize;
+                let content_alts = alts.alts.iter().filter(|a| a.grep.is_some()).count();
+                let multi_alt = content_alts > 1;
+                let mut seen_paths: HashSet<Vec<u8>> = HashSet::new();
+                let mut oversized = 0usize;
+                let mut seen_oversized: HashSet<Vec<u8>> = HashSet::new();
+                let mut oversized_cap = content::MAX_FILE;
+                let mut unreadable = 0usize;
+                let mut seen_unread: HashSet<Vec<u8>> = HashSet::new();
+                let adapter = rgy_adapters::Adapters;
+
                 for alt in &alts.alts {
                     let Some(pat) = &alt.grep else { continue };
-                    let g = match Grep::new_with_options(
+                    let mut g = match Grep::new_with_options(
                         pat,
                         alt.grep_mode,
                         ml || alt.multiline || dot_all || alt.dot_all,
@@ -791,30 +859,130 @@ fn run_pick(opts: &Opts, query: &str) -> Result<i32, String> {
                     ) {
                         Ok(g) => g,
                         Err(e) => {
-                            rgy_engine::errln!("warning: {e}");
+                            if let Ok(mut notes) = deferred.lock() {
+                                notes.push(format!("warning: {e}"));
+                            }
                             continue;
                         }
                     };
-                    let res = content::answer_with(
-                        &g,
-                        alt,
-                        content::Scope {
-                            root: root.as_bytes(),
-                            live: &live,
-                            home: home.as_bytes(),
-                            index: content_index.as_ref(),
-                            // Read adapter-claimed formats (PDFs, archives, etc.) through `rgy_adapters`.
-                            adapter: Some(&rgy_adapters::Adapters),
-                        },
-                        limit.saturating_sub(shown),
+                    // Picker wants bare file paths only: drop the 250 ms timeout and stop
+                    // at the first matching byte per file with zero String allocations.
+                    g.budget = None;
+                    g.max_per_file = 1;
+                    g.collect_mode = content::CollectMode::LineNumbersOnly;
+                    g.count_omitted = false;
+                    g.max_file_size = effective_max_file_size(max_filesize_opt, alt);
+
+                    let scanned = content::scan_all_paths_ex(
+                        root.as_bytes(),
+                        &live,
+                        alt.clone_for_scan(),
+                        g.max_file_size,
+                        multi_alt,
                     );
-                    shown += res.files.len();
-                    for f in &res.files {
-                        out.write_all(&f.path)
-                            .map_err(|e| format!("the results could not reach the picker: {e}"))?;
-                        out.write_all(&[0])
-                            .map_err(|e| format!("the results could not reach the picker: {e}"))?;
-                        any = true;
+                    if scanned.oversized > 0 {
+                        oversized_cap = g.max_file_size;
+                        if multi_alt {
+                            seen_oversized.extend(scanned.oversized_paths);
+                        } else {
+                            oversized += scanned.oversized;
+                        }
+                    }
+                    if shown >= limit {
+                        if !scanned.paths.is_empty() {
+                            limit_stopped = true;
+                            unread_candidates += scanned.paths.len();
+                        }
+                        continue;
+                    }
+
+                    let mut at = 0usize;
+                    let mut batch_size = limit.clamp(16, 64);
+                    while at < scanned.paths.len() {
+                        let remaining = limit.saturating_sub(shown);
+                        if remaining == 0 {
+                            limit_stopped = true;
+                            unread_candidates += scanned.paths.len() - at;
+                            break;
+                        }
+                        let end = (at + batch_size).min(scanned.paths.len());
+                        let batch = &scanned.paths[at..end];
+                        let batch_cap = if multi_alt { usize::MAX } else { remaining };
+                        let res = content::verify_paths_with(&g, batch, batch_cap, Some(&adapter));
+                        if res.oversized > 0 {
+                            oversized_cap = g.max_file_size;
+                            if multi_alt {
+                                seen_oversized.extend(res.oversized_paths);
+                            } else {
+                                oversized += res.oversized;
+                            }
+                        }
+                        if multi_alt {
+                            seen_unread.extend(res.skipped.into_iter().map(|s| s.path));
+                        } else {
+                            unreadable += res.skipped.len();
+                        }
+                        for f in res.files {
+                            if multi_alt && !seen_paths.insert(f.path.clone()) {
+                                continue;
+                            }
+                            if shown >= limit {
+                                limit_stopped = true;
+                                break;
+                            }
+                            out.write_all(&f.path).map_err(|e| {
+                                format!("the results could not reach the picker: {e}")
+                            })?;
+                            out.write_all(&[0]).map_err(|e| {
+                                format!("the results could not reach the picker: {e}")
+                            })?;
+                            shown += 1;
+                            any = true;
+                        }
+                        let _ = out.flush();
+                        if (!multi_alt && res.limit_reached) || shown >= limit {
+                            limit_stopped = true;
+                            unread_candidates +=
+                                res.unread_candidates + (scanned.paths.len() - end);
+                            break;
+                        }
+                        at = end;
+                        batch_size = batch_size.saturating_mul(4).min(512);
+                    }
+                }
+                if multi_alt {
+                    oversized = seen_oversized.len();
+                    unreadable = seen_unread.len();
+                }
+                if let Ok(mut notes) = deferred.lock() {
+                    if limit_stopped {
+                        if unread_candidates > 0 {
+                            notes.push(format!(
+                                "searchctl: stopped at --limit {limit} ({} not read)",
+                                rgy_engine::counted(
+                                    unread_candidates,
+                                    "{} candidate file",
+                                    "{} candidate files"
+                                )
+                            ));
+                        } else {
+                            notes.push(format!(
+                                "searchctl: more matches not listed (--limit {limit})"
+                            ));
+                        }
+                    }
+                    if oversized > 0 && oversized_cap > 0 {
+                        notes.push(format!(
+                            "searchctl: {} over {} not read (--max-filesize)",
+                            rgy_engine::counted(oversized, "{} file", "{} files"),
+                            format_byte_size(oversized_cap)
+                        ));
+                    }
+                    if unreadable > 0 {
+                        notes.push(format!(
+                            "searchctl: {} could not be read",
+                            rgy_engine::counted(unreadable, "{} file", "{} files")
+                        ));
                     }
                 }
                 return Ok(any);
@@ -847,6 +1015,11 @@ fn run_pick(opts: &Opts, query: &str) -> Result<i32, String> {
     print_selection(&records);
     if let Some(why) = *note.lock().unwrap() {
         eprintln!("searchctl: {why}");
+    }
+    if let Ok(notes) = deferred_notes.lock() {
+        for line in notes.iter() {
+            eprintln!("{line}");
+        }
     }
     Ok(code)
 }
@@ -913,12 +1086,31 @@ fn run_daemon(opts: &Opts, query: &str) -> Result<(), String> {
         for w in &outcome.warnings {
             rgy_engine::errln!("warning: {w}");
         }
-        let printed = daemon_content_lines(&outcome.files, opts.limit, opts.json);
+        let max_per_file = match opts.max_count {
+            Some(0) => usize::MAX,
+            Some(n) => n,
+            None => usize::MAX,
+        };
+        let max_cols = opts.max_columns.unwrap_or(0);
+        let (printed, omitted_lines, cut_files) = daemon_content_lines_with_caps(
+            &outcome.files,
+            opts.limit,
+            max_per_file,
+            max_cols,
+            opts.json,
+        );
         print_lines(&printed.lines);
         if printed.dropped > 0 {
             eprintln!(
                 "searchctl: {}",
                 rgy_pick::uncarryable_paths(printed.dropped)
+            );
+        }
+        if omitted_lines > 0 && max_per_file < usize::MAX {
+            rgy_engine::errln!(
+                "searchctl: {} in {} (--max-count {max_per_file})",
+                rgy_engine::counted(omitted_lines, "{} more match", "{} more matches"),
+                rgy_engine::counted(cut_files, "{} listed file", "{} listed files")
             );
         }
         if let Some(why) = outcome.partial() {
@@ -1054,27 +1246,85 @@ fn push_formatted_content_hit(
 }
 
 /// Format daemon content hits as `path:line:text` or JSON, dropping uncarryable plain paths.
+#[cfg(test)]
 fn daemon_content_lines(files: &[rgy_proto::GrepFile], limit: usize, json: bool) -> Printed {
+    daemon_content_lines_with_caps(files, limit, usize::MAX, 0, json).0
+}
+
+/// Format daemon content hits honoring `limit`, `max_per_file`, and UTF-8-safe `max_columns`.
+fn daemon_content_lines_with_caps(
+    files: &[rgy_proto::GrepFile],
+    limit: usize,
+    max_per_file: usize,
+    max_columns: usize,
+    json: bool,
+) -> (Printed, usize, usize) {
     let mut printed = Printed {
         lines: Vec::new(),
         found: 0,
         dropped: 0,
     };
+    let mut omitted_by_max = 0usize;
+    let mut cut_files = 0usize;
     'files: for file in files {
         let path = rgy_engine::console::spell(file.path.as_bytes());
+        let mut in_file = 0usize;
+        let mut file_cut = false;
         for (ln, text) in &file.lines {
             if printed.found >= limit {
                 break 'files;
             }
+            if in_file >= max_per_file {
+                omitted_by_max += 1;
+                file_cut = true;
+                continue;
+            }
+            in_file += 1;
             printed.found += 1;
+            let disp = content::truncate_utf8_display(text, max_columns);
             if json || rgy_pick::carries_line(path.as_bytes()) {
-                push_formatted_content_hit(&path, *ln, text, json, &mut printed.lines);
+                push_formatted_content_hit(&path, *ln, &disp, json, &mut printed.lines);
             } else {
                 printed.dropped += 1;
             }
         }
+        if file_cut {
+            cut_files += 1;
+        }
     }
-    printed
+    (printed, omitted_by_max, cut_files)
+}
+
+/// Format a byte limit for human-readable omission diagnostics on stderr.
+fn format_byte_size(bytes: u64) -> String {
+    const GIB: u64 = 1 << 30;
+    const MIB: u64 = 1 << 20;
+    const KIB: u64 = 1 << 10;
+    if bytes >= GIB && bytes.is_multiple_of(GIB) {
+        format!("{} GiB", bytes / GIB)
+    } else if bytes >= MIB && bytes.is_multiple_of(MIB) {
+        format!("{} MiB", bytes / MIB)
+    } else if bytes >= KIB && bytes.is_multiple_of(KIB) {
+        format!("{} KiB", bytes / KIB)
+    } else if bytes >= MIB {
+        format!("{:.1} MiB", bytes as f64 / MIB as f64)
+    } else if bytes >= KIB {
+        format!("{:.1} KiB", bytes as f64 / KIB as f64)
+    } else {
+        format!("{bytes} B")
+    }
+}
+
+/// Resolve the content file-size cap: explicit `--max-filesize` wins (`0` = unlimited),
+/// else an explicit `size:` upper bound in the query above 1 MiB, else `content::MAX_FILE`.
+fn effective_max_file_size(flag: Option<u64>, q: &rgy_name_core::name_query::Query) -> u64 {
+    if let Some(sz) = flag {
+        return sz;
+    }
+    if q.size_set && q.size.1 > content::MAX_FILE {
+        return if q.size.1 == u64::MAX { 0 } else { q.size.1 };
+    }
+    content::MAX_FILE
 }
 
 /// Write lines via `rgy_engine::outln!` for UTF-16 fallback on non-UTF-8 consoles.
@@ -1082,6 +1332,372 @@ fn print_lines(lines: &[String]) {
     for line in lines {
         rgy_engine::outln!("{line}");
     }
+}
+
+/// Stream or count content-search matches across all alternatives without
+/// silent 800-file / 1 MiB caps, enforcing `--max-count` per file across
+/// alternatives, deduplicating omissions, and bounding peak memory to one batch.
+fn search_content(opts: &Opts, alts: &Alternatives, live: &Live) -> Result<(), String> {
+    let root = opts.root.as_bytes();
+    let limit = opts.limit;
+    let json = opts.json;
+    let content_alts = alts.alts.iter().filter(|a| a.grep.is_some()).count();
+    let multi_alt = content_alts > 1;
+    let adapter = rgy_adapters::Adapters;
+
+    if opts.count {
+        let mut n = 0usize;
+        let mut seen_hits: HashSet<(Vec<u8>, usize)> = HashSet::new();
+        let mut oversized = 0usize;
+        let mut seen_oversized: HashSet<Vec<u8>> = HashSet::new();
+        let mut oversized_cap = content::MAX_FILE;
+        let mut unreadable = 0usize;
+        let mut seen_unread: HashSet<Vec<u8>> = HashSet::new();
+        let mut lost: Option<String> = None;
+
+        for alt in &alts.alts {
+            let Some(pat) = &alt.grep else { continue };
+            let mut g = match Grep::new_with_options(
+                pat,
+                alt.grep_mode,
+                opts.multiline || alt.multiline || opts.multiline_dotall || alt.dot_all,
+                opts.multiline_dotall || alt.dot_all,
+            ) {
+                Ok(g) => g,
+                Err(e) => {
+                    rgy_engine::errln!("warning: {e}");
+                    continue;
+                }
+            };
+            g.max_per_file = usize::MAX;
+            g.max_file_size = effective_max_file_size(opts.max_filesize, alt);
+            g.collect_mode = if multi_alt {
+                content::CollectMode::LineNumbersOnly
+            } else {
+                content::CollectMode::CountOnly
+            };
+            g.budget = None;
+
+            let scanned = content::scan_all_paths_ex(
+                root,
+                live,
+                alt.clone_for_scan(),
+                g.max_file_size,
+                multi_alt,
+            );
+            if opts.explain {
+                let cap = if g.max_file_size == 0 {
+                    "unlimited".to_string()
+                } else {
+                    format_byte_size(g.max_file_size)
+                };
+                rgy_engine::errln!(
+                    "plan: content count over {} ({} over {cap}, max-filesize={cap})",
+                    rgy_engine::counted(scanned.paths.len(), "{} candidate", "{} candidates"),
+                    scanned.oversized
+                );
+            }
+            if scanned.oversized > 0 {
+                oversized_cap = g.max_file_size;
+                if multi_alt {
+                    seen_oversized.extend(scanned.oversized_paths);
+                } else {
+                    oversized += scanned.oversized;
+                }
+            }
+
+            let res = content::verify_paths_with(&g, &scanned.paths, usize::MAX, Some(&adapter));
+            if let Some(why) = &res.error {
+                lost = Some(why.clone());
+            }
+            if res.oversized > 0 {
+                oversized_cap = g.max_file_size;
+                if multi_alt {
+                    seen_oversized.extend(res.oversized_paths);
+                } else {
+                    oversized += res.oversized;
+                }
+            }
+            if multi_alt {
+                seen_unread.extend(res.skipped.into_iter().map(|s| s.path));
+                for f in res.files {
+                    for (ln, _) in f.lines {
+                        seen_hits.insert((f.path.clone(), ln));
+                    }
+                }
+            } else {
+                unreadable += res.skipped.len();
+                n += res.total_matches;
+            }
+        }
+        if multi_alt {
+            n = seen_hits.len();
+            oversized = seen_oversized.len();
+            unreadable = seen_unread.len();
+        }
+        if oversized > 0 && oversized_cap > 0 {
+            rgy_engine::errln!(
+                "searchctl: {} over {} not read (--max-filesize)",
+                rgy_engine::counted(oversized, "{} file", "{} files"),
+                format_byte_size(oversized_cap)
+            );
+        }
+        if unreadable > 0 {
+            rgy_engine::errln!(
+                "searchctl: {} could not be read",
+                rgy_engine::counted(unreadable, "{} file", "{} files")
+            );
+        }
+        if let Some(why) = lost {
+            eprintln!("searchctl: {why}");
+            std::process::exit(1);
+        }
+        if n == 0 {
+            std::process::exit(1);
+        }
+        if json {
+            rgy_engine::outln!("{{\"count\":{n}}}");
+        } else {
+            rgy_engine::outln!("{n}");
+        }
+        return Ok(());
+    }
+
+    let effective_max_count = match opts.max_count {
+        Some(0) => usize::MAX,
+        Some(n) => n,
+        None => 5,
+    };
+    let effective_max_columns = opts.max_columns.unwrap_or(content::DEFAULT_MAX_COLUMNS);
+
+    let mut shown = 0usize;
+    let mut dropped = 0usize;
+    let mut limit_stopped = false;
+    let mut unread_candidates = 0usize;
+    let mut omitted_by_limit = 0usize;
+    let mut omitted_by_max_count = 0usize;
+    let mut cut_files: HashSet<Vec<u8>> = HashSet::new();
+    let mut per_file_shown: HashMap<Vec<u8>, usize> = HashMap::new();
+    let mut seen_emitted: HashSet<(Vec<u8>, usize, String)> = HashSet::new();
+    let mut oversized = 0usize;
+    let mut seen_oversized: HashSet<Vec<u8>> = HashSet::new();
+    let mut oversized_cap = content::MAX_FILE;
+    let mut unreadable = 0usize;
+    let mut seen_unread: HashSet<Vec<u8>> = HashSet::new();
+    let mut lost: Option<String> = None;
+
+    for alt in &alts.alts {
+        let Some(pat) = &alt.grep else { continue };
+        let mut g = match Grep::new_with_options(
+            pat,
+            alt.grep_mode,
+            opts.multiline || alt.multiline || opts.multiline_dotall || alt.dot_all,
+            opts.multiline_dotall || alt.dot_all,
+        ) {
+            Ok(g) => g,
+            Err(e) => {
+                rgy_engine::errln!("warning: {e}");
+                continue;
+            }
+        };
+        g.budget = None;
+        g.max_per_file = effective_max_count;
+        g.max_file_size = effective_max_file_size(opts.max_filesize, alt);
+        g.max_columns = effective_max_columns;
+        g.count_omitted = effective_max_count < usize::MAX;
+
+        let scanned = content::scan_all_paths_ex(
+            root,
+            live,
+            alt.clone_for_scan(),
+            g.max_file_size,
+            multi_alt,
+        );
+        if opts.explain {
+            let cap = if g.max_file_size == 0 {
+                "unlimited".to_string()
+            } else {
+                format_byte_size(g.max_file_size)
+            };
+            let mc = if effective_max_count == usize::MAX {
+                "unlimited".to_string()
+            } else {
+                effective_max_count.to_string()
+            };
+            rgy_engine::errln!(
+                "plan: content search over {} ({} over {cap}, max-filesize={cap}, max-count={mc}, max-columns={effective_max_columns})",
+                rgy_engine::counted(scanned.paths.len(), "{} candidate", "{} candidates"),
+                scanned.oversized
+            );
+        }
+        if scanned.oversized > 0 {
+            oversized_cap = g.max_file_size;
+            if multi_alt {
+                seen_oversized.extend(scanned.oversized_paths);
+            } else {
+                oversized += scanned.oversized;
+            }
+        }
+        if shown >= limit {
+            if !scanned.paths.is_empty() {
+                limit_stopped = true;
+                unread_candidates += scanned.paths.len();
+            }
+            continue;
+        }
+
+        // Stream adaptive batches (small first batch for fast early stop & TTFB,
+        // ramping up to 512 files for rare queries) so RAM stays strictly bounded.
+        let mut at = 0usize;
+        let mut batch_size = limit.clamp(16, 64);
+        while at < scanned.paths.len() {
+            let remaining = limit.saturating_sub(shown);
+            if remaining == 0 {
+                limit_stopped = true;
+                unread_candidates += scanned.paths.len() - at;
+                break;
+            }
+            let end = (at + batch_size).min(scanned.paths.len());
+            let batch = &scanned.paths[at..end];
+            // On multi-alt queries, duplicate lines or per-file allowances can filter
+            // matches returned by a batch; leave the batch match cap uncapped so a
+            // filtered duplicate cannot prematurely stop before `limit` unique hits.
+            g.max_total_matches = (!multi_alt).then_some(remaining);
+            let batch_file_limit = if multi_alt { usize::MAX } else { remaining };
+            let res = content::verify_paths_with(&g, batch, batch_file_limit, Some(&adapter));
+            if let Some(why) = &res.error {
+                lost = Some(why.clone());
+            }
+            if res.oversized > 0 {
+                oversized_cap = g.max_file_size;
+                if multi_alt {
+                    seen_oversized.extend(res.oversized_paths);
+                } else {
+                    oversized += res.oversized;
+                }
+            }
+            if multi_alt {
+                seen_unread.extend(res.skipped.into_iter().map(|s| s.path));
+            } else {
+                unreadable += res.skipped.len();
+            }
+
+            let mut formatted = Vec::new();
+            for f in res.files {
+                let already = per_file_shown.get(&f.path).copied().unwrap_or(0);
+                let per_file_room = effective_max_count.saturating_sub(already);
+                let mut eligible = Vec::with_capacity(f.lines.len());
+                let mut dupes = 0usize;
+                for (ln, text) in f.lines {
+                    if multi_alt
+                        && already > 0
+                        && seen_emitted.contains(&(f.path.clone(), ln, text.clone()))
+                    {
+                        dupes += 1;
+                        continue;
+                    }
+                    eligible.push((ln, text));
+                }
+                let eligible_total = f.match_count.saturating_sub(dupes);
+                let limit_room = limit.saturating_sub(shown);
+                let take = eligible.len().min(per_file_room).min(limit_room);
+
+                if take > 0 {
+                    let path_str = rgy_engine::console::spell(&f.path);
+                    let carryable = json || rgy_pick::carries_line(path_str.as_bytes());
+                    for (ln, text) in eligible.into_iter().take(take) {
+                        if multi_alt {
+                            seen_emitted.insert((f.path.clone(), ln, text.clone()));
+                        }
+                        if carryable {
+                            push_formatted_content_hit(&path_str, ln, &text, json, &mut formatted);
+                        } else {
+                            dropped += 1;
+                        }
+                    }
+                    shown += take;
+                    *per_file_shown.entry(f.path.clone()).or_insert(0) += take;
+                }
+
+                let not_printed = eligible_total.saturating_sub(take);
+                if not_printed > 0 {
+                    let allowed_here = eligible_total.min(per_file_room);
+                    let cut_by_limit = allowed_here.saturating_sub(take);
+                    let cut_by_max = eligible_total.saturating_sub(allowed_here);
+                    if cut_by_limit > 0 {
+                        limit_stopped = true;
+                        omitted_by_limit += cut_by_limit;
+                    }
+                    if cut_by_max > 0 && effective_max_count < usize::MAX {
+                        omitted_by_max_count += cut_by_max;
+                        cut_files.insert(f.path);
+                    }
+                }
+            }
+            if !formatted.is_empty() {
+                print_lines(&formatted);
+            }
+
+            if (!multi_alt && res.limit_reached) || shown >= limit {
+                limit_stopped = true;
+                unread_candidates += res.unread_candidates + (scanned.paths.len() - end);
+                break;
+            }
+            at = end;
+            batch_size = batch_size.saturating_mul(4).min(512);
+        }
+    }
+
+    if multi_alt {
+        oversized = seen_oversized.len();
+        unreadable = seen_unread.len();
+    }
+    if dropped > 0 {
+        eprintln!("searchctl: {}", rgy_pick::uncarryable_paths(dropped));
+    }
+    if limit_stopped {
+        if unread_candidates > 0 {
+            rgy_engine::errln!(
+                "searchctl: stopped at --limit {limit} ({} not read)",
+                rgy_engine::counted(unread_candidates, "{} candidate file", "{} candidate files")
+            );
+        } else if omitted_by_limit > 0 {
+            rgy_engine::errln!(
+                "searchctl: {} not listed (--limit {limit})",
+                rgy_engine::counted(omitted_by_limit, "{} more match", "{} more matches")
+            );
+        } else {
+            rgy_engine::errln!("searchctl: more matches not listed (--limit {limit})");
+        }
+    }
+    if omitted_by_max_count > 0 && effective_max_count < usize::MAX {
+        rgy_engine::errln!(
+            "searchctl: {} in {} (--max-count {effective_max_count})",
+            rgy_engine::counted(omitted_by_max_count, "{} more match", "{} more matches"),
+            rgy_engine::counted(cut_files.len(), "{} listed file", "{} listed files")
+        );
+    }
+    if oversized > 0 && oversized_cap > 0 {
+        rgy_engine::errln!(
+            "searchctl: {} over {} not read (--max-filesize)",
+            rgy_engine::counted(oversized, "{} file", "{} files"),
+            format_byte_size(oversized_cap)
+        );
+    }
+    if unreadable > 0 {
+        rgy_engine::errln!(
+            "searchctl: {} could not be read",
+            rgy_engine::counted(unreadable, "{} file", "{} files")
+        );
+    }
+    if let Some(why) = lost {
+        eprintln!("searchctl: {why}");
+        std::process::exit(1);
+    }
+    if shown == 0 {
+        std::process::exit(1);
+    }
+    Ok(())
 }
 
 fn run(opts: &Opts, query: &str) -> Result<(), String> {
@@ -1108,13 +1724,28 @@ fn run(opts: &Opts, query: &str) -> Result<(), String> {
         rgy_engine::errln!("warning: {w}");
     }
 
+    let needs_direct_tv_bypass = opts.multiline
+        || opts.multiline_dotall
+        || alts.alts.iter().any(|a| {
+            a.multiline
+                || a.dot_all
+                || matches!(
+                    a.grep_mode,
+                    rgy_name_core::name_query::GrepMode::Fuzzy
+                        | rgy_name_core::name_query::GrepMode::JsonPath
+                        | rgy_name_core::name_query::GrepMode::Fact
+                )
+        });
     if let Some(dir) = opts.tv_dir.as_deref()
+        && !needs_direct_tv_bypass
         && alts.alts.iter().any(|a| a.grep.is_some())
     {
         return tv_cmd::run_tv_content_query(
             std::path::Path::new(dir),
             &alts,
             limit,
+            opts.max_count,
+            opts.max_columns,
             count,
             json,
             opts.explain,
@@ -1125,148 +1756,9 @@ fn run(opts: &Opts, query: &str) -> Result<(), String> {
     let live = Live::with_root(idx, root.as_bytes());
     let searcher = Searcher { live: &live };
 
-    // Auto-select sibling `<index>.content` when present; `Content::covers` verifies stats
-    // against disk so stale entries fall back to reading the file directly.
-    let content_index = {
-        let root_path = std::path::PathBuf::from(&opts.root);
-        let base = opts
-            .index
-            .as_ref()
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| persist::default_index_path(&root_path));
-        let dir = base.with_extension("content");
-        dir.is_dir()
-            .then(|| content::Content::open_shared(dir))
-            .filter(|c| !c.segs.is_empty())
-    };
-
-    // Content search (`grep:`/`regex:`/`sym:`): name filters narrow candidates for rgx.
+    // Content search (`grep:`/`regex:`/`sym:`/`fuzzy:`/`jpath:`/`fact:`): name filters narrow candidates for rgx.
     if alts.alts.iter().any(|a| a.grep.is_some()) {
-        // Count all matching lines without preview caps (per rg `-c`).
-        if count {
-            let mut n = 0usize;
-            // Tracks worker-lane errors so partial counts fail rather than silently under-report.
-            let mut lost: Option<String> = None;
-            for alt in &alts.alts {
-                let Some(pat) = &alt.grep else { continue };
-                let mut g = match Grep::new_with_options(
-                    pat,
-                    alt.grep_mode,
-                    opts.multiline || alt.multiline || opts.multiline_dotall || alt.dot_all,
-                    opts.multiline_dotall || alt.dot_all,
-                ) {
-                    Ok(g) => g,
-                    Err(e) => {
-                        // Warn and skip invalid patterns so exit behavior matches the daemon route.
-                        rgy_engine::errln!("warning: {e}");
-                        continue;
-                    }
-                };
-                // Disable preview caps (5 lines/file, 250 ms) so `--count` reports the true total.
-                g.max_per_file = usize::MAX;
-                g.budget = None;
-                let res = content::answer_with(
-                    &g,
-                    alt,
-                    content::Scope {
-                        root: root.as_bytes(),
-                        live: searcher.live,
-                        home: home.as_bytes(),
-                        index: content_index.as_ref(),
-                        adapter: Some(&rgy_adapters::Adapters),
-                    },
-                    usize::MAX,
-                );
-                n += res.files.iter().map(|f| f.lines.len()).sum::<usize>();
-                if let Some(why) = &res.error {
-                    lost = Some(why.clone());
-                }
-            }
-            if let Some(why) = lost {
-                eprintln!("searchctl: {why}");
-                std::process::exit(1);
-            }
-            if n == 0 {
-                std::process::exit(1);
-            }
-            if json {
-                rgy_engine::outln!("{{\"count\":{n}}}");
-            } else {
-                rgy_engine::outln!("{n}");
-            }
-            return Ok(());
-        }
-        let mut shown = 0usize;
-        // Tracks worker-lane errors so incomplete listings exit 1.
-        let mut lost: Option<String> = None;
-        for alt in &alts.alts {
-            let Some(pat) = &alt.grep else { continue };
-            let remaining = limit.saturating_sub(shown);
-            if remaining == 0 {
-                break;
-            }
-            let mut g = match Grep::new_with_options(
-                pat,
-                alt.grep_mode,
-                opts.multiline || alt.multiline || opts.multiline_dotall || alt.dot_all,
-                opts.multiline_dotall || alt.dot_all,
-            ) {
-                Ok(g) => g,
-                Err(e) => {
-                    // Warn and skip invalid patterns so exit behavior matches the daemon route.
-                    rgy_engine::errln!("warning: {e}");
-                    continue;
-                }
-            };
-            // Drop the 250 ms interactive budget: under load, one-shot CLI listings can expire
-            // before reading files and wrongly exit 1 with empty output.
-            g.budget = None;
-            g.max_per_file = g.max_per_file.min(remaining);
-            let res = content::answer_with(
-                &g,
-                alt,
-                content::Scope {
-                    root: root.as_bytes(),
-                    live: searcher.live,
-                    home: home.as_bytes(),
-                    index: content_index.as_ref(),
-                    // Search adapter-claimed formats via `rgy_adapters`.
-                    adapter: Some(&rgy_adapters::Adapters),
-                },
-                remaining,
-            );
-            if let Some(why) = &res.error {
-                lost = Some(why.clone());
-            }
-            let mut dropped = 0usize;
-            'files: for f in &res.files {
-                let path = rgy_engine::console::spell(&f.path);
-                for (ln, text) in &f.lines {
-                    if shown >= limit {
-                        break 'files;
-                    }
-                    shown += 1;
-                    if json || rgy_pick::carries_line(path.as_bytes()) {
-                        let mut formatted = Vec::new();
-                        push_formatted_content_hit(&path, *ln, text, json, &mut formatted);
-                        print_lines(&formatted);
-                    } else {
-                        dropped += 1;
-                    }
-                }
-            }
-            if dropped > 0 {
-                eprintln!("searchctl: {}", rgy_pick::uncarryable_paths(dropped));
-            }
-        }
-        if let Some(why) = lost {
-            eprintln!("searchctl: {why}");
-            std::process::exit(1);
-        }
-        if shown == 0 {
-            std::process::exit(1);
-        }
-        return Ok(());
+        return search_content(opts, &alts, searcher.live);
     }
 
     // `--explain`: report chosen execution plan and rejected attempts on stderr.
@@ -2129,5 +2621,26 @@ mod tests {
         assert!(commands::read_models(&consent_opts).list().is_empty());
 
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn daemon_content_lines_with_caps_enforces_max_count_and_utf8_columns() {
+        let files = vec![rgy_proto::GrepFile {
+            path: "C:/a/doc.txt".into(),
+            lines: vec![
+                (1, "🦀🦀🦀🦀_end".into()),
+                (2, "second".into()),
+                (3, "third".into()),
+                (4, "fourth".into()),
+            ],
+        }];
+        // 🦀 is 4 bytes; max_columns=10 must snap back to 8 bytes (2 crabs) + ellipsis without U+FFFD.
+        let (printed, omitted, cut_files) =
+            daemon_content_lines_with_caps(&files, 50, 2, 10, false);
+        assert_eq!(printed.found, 2);
+        assert_eq!(omitted, 2);
+        assert_eq!(cut_files, 1);
+        assert_eq!(printed.lines[0], "C:/a/doc.txt:1:🦀🦀…");
+        assert_eq!(printed.lines[1], "C:/a/doc.txt:2:second");
     }
 }

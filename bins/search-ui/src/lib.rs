@@ -273,6 +273,28 @@ fn parse_toml_string_array(raw: &str) -> Vec<String> {
     out
 }
 
+/// A folder or file of a test's own, taken away when the test ends —
+/// however it ends.
+#[cfg(test)]
+pub(crate) struct Temp(std::path::PathBuf);
+
+#[cfg(test)]
+impl std::ops::Deref for Temp {
+    type Target = std::path::PathBuf;
+
+    fn deref(&self) -> &std::path::PathBuf {
+        &self.0
+    }
+}
+
+#[cfg(test)]
+impl Drop for Temp {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
 #[cfg(test)]
 mod roots_tests {
     use super::parse_searchd_roots;

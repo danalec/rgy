@@ -329,6 +329,54 @@ struct X11Window {
     plot_canvas_told: Option<Option<rgy_launcher::layout::PlotCanvasSize>>,
 }
 
+/// How long the display is asked for again when the first open is
+/// refused and the session's question has just closed one.
+const OPEN_AGAIN_MS: u64 = 2000;
+
+/// How often it is asked, in ms.
+const OPEN_AGAIN_EVERY_MS: i32 = 20;
+
+/// The display, opened — and asked for again while the server resets
+/// itself.
+///
+/// [`session::available`] has just asked whether the session has a
+/// display by opening one and closing it, and a server whose last
+/// client has gone away resets itself: it re-initialises its screens,
+/// and a connection that arrives while it does is refused or kept
+/// waiting. MEASURED on the CachyOS box on 2026-12-26, on a private
+/// `Xvfb` with the launcher for its only client and every core busy:
+/// 3 starts in 6 ended in "the X display could not be opened", 4
+/// starts in 4 were answered with one other client on the display, and
+/// 8 starts in 8 were answered with the launcher asking again. The
+/// reset is short — asked on its own, it was over within 54 ms, the
+/// longest of twenty rounds, ten of them under the same load. A desktop
+/// always has other clients; a session that starts the launcher before
+/// its window manager does not yet.
+///
+/// So the display is asked for again while the question has closed
+/// one, for `again_for_ms` and no longer. With nothing closed a refused
+/// open is a display that is not there, and it is said so at once: a
+/// server that is not there answers every ask the same way.
+fn the_display(
+    mut open: impl FnMut() -> *mut xlib::Display,
+    the_question_closed_one: bool,
+    again_for_ms: u64,
+) -> *mut xlib::Display {
+    let opened = open();
+    if !opened.is_null() || !the_question_closed_one {
+        return opened;
+    }
+    let deadline = xlib::monotonic_ms().saturating_add(again_for_ms);
+    loop {
+        // SAFETY: no descriptor is named, so the call is a sleep.
+        unsafe { xlib::poll(core::ptr::null_mut(), 0, OPEN_AGAIN_EVERY_MS) };
+        let opened = open();
+        if !opened.is_null() || xlib::monotonic_ms() >= deadline {
+            return opened;
+        }
+    }
+}
+
 impl X11Window {
     /// Opens the X display and creates the hidden override-redirect popup.
     pub fn new(title: &str) -> Result<X11Window, String> {
@@ -336,11 +384,19 @@ impl X11Window {
         unsafe {
             let _ = xlib::XInitThreads();
         }
-        // SAFETY: every Xlib call below is made on the display opened here, on this thread, before any worker starts.
-        let display = unsafe { xlib::XOpenDisplay(core::ptr::null()) };
+        // SAFETY: the default display is asked for, and the answer is this thread's; every Xlib call below is made on the display opened here, on this thread, before any worker starts.
+        let display = the_display(
+            || unsafe { xlib::XOpenDisplay(core::ptr::null()) },
+            crate::session::closed_one(),
+            OPEN_AGAIN_MS,
+        );
         if display.is_null() {
             return Err(String::from("the X display could not be opened"));
         }
+        // From here on the server's refusals are kept and not died by:
+        // Xlib's own handler ends the process, and a resident launcher has
+        // no request worth leaving for (`x::keep_errors` says which).
+        xlib::keep_errors();
         let screen = unsafe { xlib::XDefaultScreen(display) };
         let root = unsafe { xlib::XDefaultRootWindow(display) } as u64;
         let screen_w = unsafe { xlib::XDisplayWidth(display, screen) };
@@ -2576,6 +2632,86 @@ pub(crate) fn same_frame(old: &View, new: &View, w: i32, h: i32) -> bool {
 mod tests {
     use super::*;
     use alloc::vec;
+
+    /// A display that opens is asked for once, whoever asked before it.
+    #[test]
+    fn a_display_that_opens_is_not_asked_for_again() {
+        let mut asks = 0;
+        let opened = the_display(
+            || {
+                asks += 1;
+                8usize as *mut xlib::Display
+            },
+            true,
+            10_000,
+        );
+        assert_eq!(opened as usize, 8);
+        assert_eq!(asks, 1);
+    }
+
+    /// With nothing closed before it, a refused open is a display that
+    /// is not there: said at once, and not once more.
+    #[test]
+    fn a_display_that_is_not_there_is_refused_at_once() {
+        let mut asks = 0;
+        let opened = the_display(
+            || {
+                asks += 1;
+                core::ptr::null_mut()
+            },
+            false,
+            10_000,
+        );
+        assert!(opened.is_null());
+        assert_eq!(asks, 1);
+    }
+
+    /// The reset: refused twice, answered the third time.
+    #[test]
+    fn a_display_refused_while_the_server_resets_itself_is_asked_for_again() {
+        let mut asks = 0;
+        let opened = the_display(
+            || {
+                asks += 1;
+                if asks < 3 {
+                    core::ptr::null_mut()
+                } else {
+                    0x1000usize as *mut xlib::Display
+                }
+            },
+            true,
+            10_000,
+        );
+        assert_eq!(opened as usize, 0x1000);
+        assert_eq!(asks, 3);
+    }
+
+    /// And a display that stays refused is given up at its deadline —
+    /// not before it, and not long after.
+    #[test]
+    fn a_display_that_stays_refused_is_given_up_at_its_deadline() {
+        let mut asks = 0;
+        let started = xlib::monotonic_ms();
+        let opened = the_display(
+            || {
+                asks += 1;
+                core::ptr::null_mut()
+            },
+            true,
+            150,
+        );
+        let took = xlib::monotonic_ms() - started;
+        assert!(opened.is_null());
+        assert!(
+            took >= 150,
+            "the window waits out its budget; it waited {took} ms"
+        );
+        assert!(took < 2150, "and then stops; it waited {took} ms");
+        assert!(
+            asks >= 2,
+            "a display that was closed is asked for again; {asks} asks"
+        );
+    }
 
     #[test]
     fn the_grip_drag_keeps_the_pointer_offset_and_stays_on_the_work_area() {

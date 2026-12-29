@@ -70,6 +70,7 @@ crate that touches the machine.
 - `[store.rs:Store::collect]` — the current generation and the two before it
   are kept.
 
+- `[store.rs:Layout::pointer]` — the generation pointer file is named by the protocol (`rgy_proto::endpoint::STORE_POINTER_FILE`), because `rgy-autostart` asks whether the store was built by looking for it.
 ## Side Effects
 
 - `store.rs` writes files under the store's root directory. The other three

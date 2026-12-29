@@ -39,6 +39,14 @@
 
 extern crate alloc;
 
+/// The tests have the standard library: `vec!`, a thread for a peer that
+/// has to act while the tested code waits, and the clock a deadline is
+/// measured with. The crate is `no_std` at its root, so the core prelude
+/// has none of them.
+#[cfg(test)]
+#[macro_use]
+extern crate std;
+
 // The decisions: compiled, linted and tested on every host.
 pub mod decode;
 pub mod geometry;

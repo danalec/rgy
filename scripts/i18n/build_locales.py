@@ -24,6 +24,9 @@ BASE_JSON = ROOT / "scripts" / "i18n" / "base_strings.json"
 TRANS_DIR = ROOT / "scripts" / "i18n" / "translations"
 OUT_PACK = ROOT / "crates" / "launcher" / "src" / "locales.rgyi18n"
 OUT_TABLE = ROOT / "crates" / "launcher" / "src" / "lang_table.rs"
+# The manifest of the crate the generated table is compiled into. Its
+# `license` is the header the table carries.
+TABLE_MANIFEST = ROOT / "crates" / "launcher" / "Cargo.toml"
 
 PACK_MAGIC = b"RGYI"
 PACK_VERSION = 1
@@ -161,10 +164,58 @@ def rust_escape(s: str) -> str:
     )
 
 
+def crate_licence(manifest: pathlib.Path) -> str:
+    """The `license` of the crate a generated file belongs to, as its manifest says it.
+
+    A generated file's header is read from the manifest and is never written
+    in a generator. A licence spelled out here is a second home for it, and
+    it is the one nobody moves: measured on 2026-12-26, this script wrote
+    `Apache-2.0` into `lang_table.rs` and `gen_core_lang.py` did the same to
+    `lang_id.rs`, after both crates had moved to `AGPL-3.0-only` -- so each
+    `--check` was red, and running a generator as its docstring says would
+    have re-licensed the file it wrote.
+    """
+    text = manifest.read_text(encoding="utf-8")
+    found = re.search(r'^license\s*=\s*"([^"]+)"', text, flags=re.MULTILINE)
+    if not found:
+        raise SystemExit(f"{manifest}: the manifest names no `license`, so a generated file has no header to carry")
+    return found.group(1)
+
+
+def write_lf(path: pathlib.Path, text: str) -> None:
+    """Write text with LF on every host.
+
+    `Path.write_text` translates the newline on Windows, and a generated
+    file that comes back with CRLF differs from the tree's on every line
+    (measured: 2,334 lines of `lang_table.rs` after one run there).
+    """
+    path.write_bytes(text.encode("utf-8"))
+
+
+def emit(outputs: dict[pathlib.Path, str], check: bool) -> int:
+    """Write every generated file with [`write_lf`], or say whether each is already what it would be.
+
+    `check` is a generator's `--check`: the exit is 0 when every file on the
+    disk is byte for byte the one the generator writes, and 1 naming the
+    first that is not.
+    """
+    if check:
+        ok = True
+        for path, text in outputs.items():
+            if not path.exists() or path.read_bytes() != text.encode("utf-8"):
+                print(f"DRIFT: {path} is out of date; run python3 {pathlib.Path(sys.argv[0]).name}", file=sys.stderr)
+                ok = False
+        return 0 if ok else 1
+    for path, text in outputs.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_lf(path, text)
+    return 0
+
+
 def generate_lang_table_rs(langs: list[dict]) -> str:
     by_code = {r["code"]: r for r in langs}
     lines = [
-        "// SPDX-License-Identifier: Apache-2.0",
+        f"// SPDX-License-Identifier: {crate_licence(TABLE_MANIFEST)}",
         "",
         "//! Generated canonical registry of all supported launcher languages (>= 10M native speakers).",
         "//!",
@@ -381,7 +432,7 @@ def main() -> int:
         print(f"OK: {len(langs)} langs, pack={len(pack_bytes)} bytes, sha256={hashlib.sha256(pack_bytes).hexdigest()[:16]}")
         return 0
 
-    OUT_TABLE.write_text(table_rs, encoding="utf-8")
+    write_lf(OUT_TABLE, table_rs)
     OUT_PACK.write_bytes(pack_bytes)
     ratio = (stats["raw_bytes"] / max(1, stats["comp_bytes"])) if stats["raw_bytes"] else 1.0
     print(

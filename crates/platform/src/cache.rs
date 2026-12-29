@@ -139,9 +139,16 @@ fn home_env() -> Option<std::ffi::OsString> {
     }
 }
 
-/// A variable that is set and not empty.
+/// A variable that is set, not empty, and absolute: an empty variable is
+/// not a directory, and neither is one that is not absolute — a relative
+/// folder resolves against whatever folder the process was started in, and
+/// the XDG base directory specification says such a value is invalid and is
+/// to be ignored.
 fn non_empty(value: Option<&OsStr>) -> Option<PathBuf> {
-    value.filter(|v| !v.is_empty()).map(PathBuf::from)
+    value
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
 }
 
 #[cfg(test)]
@@ -150,7 +157,13 @@ mod tests {
 
     #[test]
     fn the_override_is_honoured() {
-        let override_dir = OsStr::new("/somewhere/else");
+        // Absolute on the platform the test runs on: a relative override is
+        // no override, so the value must be one the rule keeps.
+        let override_dir = if cfg!(windows) {
+            OsStr::new("C:/somewhere/else")
+        } else {
+            OsStr::new("/somewhere/else")
+        };
         let got = index_base_dir_from(
             Some(override_dir),
             Some(OsStr::new("/xdg/cache")),
@@ -158,12 +171,18 @@ mod tests {
             Some(OsStr::new("C:/Users/tester/AppData/Local")),
             Path::new("/tmp"),
         );
-        assert_eq!(got, PathBuf::from("/somewhere/else"));
+        assert_eq!(got, PathBuf::from(override_dir));
     }
 
     #[test]
     fn an_empty_override_is_not_an_override() {
-        let home = OsStr::new("/home/tester");
+        // Absolute on the platform the test runs on, so the fallback the
+        // empty override falls through to is one the rule keeps.
+        let home = if cfg!(windows) {
+            OsStr::new("C:/Users/tester")
+        } else {
+            OsStr::new("/home/tester")
+        };
         // The override is ignored, so the platform's own rule decides.
         let expected = cache_dir_from(None, Some(home), None).expect("a cache directory");
         let got = index_base_dir_from(
@@ -174,6 +193,39 @@ mod tests {
             Path::new("/tmp"),
         );
         assert_eq!(got, expected);
+    }
+
+    /// A relative override is no override: it would resolve against
+    /// whatever folder the process was started in, so the cache folder
+    /// decides. An absolute override still wins.
+    #[test]
+    fn a_relative_override_is_no_override() {
+        let (home, local, absolute) = if cfg!(windows) {
+            (
+                OsStr::new("C:/Users/tester"),
+                Some(OsStr::new("C:/Users/tester/AppData/Local")),
+                OsStr::new("C:/somewhere/else"),
+            )
+        } else {
+            (
+                OsStr::new("/home/tester"),
+                None,
+                OsStr::new("/somewhere/else"),
+            )
+        };
+        // A relative override falls through to the cache folder.
+        let expected = cache_dir_from(None, Some(home), local).expect("a cache directory");
+        let got = index_base_dir_from(
+            Some(OsStr::new("relover")),
+            None,
+            Some(home),
+            local,
+            Path::new("/tmp"),
+        );
+        assert_eq!(got, expected, "a relative override is ignored");
+        // An absolute one still wins.
+        let got = index_base_dir_from(Some(absolute), None, Some(home), local, Path::new("/tmp"));
+        assert_eq!(got, PathBuf::from(absolute));
     }
 
     #[test]
@@ -200,6 +252,32 @@ mod tests {
         } else {
             assert_eq!(got, PathBuf::from("/xdg/cache"));
         }
+    }
+
+    /// A relative folder is ignored: it would resolve against whatever
+    /// folder the process was started in, so the home's own cache is used.
+    #[cfg(not(windows))]
+    #[test]
+    fn a_relative_folder_is_ignored_and_the_home_is_used() {
+        let xdg = OsStr::new("relcache");
+        let home = OsStr::new("/home/tester");
+        let got = cache_dir_from(Some(xdg), Some(home), None).expect("a cache directory");
+        if cfg!(target_os = "macos") {
+            assert_eq!(got, PathBuf::from("/home/tester/Library/Caches"));
+        } else {
+            assert_eq!(got, PathBuf::from("/home/tester/.cache"));
+        }
+    }
+
+    /// The same on Windows, where the variable is `%LOCALAPPDATA%`: a
+    /// relative one is ignored and the profile's own `AppData/Local` is used.
+    #[cfg(windows)]
+    #[test]
+    fn a_relative_folder_is_ignored_and_the_home_is_used() {
+        let home = OsStr::new("C:/Users/tester");
+        let local = OsStr::new("rellocal");
+        let got = cache_dir_from(None, Some(home), Some(local)).expect("a cache directory");
+        assert_eq!(got, PathBuf::from("C:/Users/tester/AppData/Local"));
     }
 
     #[test]

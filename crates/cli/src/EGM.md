@@ -30,7 +30,7 @@ renderer is a pure function of its data.
 - `[models.rs:Models]`, `[models.rs:Installed]`, `[models.rs:Scope]` — the
   installed models, and the consent to install one.
 - `[args.rs:Opts]` — the shared flags (including `--lang-order`, `--model`,
-  `--tv-dir`, `-U` / `--multiline`, `--multiline-dotall`, `--outline`, `--member` and `--mcp*` security/profile knobs).
+  `--tv-dir`, `-U` / `--multiline`, `--multiline-dotall`, `--max-count`, `--max-filesize`, `--max-columns`, `--outline`, `--member` and `--mcp*` security/profile knobs).
 - `[args.rs:CliError]` — why the command line was refused.
 - `[args.rs:usage]` — the help text, naming the whole accepted surface (C5):
   the model-install flags (`--digest --dim --kind --tokenizer --pooling
@@ -42,6 +42,7 @@ renderer is a pure function of its data.
   verbs (`build search update inspect compact seal hot-tail`). A test holds
   the surface named; a help that lies about a flag is worse than no help.
 - `[args.rs:parse_age]` — `30m` / `2h` / `7d` / `90s` / `1w` into seconds.
+- `[args.rs:parse_size]` — `0` / `512K` / `10M` / `1.5M` / `2GB` into bytes (`#![no_std]` integer arithmetic).
 - `[args.rs:clamp_limit]` — the protocol's cap on the limit.
 - `[render.rs:RenderedHit]` — one result, as the renderer sees it (with `exact_q16`, `lang` and `lang_boost_q16`).
 - `[render.rs:StatusReport]` — the index's state, as the renderer sees it (with `languages`, `majority_lang` and `model_warning`).

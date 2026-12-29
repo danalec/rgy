@@ -102,6 +102,20 @@ pub trait Watch {
     /// feed lost history and the caller must rebuild from a [`Source`].
     fn next_batch(&mut self) -> Result<ChangeBatch, String>;
 
+    /// Whether the feed cannot see all of the tree it was opened for.
+    ///
+    /// A feed that answers `true` here has folders it was not allowed to
+    /// watch — a budget, the kernel's own limit — and a change in them
+    /// never arrives. The caller re-lists the tree on a clock while this
+    /// is set, and it can only do that between the feed's answers: so a
+    /// feed that answers `true` must come back from
+    /// [`next_batch`](Self::next_batch) on its own, with an empty batch,
+    /// and not wait for a change that the folders it cannot see will not
+    /// bring.
+    fn incomplete(&self) -> bool {
+        false
+    }
+
     /// Where the feed is in the change history, when it keeps such a place:
     /// the id the records delivered so far run up to. It is what a later
     /// run resumes from, so it is the watermark an index carries.

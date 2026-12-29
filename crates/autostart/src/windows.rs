@@ -1389,6 +1389,7 @@ mod tests {
     fn a_file_nobody_runs_is_free_to_replace() {
         let dir = std::env::temp_dir().join(format!("rgy-autostart-free-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
+        let dir = crate::Temp(dir);
         let path = dir.join("not-a-daemon.exe");
         std::fs::write(&path, b"nothing runs this").expect("the file is there");
 
@@ -1396,8 +1397,6 @@ mod tests {
         assert!(!image_is_busy(&path), "nothing holds it");
         assert!(wait_until_free(&path, Duration::from_millis(200)));
         assert!(pids_of(&dir.join("no-such-file.exe")).is_empty());
-
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Ending something that is not there ends nothing, and says so

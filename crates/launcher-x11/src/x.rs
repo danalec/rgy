@@ -10,7 +10,7 @@
 
 use core::ffi::{c_char, c_int, c_long, c_short, c_uchar, c_uint, c_ulong, c_ushort, c_void};
 use core::mem::{offset_of, size_of};
-use core::sync::atomic::{AtomicI8, Ordering};
+use core::sync::atomic::{AtomicI8, AtomicU64, Ordering};
 
 // --- the platform's own types ------------------------------------------------
 
@@ -56,6 +56,12 @@ pub const XA_STRING: Atom = 31;
 pub const XA_ATOM: Atom = 4;
 pub const XA_CARDINAL: Atom = 6;
 pub const Success: c_int = 0;
+/// An active grab's answers (`X.h`): taken, or the reason it was not.
+pub const GrabSuccess: c_int = 0;
+pub const AlreadyGrabbed: c_int = 1;
+pub const GrabFrozen: c_int = 2;
+pub const GrabInvalidTime: c_int = 3;
+pub const GrabNotViewable: c_int = 4;
 pub const None: XID = 0;
 pub const RevertToParent: c_int = 2;
 /// Monotonic milliseconds clock (`clock_gettime(CLOCK_MONOTONIC)`) for bounded event waits.
@@ -168,6 +174,9 @@ pub struct CmsgHdr {
 pub const MAP_FAILED: *mut c_void = usize::MAX as *mut c_void;
 
 pub const POLLIN: i16 = 0x001;
+pub const POLLOUT: i16 = 0x004;
+pub const POLLERR: i16 = 0x008;
+pub const POLLHUP: i16 = 0x010;
 pub const AF_UNIX: c_int = 1;
 pub const SOCK_STREAM: c_int = 1;
 // `O_*` (pipe2) and `SOCK_*` (socket/accept4) differ on FreeBSD; keep both families separate.
@@ -175,6 +184,47 @@ pub const SOCK_STREAM: c_int = 1;
 pub const O_NONBLOCK: c_int = 0o4000;
 #[cfg(target_os = "freebsd")]
 pub const O_NONBLOCK: c_int = 0x0004;
+
+/// `fcntl`'s two commands for a descriptor's status flags. MEASURED on
+/// the CachyOS box on 2026-12-25 with the box's own headers and its own
+/// compiler: 3 and 4 on Linux. FreeBSD's are read out of the `libc`
+/// crate's own FreeBSD definitions (0.2.191), which say the same two
+/// numbers; no FreeBSD machine has run this crate's tests.
+pub const F_GETFL: c_int = 3;
+pub const F_SETFL: c_int = 4;
+
+/// The two answers a wait on a socket gives when nothing went wrong: a
+/// signal came in between, and the socket would block. The first is 4 on
+/// both hosts. The second — the one a non-blocking read or write gives
+/// when the other end is not ready — is 11 on Linux (MEASURED on the
+/// CachyOS box on 2026-12-25 with the box's own headers) and 35 on
+/// FreeBSD (`libc` 0.2.191's definition).
+pub const EINTR: c_int = 4;
+#[cfg(target_os = "linux")]
+pub const EAGAIN: c_int = 11;
+#[cfg(target_os = "freebsd")]
+pub const EAGAIN: c_int = 35;
+
+/// `access`'s question "may the user run this?". MEASURED on the CachyOS
+/// box on 2026-12-25 with the box's own `unistd.h`: 1 on Linux; the
+/// `libc` crate's FreeBSD definition (0.2.191) says the same number.
+pub const X_OK: c_int = 1;
+
+/// The error the last platform call left. It is read where the call was,
+/// before any other call can overwrite it.
+#[cfg(target_os = "linux")]
+pub fn last_error() -> c_int {
+    // SAFETY: libc keeps one integer per thread for exactly this, and the
+    // function does nothing but say where it is.
+    unsafe { *__errno_location() }
+}
+
+/// The error the last platform call left (FreeBSD's name for it).
+#[cfg(target_os = "freebsd")]
+pub fn last_error() -> c_int {
+    // SAFETY: as on Linux: one integer per thread, and nothing else done.
+    unsafe { *__error() }
+}
 
 #[cfg(target_os = "linux")]
 pub const O_CLOEXEC: c_int = 0o2000000;
@@ -193,6 +243,13 @@ pub const SOCK_NONBLOCK: c_int = 0x2000_0000;
 
 pub const WNOHANG: c_int = 1;
 pub const SIG_IGN: usize = 1;
+/// `SIGTERM`, which asks a process to end: 15 on both hosts.
+pub const SIGTERM: c_int = 15;
+/// Linux's `SO_PEERCRED`: who is on the other end of a connected socket,
+/// as the kernel saw it at the connect. MEASURED on the CachyOS box on
+/// 2026-12-25, from the box's own `asm-generic/socket.h`.
+#[cfg(target_os = "linux")]
+pub const SO_PEERCRED: c_int = 17;
 #[cfg(target_os = "linux")]
 pub const SIGCHLD: c_int = 17;
 #[cfg(target_os = "freebsd")]
@@ -787,6 +844,80 @@ unsafe extern "C" fn ignore_x_error(_display: *mut Display, _err: *mut c_void) -
     0
 }
 
+/// `XErrorEvent`, as the platform writes it: the type, the display, the
+/// resource the request named, the request's serial, and the three codes.
+///
+/// The struct is the platform's, whole. Its layout is the C header's
+/// (`Xlib.h`, read on the CachyOS box on 2026-12-25) under `#[repr(C)`,
+/// and the offset of the first code is pinned, so a struct that drifted
+/// cannot be read quietly.
+#[repr(C)]
+pub struct XErrorEvent {
+    pub kind: c_int,
+    pub display: *mut Display,
+    pub resourceid: XID,
+    pub serial: c_ulong,
+    pub error_code: c_uchar,
+    pub request_code: c_uchar,
+    pub minor_code: c_uchar,
+}
+
+#[cfg(target_pointer_width = "64")]
+const _: () = assert!(offset_of!(XErrorEvent, error_code) == 32);
+#[cfg(target_pointer_width = "32")]
+const _: () = assert!(offset_of!(XErrorEvent, error_code) == 16);
+
+/// The server's `BadAccess` (`X.h`): a resource another client already
+/// holds — a key another program grabbed.
+pub const BAD_ACCESS: u8 = 10;
+
+/// The major opcodes the seam names (`Xproto.h`). MEASURED on the CachyOS
+/// box on 2026-12-25, from the box's own header: `X_GrabKey` is 33, and
+/// `X_UngrabKey` — the number a memory reaches for first — is 34.
+pub const X_GRAB_KEY: u8 = 33;
+
+/// How many key grabs the server has refused because another program
+/// holds the key.
+static REFUSED_GRABS: AtomicU64 = AtomicU64::new(0);
+
+/// The handler that KEEPS the server's errors.
+///
+/// Xlib's own handler prints the error and ends the process, and that is
+/// the one every call in this crate ran under but `XGetImage`'s: a
+/// request the server refused — a key another program holds (`BadAccess`
+/// on a grab), a window a manager took away (`BadWindow`) — ended a
+/// launcher whose whole purpose is to stay. The refusal is a fact about
+/// the desktop and not a reason to die, so it is kept here, and the one
+/// that is a fact about the hotkey is counted for the call that can say
+/// something about it ([`grab_refusals`]).
+unsafe extern "C" fn keep_the_error(_display: *mut Display, event: *mut c_void) -> c_int {
+    // SAFETY: Xlib calls its error handler with its own `XErrorEvent`.
+    if let Some(event) = unsafe { event.cast::<XErrorEvent>().as_ref() }
+        && event.error_code == BAD_ACCESS
+        && event.request_code == X_GRAB_KEY
+    {
+        REFUSED_GRABS.fetch_add(1, Ordering::AcqRel);
+    }
+    0
+}
+
+/// Keep the server's errors instead of ending the process by them.
+///
+/// The handler is the process's, as Xlib keeps it: it is installed once,
+/// when the window's display is opened, and it stays.
+pub fn keep_errors() {
+    unsafe {
+        XSetErrorHandler(Some(keep_the_error));
+    }
+}
+
+/// How many key grabs the server has refused because another program
+/// holds the key. A caller marks the count before its grab and reads it
+/// after the round trip.
+pub fn grab_refusals() -> u64 {
+    REFUSED_GRABS.load(Ordering::Acquire)
+}
+
 fn extract_channel(pixel: u64, mask: u64) -> u8 {
     if mask == 0 {
         return 0;
@@ -905,10 +1036,33 @@ unsafe extern "C" {
     pub fn setenv(name: *const c_char, value: *const c_char, overwrite: c_int) -> c_int;
     pub fn getuid() -> u32;
     pub fn socket(domain: c_int, type_: c_int, protocol: c_int) -> c_int;
+    /// A pair of sockets already connected to each other.
+    pub fn socketpair(domain: c_int, type_: c_int, protocol: c_int, pair: *mut c_int) -> c_int;
+    /// Reads or sets a descriptor's status flags; `arg` is the flags for
+    /// `F_SETFL` and nothing for `F_GETFL`.
+    pub fn fcntl(fd: c_int, command: c_int, arg: c_int) -> c_int;
+    /// Where libc keeps the last error, Linux's name for it.
+    #[cfg(target_os = "linux")]
+    fn __errno_location() -> *mut c_int;
+    /// Where libc keeps the last error, FreeBSD's name for it.
+    #[cfg(target_os = "freebsd")]
+    fn __error() -> *mut c_int;
     pub fn bind(fd: c_int, addr: *const SockaddrUn, len: u32) -> c_int;
     pub fn listen(fd: c_int, backlog: c_int) -> c_int;
     pub fn accept4(fd: c_int, addr: *mut SockaddrUn, len: *mut u32, flags: c_int) -> c_int;
     pub fn connect(fd: c_int, addr: *const SockaddrUn, len: u32) -> c_int;
+    /// Linux: `SO_PEERCRED` answers a `ucred` — the pid, the uid and the gid.
+    #[cfg(target_os = "linux")]
+    pub fn getsockopt(
+        fd: c_int,
+        level: c_int,
+        name: c_int,
+        value: *mut c_void,
+        len: *mut u32,
+    ) -> c_int;
+    /// FreeBSD's own question for the same fact.
+    #[cfg(target_os = "freebsd")]
+    pub fn getpeereid(fd: c_int, uid: *mut u32, gid: *mut u32) -> c_int;
     pub fn send(fd: c_int, buf: *const c_void, len: usize, flags: c_int) -> isize;
     pub fn sendmsg(fd: c_int, msg: *const MsgHdr, flags: c_int) -> isize;
     pub fn recvmsg(fd: c_int, msg: *mut MsgHdr, flags: c_int) -> isize;
@@ -932,9 +1086,22 @@ unsafe extern "C" {
     pub fn fork() -> c_int;
     pub fn setsid() -> c_int;
     pub fn execvp(file: *const c_char, argv: *const *const c_char) -> c_int;
+    /// `execvp`'s primitive: a path, and the environment spelled out.
+    /// What a child of a program with threads may call.
+    pub fn execve(
+        path: *const c_char,
+        argv: *const *const c_char,
+        envp: *const *const c_char,
+    ) -> c_int;
+    /// The process's environment as libc keeps it: pointers to
+    /// `NAME=VALUE` strings, ended by a null pointer. Read, never written.
+    pub static mut environ: *const *mut c_char;
+    /// Whether the user may run a file (`X_OK`), asked before a fork.
+    pub fn access(path: *const c_char, mode: c_int) -> c_int;
     pub fn chdir(path: *const c_char) -> c_int;
     pub fn _exit(code: c_int) -> !;
     pub fn waitpid(pid: c_int, status: *mut c_int, options: c_int) -> c_int;
+    pub fn kill(pid: c_int, sig: c_int) -> c_int;
     pub fn signal(sig: c_int, handler: usize) -> usize;
     pub fn strlen(s: *const c_char) -> usize;
     pub fn open(path: *const c_char, flags: c_int, ...) -> c_int;

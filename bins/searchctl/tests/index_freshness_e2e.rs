@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 //! A saved index answers for the tree as it is now, without the caller managing its age.
 
 use std::path::PathBuf;
@@ -160,8 +162,9 @@ fn a_small_change_does_not_rebuild_the_index() {
     let t = Tree::new("reuse");
     t.run(&["ext:txt"]);
     t.file("three.txt", "");
-    let o = t.run(&["ext:txt"]);
+    let o = t.run(&["--explain", "ext:txt"]);
     assert!(err(&o).contains("reusing index"), "{}", err(&o));
+    assert!(err(&o).contains("plan: refreshed"), "{}", err(&o));
     assert!(!err(&o).contains("rebuilding"), "{}", err(&o));
     assert!(!err(&o).contains("could not save"), "{}", err(&o));
     assert_eq!(names(&o).len(), 3);
@@ -177,4 +180,120 @@ fn a_refresh_does_not_make_old_file_sizes_look_new() {
     assert_eq!(names(&t.run(&["ext:txt"])).len(), 3);
     let big = t.run(&["--max-age", "2s", "size:+10k type:file"]);
     assert_eq!(names(&big), ["two.txt"]);
+}
+
+#[test]
+fn an_edited_ignore_file_that_hides_itself_is_noticed() {
+    let t = Tree::new("hidden-rules");
+    t.file("sub/.rgyignore", ".rgyignore\ntwo.txt\n");
+    settle();
+    assert_eq!(names(&t.run(&["--rgyignore", "ext:txt"])), ["one.txt"]);
+    settle();
+    t.file("sub/.rgyignore", ".rgyignore\n");
+    assert_eq!(
+        names(&t.run(&["--rgyignore", "ext:txt"])),
+        ["one.txt", "two.txt"]
+    );
+}
+
+#[test]
+fn an_ignored_entry_in_the_root_does_not_stop_reuse() {
+    let t = Tree::new("ignored-root");
+    std::fs::create_dir_all(t.at("target")).unwrap();
+    t.file("target/out.txt", "");
+    t.file(".gitignore", "target/\n");
+    settle();
+    t.run(&["--gitignore", "ext:txt"]);
+    let o = t.run(&["--gitignore", "ext:txt"]);
+    assert!(err(&o).contains("reusing index"), "{}", err(&o));
+    t.file("late.txt", "");
+    assert_eq!(
+        names(&t.run(&["--gitignore", "ext:txt"])),
+        ["late.txt", "one.txt", "two.txt"]
+    );
+}
+
+#[test]
+fn only_an_order_by_time_needs_new_file_times() {
+    let t = Tree::new("sort");
+    t.run(&["ext:txt"]);
+    for (order, reused) in [
+        ("name", true),
+        ("index", true),
+        ("none", true),
+        ("mtime", false),
+    ] {
+        let o = t.run(&[&format!("ext:txt sort:{order}")]);
+        assert_eq!(
+            err(&o).contains("reusing index"),
+            reused,
+            "{order}: {}",
+            err(&o)
+        );
+    }
+}
+
+#[test]
+fn a_root_behind_a_link_is_followed() {
+    let t = Tree::new("link");
+    let link = t.0.join("link");
+    link_dir(&t.0.join("tree"), &link);
+    let run = || {
+        let mut c = t.command();
+        c.arg("--root").arg(&link).args(["--gitignore", "ext:txt"]);
+        c.output().unwrap()
+    };
+    settle();
+    assert_eq!(names(&run()), ["one.txt", "two.txt"]);
+    settle();
+    t.file("three.txt", "");
+    assert_eq!(names(&run()), ["one.txt", "three.txt", "two.txt"]);
+    remove_link(&link);
+}
+
+#[test]
+fn exclude_flag_order_reuses_the_same_canonical_index() {
+    let t = Tree::new("exclude-order");
+    t.file("skip.log", "x");
+    settle();
+    t.run(&["--exclude", "*.log", "--exclude", "sub/", "ext:txt"]);
+    let o = t.run(&["--exclude", "sub/", "--exclude", "*.log", "ext:txt"]);
+    assert!(
+        err(&o).contains("reusing index"),
+        "reordered --exclude must reuse same index; stderr={}",
+        err(&o)
+    );
+    assert_eq!(names(&o), ["one.txt"]);
+}
+
+#[cfg(unix)]
+fn link_dir(to: &std::path::Path, link: &std::path::Path) {
+    std::os::unix::fs::symlink(to, link).unwrap();
+}
+
+#[cfg(unix)]
+fn remove_link(link: &std::path::Path) {
+    std::fs::remove_file(link).unwrap();
+}
+
+/// A junction, which unlike a symbolic link needs no privilege.
+#[cfg(windows)]
+fn link_dir(to: &std::path::Path, link: &std::path::Path) {
+    let made = Command::new("cmd")
+        .args(["/C", "mklink", "/J"])
+        .arg(link)
+        .arg(to)
+        .output()
+        .unwrap();
+    assert!(made.status.success(), "{made:?}");
+}
+
+#[cfg(windows)]
+fn remove_link(link: &std::path::Path) {
+    std::fs::remove_dir(link).unwrap();
+}
+
+/// Past the second in which a change cannot be told from the walk.
+fn settle() {
+    std::thread::sleep(std::time::Duration::from_millis(1100));
 }

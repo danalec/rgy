@@ -8,6 +8,7 @@
 #   bash install.sh --version rgy-v0.9.0
 #   bash install.sh --activate
 #   bash install.sh --build avx2
+#   bash install.sh --no-path
 #   bash install.sh --uninstall
 #
 # Downloads the rgy release tarball, verifies its SHA256, atomically installs
@@ -106,6 +107,12 @@ skip_checksum=0
 no_autostart=0
 no_launcher=0
 no_shortcut=0
+no_path=0
+# The document rule's state, assigned where the rule is used: the record
+# file, and whether the folder already holds rgy's programs (an
+# installation). Initialized here because `set -u` refuses an unset one.
+doc_record=""
+doc_installation=0
 activate=0
 uninstall=0
 dry_run=0
@@ -244,8 +251,15 @@ else
     }
 fi
 
-rgy_read_options "skipchecksum=skip_checksum noautostart=no_autostart nolauncher=no_launcher noshortcut=no_shortcut activate=activate uninstall=uninstall dryrun=dry_run yes=yes" \
+rgy_read_options "skipchecksum=skip_checksum noautostart=no_autostart nolauncher=no_launcher noshortcut=no_shortcut nopath=no_path activate=activate uninstall=uninstall dryrun=dry_run yes=yes" \
                  "installdir=install_dir baseurl=base_url version=version build=build mode=mode" "" "$@"
+
+# Refused before anything is touched: every path below starts from the
+# install directory, and an empty one names no folder at all.
+if [ -z "$install_dir" ]; then
+    echo "--install-dir is empty: name the folder rgy goes into, or comes out of" >&2
+    exit 2
+fi
 
 # A build that does not exist is refused before anything else, with the
 # parser's exit code: it is an option value the script does not know. The
@@ -272,6 +286,84 @@ if [ "$mode" = "cli" ]; then
     no_autostart=1
 fi
 
+# Whether the document at <rel> -- a path relative to the install
+# directory, `README.md` or `docs/<rel>` -- is rgy's. It is rgy's when the
+# previous record names it, or when there is no record and the folder was
+# already an installation: a folder that holds rgy's programs got its
+# documents from an install older than the record, and those must upgrade
+# silently. Measured on 2026-12-26, on both hosts: an install into a
+# folder that held the user's own README.md, LICENSE and COPYING
+# overwrote all three without a word. The state is `doc_record` and
+# `doc_installation`, assigned before anything is copied or taken out;
+# install and uninstall share this one rule.
+rgy_doc_is_ours() {
+    local rel="$1"
+    if [ -f "$doc_record" ]; then
+        grep -F -x -q -e "$rel" "$doc_record" && return 0
+        return 1
+    fi
+    [ "$doc_installation" -eq 1 ]
+}
+
+# Take out the file a record line names, when it is there as a file or a
+# link, and answer 1; answer 0 when it is not there, or when the line is
+# not the install's: a path that is absolute or climbs with `..` is never
+# followed, because the record is a file the user can edit. Used by the
+# uninstall and by the install's upgrade step, so the rule is written
+# once.
+rgy_remove_doc_file() {
+    local dir="$1" rel="$2"
+    case "$rel" in
+        "") echo 0; return 0 ;;
+        /*) echo 0; return 0 ;;
+    esac
+    case "/$rel/" in
+        */../*) echo 0; return 0 ;;
+    esac
+    if [ -f "$dir/$rel" ] || [ -L "$dir/$rel" ]; then
+        rm -f "$dir/$rel" && echo 1 || echo 0
+    else
+        echo 0
+    fi
+}
+
+# Try the folders a set of record lines sat in, deepest first, each only
+# once it is empty, and `docs` itself last. Only the folders under `docs`
+# are tried -- a root document sat in the install directory, which is
+# never removed -- and a line that is absolute or climbs with `..` is
+# skipped, as in `rgy_remove_doc_file`. Lines come in on stdin; used by
+# the uninstall and by the install's upgrade step, so the rule is written
+# once.
+rgy_remove_doc_folders() {
+    local dir="$1"
+    while IFS= read -r rel; do
+        [ -n "$rel" ] || continue
+        case "$rel" in
+            /*) continue ;;
+        esac
+        case "/$rel/" in
+            */../*) continue ;;
+        esac
+        case "$rel" in
+            docs/*) ;;
+            *) continue ;;
+        esac
+        folder=$(dirname "$rel")
+        while [ "$folder" != "docs" ] && [ "$folder" != "." ]; do
+            printf '%s\n' "$folder"
+            folder=$(dirname "$folder")
+        done
+    done |
+        awk '!seen[$0]++' |
+        awk 'NF { print length($0), $0 }' |
+        sort -rn |
+        cut -d' ' -f2- |
+        while IFS= read -r folder; do
+            rmdir "$dir/$folder" 2>/dev/null || true
+        done
+    rmdir "$dir/docs" 2>/dev/null || true
+}
+
 # --uninstall takes out exactly what install put in.
 #
 # The install is four things: the login entries, the binaries and documents
@@ -283,8 +375,35 @@ fi
 # The autostart tool removes both entries in one call -- the daemon's and
 # the launcher's -- and says so in its own words. A missing tool is not an
 # error: an install with --no-autostart wrote no entries to remove.
+#
+# A folder that holds none of rgy's programs is not an installation, and
+# nothing in it is the installer's. Measured on 2026-12-26: asked to
+# uninstall from a folder that never held rgy, the uninstall took its `docs`
+# folder whole -- the user's own, subfolders and all -- swept the desktop
+# entry out of the data home with it, said "Uninstalled rgy" and exited 0.
+# The home directory is an installation like any other when it holds the
+# programs, and its own files stay because of the record -- which names
+# the root documents too, not only the docs tree; an empty --install-dir
+# is refused before anything is touched. An install older than the record
+# has no record: its root documents go by the names the old installers
+# copied, and its docs folder is left alone and said so.
 rgy_uninstall() {
     dir="$1"
+    doc_record="$dir/.rgy-installed-docs"
+
+    # The same installation note the install takes, through the same rule:
+    # a folder that holds none of rgy's programs is not an installation.
+    doc_installation=0
+    for f in searchctl searchd rgy-autostart rgxy rgy; do
+        if [ -e "$dir/$f" ] || [ -L "$dir/$f" ]; then
+            doc_installation=1
+        fi
+    done
+    if [ "$doc_installation" -eq 0 ]; then
+        echo "No rgy in $dir, so nothing was removed." >&2
+        return 1
+    fi
+
     if [ -x "$dir/rgy-autostart" ]; then
         "$dir/rgy-autostart" uninstall
         code=$?
@@ -301,53 +420,104 @@ rgy_uninstall() {
     rgy_unregister_desktop "$dir" || true
 
     removed=0
-    for f in searchctl searchd rgy-autostart rgxy rgy \
-             README.md MANUAL.md FORMATS.md COPYING NOTICE \
-             LICENSE LICENSE LICENSE-COMMERCIAL; do
+    for f in searchctl searchd rgy-autostart rgxy rgy; do
         if [ -e "$dir/$f" ] || [ -L "$dir/$f" ]; then
             rm -f "$dir/$f" && removed=$((removed + 1))
         fi
     done
-    if [ -d "$dir/docs" ]; then
-        rm -rf "$dir/docs"
+
+    if [ -f "$doc_record" ]; then
+        # The documents go by the record: each line that is a file or a
+        # link comes out, then the folders of the `docs/...` lines,
+        # deepest first and only when empty, then `docs` itself, then the
+        # record file.
+        ndocs=0
+        while IFS= read -r rel; do
+            [ -n "$rel" ] || continue
+            n=$(rgy_remove_doc_file "$dir" "$rel")
+            ndocs=$((ndocs + n))
+        done < "$doc_record"
+        rgy_remove_doc_folders "$dir" < "$doc_record"
+        rm -f "$doc_record"
+        echo "Removed $ndocs documents from $dir."
+        # What the record does not name stays, and is said: measured on
+        # 2026-12-26, on both hosts -- after an upgrade from an
+        # installation older than the record, the uninstall left
+        # docs/release-0.9.0.md and docs/tui.md behind and said only how
+        # many documents it removed. The no-record case below keeps its
+        # own sentence on stderr. The noun follows the count -- measured
+        # on 2026-12-26: with one user file under docs both twins printed
+        # "1 files".
+        if [ -d "$dir/docs" ]; then
+            left=$(find "$dir/docs" -type f | wc -l | tr -d ' ')
+            word=files
+            if [ "$left" -eq 1 ]; then
+                word=file
+            fi
+            echo "The folder $dir/docs still holds $left $word this install has no" \
+                "record of; they were left alone."
+        fi
+    else
+        # No record: an install older than the record. The root documents
+        # go by name -- only the names installers before the record
+        # copied, never PRIVACY.md -- each taken only when the shared rule
+        # says it is rgy's (no record, and the folder is an installation,
+        # or the uninstall would have refused above), and the docs folder
+        # is left alone and said so.
+        for f in README.md MANUAL.md FORMATS.md COPYING NOTICE LICENSE LICENSE-COMMERCIAL; do
+            if rgy_doc_is_ours "$f"; then
+                if [ -e "$dir/$f" ] || [ -L "$dir/$f" ]; then
+                    rm -f "$dir/$f" && removed=$((removed + 1))
+                fi
+            fi
+        done
+        if [ -d "$dir/docs" ]; then
+            echo "The folder $dir/docs was left alone: this install has no record" \
+                "of what was put in it." >&2
+        fi
     fi
     echo "Removed $removed rgy files from $dir."
 
     # The exact lines install appended, and only those. A profile that
     # carries a different line mentioning rgy is a profile the user wrote,
     # and taking it out would remove a PATH they still need.
-    case "${SHELL:-}" in
-        */fish|*/fish-*)
-            profile="${XDG_CONFIG_HOME:-$HOME/.config}/fish/config.fish"
-            if [ -f "$profile" ] && grep -F -x -q -e "fish_add_path \"$dir\"" "$profile"; then
-                tmp_profile=$(mktemp)
-                grep -F -x -v -e '# rgy' -e "fish_add_path \"$dir\"" \
-                    "$profile" > "$tmp_profile" || true
-                cat "$tmp_profile" > "$profile"
-                rm -f "$tmp_profile"
-                echo "Removed the rgy PATH block from $profile."
-            else
-                echo "No rgy PATH block in $profile."
-            fi
-            ;;
-        *)
-            case "${SHELL:-}" in
-                */zsh|*/zsh-*|*/zsh[0-9]*) profile="$HOME/.zshrc" ;;
-                */bash|*/bash-*)           profile="$HOME/.bashrc" ;;
-                *)                         profile="$HOME/.profile" ;;
-            esac
-            if [ -f "$profile" ] && grep -F -x -q -e "export PATH=\"$dir:\$PATH\"" "$profile"; then
-                tmp_profile=$(mktemp)
-                grep -F -x -v -e '# rgy' -e "export PATH=\"$dir:\$PATH\"" \
-                    "$profile" > "$tmp_profile" || true
-                cat "$tmp_profile" > "$profile"
-                rm -f "$tmp_profile"
-                echo "Removed the rgy PATH block from $profile."
-            else
-                echo "No rgy PATH block in $profile."
-            fi
-            ;;
-    esac
+    if [ "$no_path" -eq 1 ]; then
+        echo "The PATH was left alone (--no-path)."
+    else
+        case "${SHELL:-}" in
+            */fish|*/fish-*)
+                profile="${XDG_CONFIG_HOME:-$HOME/.config}/fish/config.fish"
+                if [ -f "$profile" ] && grep -F -x -q -e "fish_add_path \"$dir\"" "$profile"; then
+                    tmp_profile=$(mktemp)
+                    grep -F -x -v -e '# rgy' -e "fish_add_path \"$dir\"" \
+                        "$profile" > "$tmp_profile" || true
+                    cat "$tmp_profile" > "$profile"
+                    rm -f "$tmp_profile"
+                    echo "Removed the rgy PATH block from $profile."
+                else
+                    echo "No rgy PATH block in $profile."
+                fi
+                ;;
+            *)
+                case "${SHELL:-}" in
+                    */zsh|*/zsh-*|*/zsh[0-9]*) profile="$HOME/.zshrc" ;;
+                    */bash|*/bash-*)           profile="$HOME/.bashrc" ;;
+                    *)                         profile="$HOME/.profile" ;;
+                esac
+                if [ -f "$profile" ] && grep -F -x -q -e "export PATH=\"$dir:\$PATH\"" \
+                    "$profile"; then
+                    tmp_profile=$(mktemp)
+                    grep -F -x -v -e '# rgy' -e "export PATH=\"$dir:\$PATH\"" \
+                        "$profile" > "$tmp_profile" || true
+                    cat "$tmp_profile" > "$profile"
+                    rm -f "$tmp_profile"
+                    echo "Removed the rgy PATH block from $profile."
+                else
+                    echo "No rgy PATH block in $profile."
+                fi
+                ;;
+        esac
+    fi
     echo "Uninstalled rgy from $dir."
 }
 
@@ -797,11 +967,38 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 echo "Downloading $url ..."
-# The transport's own complaint is not printed: the sentence below is the
-# one the .ps1 twin prints, and the URL is on the line above. A pair of
-# twins that answer the same question in two different words is a pair
+# The transport's own complaint is not printed: the sentences below are
+# the ones the .ps1 twin prints, and the URL is on the line above. A pair
+# of twins that answer the same question in two different words is a pair
 # nobody can compare.
-curl -fsL -o "$tmp/$asset" "$url" || { echo "the download failed" >&2; exit 1; }
+#
+# A transfer that is cut off is tried again, up to 4 attempts in all --
+# measured on 2026-12-26 against a local server that resets large
+# transfers at random: curl received a truncated body in 2 of 4 downloads
+# of the 74 MB archive, and the installer failed at once. An answer from
+# the server that the archive is not there -- curl's status 22, an HTTP
+# error -- is NOT retried: retrying a 404 would only delay the same
+# refusal.
+attempt=1
+while :; do
+    curl -fsL -o "$tmp/$asset" "$url"
+    status=$?
+    if [ "$status" -eq 0 ]; then
+        break
+    fi
+    if [ "$status" -eq 22 ]; then
+        echo "the download failed" >&2
+        exit 1
+    fi
+    if [ "$attempt" -ge 4 ]; then
+        echo "the download failed" >&2
+        exit 1
+    fi
+    rm -f "$tmp/$asset"
+    attempt=$((attempt + 1))
+    echo "The download was cut off; trying again ($attempt of 4)." >&2
+    sleep 1
+done
 
 if [ "$skip_checksum" -eq 0 ]; then
     actual=$(rgy_sha256 "$tmp/$asset") || {
@@ -889,6 +1086,20 @@ else
 fi
 echo "The $tier build is installed: $why"
 
+# The document rule's state, noted before anything is copied into the
+# folder -- before the binaries too: a folder that already holds rgy's
+# programs is an installation, and its documents came from an install
+# older than the record, so they must upgrade silently. Noted after the
+# binaries, every first install would look like an upgrade and a user's
+# own document would be overwritten as if it were rgy's.
+doc_record="$install_dir/.rgy-installed-docs"
+doc_installation=0
+for f in searchctl searchd rgy-autostart rgxy rgy; do
+    if [ -e "$install_dir/$f" ] || [ -L "$install_dir/$f" ]; then
+        doc_installation=1
+    fi
+done
+
 mkdir -p "$install_dir"
 # Atomic replace avoids ETXTBSY ("Text file busy") when upgrading a running searchd or rgxy.
 for exe in searchctl searchd rgy-autostart rgxy; do
@@ -903,24 +1114,117 @@ done
 # in a subdirectory. An archive that carries the documents in a
 # subdirectory installs them too -- a README that never arrived is a README
 # the reader does not have.
-for doc in README.md MANUAL.md FORMATS.md COPYING NOTICE LICENSE LICENSE LICENSE-COMMERCIAL; do
+#
+# What becomes of each one: a target that is already there and is not
+# rgy's is left alone and said -- measured on 2026-12-26, on both hosts: an
+# install into a folder that held the user's own README.md, LICENSE and
+# COPYING overwrote all three without a word. Everything copied goes on
+# the new record, which names the root documents as `README.md` and the
+# docs tree as `docs/<rel>`, both relative to the install directory.
+new_record_file="$tmp/new-record"
+left_alone_file="$tmp/left-alone"
+: > "$new_record_file"
+: > "$left_alone_file"
+
+for doc in README.md MANUAL.md FORMATS.md COPYING NOTICE LICENSE LICENSE-COMMERCIAL PRIVACY.md; do
+    src=""
     if [ -f "$stage_root/$doc" ]; then
-        cp "$stage_root/$doc" "$install_dir"
+        src="$stage_root/$doc"
     else
-        found=$(find "$stage_root" -name "$doc" -type f | head -1)
-        [ -n "$found" ] && cp "$found" "$install_dir"
+        src=$(find "$stage_root" -name "$doc" -type f | head -1)
     fi
+    [ -n "$src" ] || continue
+    if [ -e "$install_dir/$doc" ] || [ -L "$install_dir/$doc" ]; then
+        if rgy_doc_is_ours "$doc"; then
+            cp "$src" "$install_dir/$doc"
+            printf '%s\n' "$doc" >> "$new_record_file"
+        else
+            printf '%s\n' "$doc" >> "$left_alone_file"
+        fi
+        continue
+    fi
+    cp "$src" "$install_dir/$doc"
+    printf '%s\n' "$doc" >> "$new_record_file"
 done
+
 # The picture the README shows travels with it.
 #
 # The README points at it by a relative path, so an install that leaves it
 # behind has a README with a hole in it -- and a README that shows nothing
 # is a README that says less than the window does. The path inside the
 # install is the one the README uses, so the link works where the README
-# is.
+# is. The tree is copied file by file, so a target that is not rgy's can
+# be left alone, and the parent folder is made as needed.
 if [ -d "$stage_root/docs" ]; then
-    mkdir -p "$install_dir/docs"
-    cp -R "$stage_root/docs/." "$install_dir/docs/"
+    (cd "$stage_root/docs" && find . -type f | sed 's|^\./||') > "$tmp/docs-files"
+    while IFS= read -r rel; do
+        [ -n "$rel" ] || continue
+        target="$install_dir/docs/$rel"
+        if [ -e "$target" ] || [ -L "$target" ]; then
+            if rgy_doc_is_ours "docs/$rel"; then
+                mkdir -p "$(dirname "$target")"
+                cp "$stage_root/docs/$rel" "$target"
+                printf '%s\n' "docs/$rel" >> "$new_record_file"
+            else
+                printf '%s\n' "docs/$rel" >> "$left_alone_file"
+            fi
+            continue
+        fi
+        mkdir -p "$(dirname "$target")"
+        cp "$stage_root/docs/$rel" "$target"
+        printf '%s\n' "docs/$rel" >> "$new_record_file"
+    done < "$tmp/docs-files"
+fi
+
+# What the previous install put in and this release does not carry is
+# taken out, with the folders of the dropped `docs/...` paths -- measured
+# on 2026-12-26, on both hosts: an upgrade to a release that carried two
+# documents fewer left the two old documents installed, and the uninstall
+# then left them behind with the docs folder, so a folder that started
+# empty did not return to empty.
+took_out=0
+dropped_file="$tmp/dropped"
+: > "$dropped_file"
+if [ -f "$doc_record" ]; then
+    while IFS= read -r rel; do
+        [ -n "$rel" ] || continue
+        if grep -F -x -q -e "$rel" "$new_record_file"; then
+            continue
+        fi
+        printf '%s\n' "$rel" >> "$dropped_file"
+        n=$(rgy_remove_doc_file "$install_dir" "$rel")
+        took_out=$((took_out + n))
+    done < "$doc_record"
+fi
+if [ -s "$dropped_file" ]; then
+    rgy_remove_doc_folders "$install_dir" < "$dropped_file"
+fi
+if [ "$took_out" -ne 0 ]; then
+    # The noun follows the count, as in the uninstall's still-holds
+    # sentence -- measured on 2026-12-26 with the round-trip driver's fake
+    # release: one dropped document printed "Took out 1 documents" on both
+    # hosts.
+    word=documents
+    if [ "$took_out" -eq 1 ]; then
+        word=document
+    fi
+    echo "Took out $took_out $word the previous install put in and this" \
+        "release does not carry."
+fi
+
+# The record is written by every install -- one path per line, relative to
+# the install directory, in ordinal order with LF line endings -- and
+# removed when this one put in no document at all.
+if [ -s "$new_record_file" ]; then
+    LC_ALL=C sort "$new_record_file" > "$doc_record"
+else
+    rm -f "$doc_record"
+fi
+
+if [ -s "$left_alone_file" ]; then
+    names=$(LC_ALL=C sort "$left_alone_file" | awk '{ if (NR > 1) printf ", "; printf "%s", $0 }')
+    echo "Left alone, because they were there before rgy and are not rgy's: $names." \
+        "rgy's documents of those names are not installed."
 fi
 
 # user PATH (idempotent prepend)
@@ -1008,7 +1312,9 @@ already_on_path() {
     return 1
 }
 
-if ! already_on_path; then
+if [ "$no_path" -eq 1 ]; then
+    echo "The PATH was left alone (--no-path)."
+elif ! already_on_path; then
     if [ "$is_fish" -eq 1 ]; then
         mkdir -p "$(dirname "$profile")"
         printf '\n# rgy\nfish_add_path "%s"\n' "$install_dir" >> "$profile"

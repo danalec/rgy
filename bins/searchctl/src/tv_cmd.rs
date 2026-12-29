@@ -983,17 +983,39 @@ fn run_tv_search(args: &[String]) -> Result<i32, String> {
     Ok(if emitted > 0 { 0 } else { 1 })
 }
 
-/// Answer `grep:` / `regex:` / `sym:` queries from a prepared TV pack store (`--tv-dir`).
+/// Answer `grep:` / `regex:` / `sym:` queries from a prepared TV pack store (`--tv-dir`),
+/// honoring smart-case, `--max-count`, `--max-columns`, OR deduplication, and omission notes.
+#[allow(clippy::too_many_arguments)]
 pub fn run_tv_content_query(
     store_dir: &Path,
     alts: &Alternatives,
     limit: usize,
+    max_count: Option<usize>,
+    max_columns: Option<usize>,
     count: bool,
     json: bool,
     explain: bool,
 ) -> Result<(), String> {
+    use std::collections::{HashMap, HashSet};
+
+    let content_alts = alts.alts.iter().filter(|a| a.grep.is_some()).count();
+    let multi_alt = content_alts > 1;
+    let effective_max_count = match max_count {
+        Some(0) => usize::MAX,
+        Some(n) => n,
+        None => 5,
+    };
+    let effective_max_columns = max_columns.unwrap_or(rgy_name_core::content::DEFAULT_MAX_COLUMNS);
+
     let mut shown = 0usize;
     let mut total_count = 0usize;
+    let mut seen_count_hits: HashSet<(String, u64)> = HashSet::new();
+    let mut per_file_shown: HashMap<String, usize> = HashMap::new();
+    let mut seen_emitted: HashSet<(String, u64, String)> = HashSet::new();
+    let mut omitted_by_limit = 0usize;
+    let mut omitted_by_max_count = 0usize;
+    let mut cut_files: HashSet<String> = HashSet::new();
+    let mut limit_stopped = false;
     let mut dropped = 0usize;
 
     let mut line_buf = String::with_capacity(256);
@@ -1004,36 +1026,85 @@ pub fn run_tv_content_query(
         let Some(pat) = &alt.grep else {
             continue;
         };
-        let effective = effective_tv_pattern(pat, alt.grep_mode, false);
+        let smart_ci = !pat.chars().any(char::is_uppercase) && alt.grep_mode != GrepMode::Symbol;
+        let effective = effective_tv_pattern(pat, alt.grep_mode, smart_ci);
         let files = rgy_engine::tv::grep_tv(store_dir, &effective)
             .map_err(|e| format!("tv store '{}': {e}", store_dir.display()))?;
         if count {
-            total_count += files.iter().map(|f| f.lines.len()).sum::<usize>();
+            if multi_alt {
+                for f in files {
+                    for (ln, _) in f.lines {
+                        seen_count_hits.insert((f.path.clone(), ln));
+                    }
+                }
+            } else {
+                total_count += files.iter().map(|f| f.lines.len()).sum::<usize>();
+            }
             continue;
         }
-        'files: for f in &files {
+        for f in &files {
             let path = rgy_engine::console::spell(f.path.as_bytes());
+            let already = per_file_shown.get(&path).copied().unwrap_or(0);
+            let per_file_room = effective_max_count.saturating_sub(already);
+            let mut eligible = Vec::with_capacity(f.lines.len());
             for (ln, text) in &f.lines {
-                if shown >= limit {
-                    break 'files;
+                if multi_alt
+                    && already > 0
+                    && seen_emitted.contains(&(path.clone(), *ln, text.clone()))
+                {
+                    continue;
                 }
-                if json {
-                    shown += 1;
-                    line_buf.clear();
-                    line_buf.push_str("{\"path\":");
-                    push_quoted_json(&mut line_buf, &path);
-                    let _ = write!(line_buf, ",\"line\":{ln},\"text\":");
-                    push_quoted_json(&mut line_buf, text);
-                    line_buf.push('}');
-                    rgy_engine::outln!("{line_buf}");
-                } else if rgy_pick::carries_line(path.as_bytes()) {
-                    shown += 1;
-                    rgy_engine::outln!("{path}:{ln}:{text}");
-                } else {
-                    dropped += 1;
+                eligible.push((*ln, text.as_str()));
+            }
+            let eligible_total = eligible.len();
+            let limit_room = limit.saturating_sub(shown);
+            let take = eligible_total.min(per_file_room).min(limit_room);
+            if take > 0 {
+                let carryable = json || rgy_pick::carries_line(path.as_bytes());
+                for (ln, raw_text) in eligible.into_iter().take(take) {
+                    if multi_alt {
+                        seen_emitted.insert((path.clone(), ln, raw_text.to_string()));
+                    }
+                    let disp = rgy_name_core::content::truncate_utf8_display(
+                        raw_text,
+                        effective_max_columns,
+                    );
+                    if json {
+                        line_buf.clear();
+                        line_buf.push_str("{\"path\":");
+                        push_quoted_json(&mut line_buf, &path);
+                        let _ = write!(line_buf, ",\"line\":{ln},\"text\":");
+                        push_quoted_json(&mut line_buf, &disp);
+                        line_buf.push('}');
+                        rgy_engine::outln!("{line_buf}");
+                    } else if carryable {
+                        rgy_engine::outln!("{path}:{ln}:{disp}");
+                    } else {
+                        dropped += 1;
+                    }
+                }
+                shown += take;
+                *per_file_shown.entry(path.clone()).or_insert(0) += take;
+            }
+            let not_printed = eligible_total.saturating_sub(take);
+            if not_printed > 0 {
+                let allowed_here = eligible_total.min(per_file_room);
+                let cut_by_lim = allowed_here.saturating_sub(take);
+                let cut_by_max = eligible_total.saturating_sub(allowed_here);
+                if cut_by_lim > 0 {
+                    limit_stopped = true;
+                    omitted_by_limit += cut_by_lim;
+                }
+                if cut_by_max > 0 && effective_max_count < usize::MAX {
+                    omitted_by_max_count += cut_by_max;
+                    cut_files.insert(path);
                 }
             }
         }
+    }
+
+    if count && multi_alt {
+        total_count = seen_count_hits.len();
     }
 
     if explain {
@@ -1044,6 +1115,25 @@ pub fn run_tv_content_query(
     }
     if dropped > 0 {
         eprintln!("searchctl: {}", rgy_pick::uncarryable_paths(dropped));
+    }
+    if !count {
+        if limit_stopped {
+            if omitted_by_limit > 0 {
+                rgy_engine::errln!(
+                    "searchctl: {} not listed (--limit {limit})",
+                    rgy_engine::counted(omitted_by_limit, "{} more match", "{} more matches")
+                );
+            } else {
+                rgy_engine::errln!("searchctl: more matches not listed (--limit {limit})");
+            }
+        }
+        if omitted_by_max_count > 0 && effective_max_count < usize::MAX {
+            rgy_engine::errln!(
+                "searchctl: {} in {} (--max-count {effective_max_count})",
+                rgy_engine::counted(omitted_by_max_count, "{} more match", "{} more matches"),
+                rgy_engine::counted(cut_files.len(), "{} listed file", "{} listed files")
+            );
+        }
     }
 
     if count {

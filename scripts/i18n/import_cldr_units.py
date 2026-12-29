@@ -5,6 +5,7 @@ grammatical cases) for all 126 languages in `scripts/i18n/languages.json`.
 
 Run whenever upgrading CLDR:
     python3 scripts/i18n/import_cldr_units.py --cldr-main /path/to/cldr-units-full/package/main
+    python3 scripts/i18n/import_cldr_units.py --cldr-main ... --check   # verify, write nothing
 
 Writes `scripts/i18n/calc_vocab/cldr_units.json` so subsequent builds are 100% offline.
 """
@@ -17,6 +18,11 @@ import pathlib
 import re
 import sys
 import unicodedata
+
+# The line endings and the `--check` come from `build_locales.py`, for every
+# file this pipeline generates: one rule, written once.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from build_locales import emit  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LANGS_JSON = ROOT / "scripts" / "i18n" / "languages.json"
@@ -279,6 +285,7 @@ def extract_locale_units(units_json: pathlib.Path, locale_key: str) -> dict[str,
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--cldr-main", required=True, help="Path to cldr-units-full/package/main")
+    ap.add_argument("--check", action="store_true", help="Verify cldr_units.json matches; write nothing")
     args = ap.parse_args()
 
     cldr_main = pathlib.Path(args.cldr_main)
@@ -341,14 +348,11 @@ def main() -> int:
             else:
                 del unit_map[u]
 
-    OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
-    OUT_JSON.write_text(
-        json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
+    if emit({OUT_JSON: json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True) + "\n"}, args.check) != 0:
+        return 1
     total_aliases = sum(len(v) for m in result.values() for v in m.values())
     print(
-        f"CLDR import done: {direct_count} direct locales, {parent_inherited} via parent inheritance, "
+        f"CLDR import {'matches' if args.check else 'done'}: {direct_count} direct locales, {parent_inherited} via parent inheritance, "
         f"{len(missing)} missing ({missing}), {total_aliases} total normalized aliases "
         f"({conflict_count} intra-locale conflicts resolved) -> {OUT_JSON}"
     )

@@ -105,9 +105,8 @@ fn is_registered() -> bool {
             // file that is looked for and never found.
             false
         }
-        rgy_autostart::Platform::MacOs => {
-            rgy_autostart::macos::status(&rgy_autostart::home_dir(), &name).file
-        }
+        rgy_autostart::Platform::MacOs => rgy_autostart::home_dir()
+            .is_some_and(|home| rgy_autostart::macos::status(&home, &name).file),
         rgy_autostart::Platform::Unsupported => false,
     }
 }

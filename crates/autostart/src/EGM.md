@@ -39,6 +39,10 @@ the entry is called.
   `[lib.rs:pipe_name_for]`, `[lib.rs:pipe_name]`, `[lib.rs:home_dir]`,
   `[lib.rs:display_path]`, `[lib.rs:resolve_binary]`, `[lib.rs:find_daemon]`,
   `[lib.rs:find_launcher]`, `[lib.rs:is_executable]` — std helpers.
+- `[lib.rs:pub fn home_dir]`, `[lib.rs:pub fn no_home]` — the home directory
+  as an `Option`, and the sentence that says there is none.
+- `[lib.rs:struct Temp]` (tests only, behind the `std` feature) — the guard
+  that takes a test's folder away when it drops.
 - `[record.rs:Entries]`, `[record.rs:HEADER]`, `[record.rs:FILE_NAME]`,
   `[record.rs:parse]`, `[record.rs:render]` — the record itself;
   `[record.rs:path_in]`, `[record.rs:path]`, `[record.rs:read]`,
@@ -70,7 +74,8 @@ the entry is called.
   `[linux.rs:Linux::render]`, `[linux.rs:Linux::runs_commands]`,
   `[linux.rs:Linux::entry_args]`;
   `[linux.rs:detect]`, `[linux.rs:choose]`, `[linux.rs:unit_name]`,
-  `[linux.rs:config_home]`, `[linux.rs:Tools]`, `[linux.rs:State]`,
+  `[linux.rs:config_home]`, `[linux.rs:fn disarm_commands]`,
+  `[linux.rs:fn disarm_commands_if]`, `[linux.rs:Tools]`, `[linux.rs:State]`,
   `[linux.rs:Installed]`, `[linux.rs:STOP_PATIENCE]`;
   `[macos.rs:write_plist]`, `[macos.rs:load]`, `[macos.rs:launchctl]`,
   `[macos.rs:stop]`, `[macos.rs:wait_until_unloaded]`,
@@ -116,6 +121,21 @@ the entry is called.
 ## Invariants
 - `[lib.rs:no_std]` — `no_std` + `alloc`; `extern crate std` only behind
   `#[cfg(feature = "std")]`.
+- `[lib.rs:pub fn home_dir]` — a home that is not set, or is set to nothing,
+  is **no home**, and the tool says so before it touches anything:
+  `[main.rs:fn run]` answers `[lib.rs:pub fn no_home]` with exit 1, and
+  `--version` still answers. `home_dir` used to answer `.`, and the tool
+  then answered falsely about the machine: measured on Linux on
+  2026-12-26 with no `HOME`, `status` said "not registered" about a daemon
+  whose unit was registered, and `doctor` said to install — both with exit
+  0, both read from the folder the command ran in. On macOS the plist lives
+  under the home, so every path there is taken from the `Option`.
+  `[linux.rs:config_home]` falls back to `<home>/.config` by the same rule.
+- `[lib.rs:struct Temp]` — a test's folder goes with the test, however the
+  test ends: the guard removes it when it drops. Measured on Linux on
+  2026-12-26: one run of this crate's suite with `rgxy`'s and
+  `search-ui`'s left 60 folders in `/tmp` (328 → 388), and left none after
+  (425 → 425).
 - `[main.rs:install]` with `--launcher-only` registers the launcher ALONE:
   no daemon is looked for, none is registered, and the exit status is the
   launcher's own. It is for a daemon that is somebody else's — the Windows
@@ -145,6 +165,15 @@ the entry is called.
 - `[lib.rs:effective_args]` — a user-named `--root` or `--listen` wins over the
   tool's default.
 - `[linux.rs:Linux::entry_args]` — the four Linux forms that have NO journal
+  name the diagnostics file, and the systemd form names none: OpenRC's
+  `supervise-daemon`, a runit service with no log service, a SysV script and
+  a desktop session's entry all leave the daemon's standard error nowhere a
+  reader can find it, and a diagnostic nobody can read is a daemon that dies
+  quietly. Measured: with the old registration the real daemon ran and
+  nothing it said survived; with the file named, `searchd: rebuilding — no
+  index on disk` and `searchd: unknown argument --bogus` are in it. A
+  user-named `--log` wins, exactly as on Windows. The file sits beside the
+  socket the daemon binds, one per entry.
 - `[lib.rs:entry_paths]`, `[lib.rs:EntryPaths]`, `[lib.rs:passwd_entry]`,
   `[lib.rs:passwd_entry_in]`, `[lib.rs:process_user]`,
   `[lib.rs:daemon_user]` — whose paths an entry names. An install run by
@@ -167,15 +196,6 @@ the entry is called.
   this process creates nothing in them: the daemon makes its own socket
   directory (it always did, before the bind), and the scripts make the
   diagnostics directory as the account that will own it.
-  name the diagnostics file, and the systemd form names none: OpenRC's
-  `supervise-daemon`, a runit service with no log service, a SysV script and
-  a desktop session's entry all leave the daemon's standard error nowhere a
-  reader can find it, and a diagnostic nobody can read is a daemon that dies
-  quietly. Measured: with the old registration the real daemon ran and
-  nothing it said survived; with the file named, `searchd: rebuilding — no
-  index on disk` and `searchd: unknown argument --bogus` are in it. A
-  user-named `--log` wins, exactly as on Windows. The file sits beside the
-  socket the daemon binds, one per entry.
 - `[render.rs:openrc_script]`, `[render.rs:runit_run]`,
   `[render.rs:sysv_script]` — the scripts send the daemon's OWN streams to
   that file as well (`output_log`/`error_log`, `exec >> <log> 2>&1`,
@@ -348,6 +368,14 @@ the entry is called.
   runs nothing, so a test can never `rc-update add` on the machine running
   it. The filesystem half of an arming is not a command: the runit runlevel
   link is made either way.
+- `[linux.rs:Linux::remove]`, `[main.rs:fn uninstall_macos]` — the manager is
+  asked about an entry only when the entry's file is there in this tool's own
+  view: `systemctl --user disable` and `launchctl bootout gui/<uid>/<label>`
+  are answered by the session's manager, which reads the session's real paths
+  and not the environment this process was given. Measured on Linux on
+  2026-12-26: an uninstall run with a private HOME and XDG_CONFIG_HOME, where
+  no unit file of that name existed, printed "removed: nothing" and still
+  disabled the owner's real units.
 - `[render.rs:read_back_command]` — each script carries its command line a
   second time, as `# rgy-command:` in one canonical form, and that comment is
   what `[linux.rs:Linux::registered_command]` reads. The form its own manager
@@ -386,9 +414,17 @@ the entry is called.
   The release installs under `C:\Program Files`, so this is the ordinary
   path.
 
+- `[lib.rs:check_entry_name]` — an entry's name is a file's name and a unit's: ASCII letters, digits, `-`, `.` and `_`. Asked of a `--name` when it is written (`[main.rs:install]`), and never of a name that is already on the machine — `uninstall` and `status` must still find it.
+- `[render.rs:systemd_word]` / `[render.rs:systemd_path]` — systemd reads `%` as a specifier and `$` as a variable inside double quotes. Measured 2026-12-26 with systemd 262's own loader: `"/opt/%h/x"` came back as `/home/danalec/x` and `"/opt/%%h/x"` as `/opt/%h/x`. So a systemd command line doubles both, and nothing else does: a dinit `command` and the `# rgy-command:` line keep `[render.rs:quote_systemd]`.
+- `[render.rs:systemd_unit]` — `RestartPreventExitStatus=2`: exit 2 is "I cannot run as I was asked", and a restart is not the answer. Measured 2026-12-26: a unit whose daemon exited 2 at once was restarted 44,278 times in two and a half days.
+- `[main.rs:the_retrieval_index_is_built]` — the retrieval daemon is armed only for a store that has its generation pointer; for any other the report says so and names `rgy sync`.
+- `[linux.rs:runlevel_links]` — a link whose name is not text is nobody's, and not a panic. Measured 2026-12-26: the old expression answered "byte index 2 is not a char boundary".
 ## Side Effects
 - `[main.rs:install]`, `[main.rs:uninstall]` — write/remove systemd user units,
   launchd plists, Task Scheduler tasks and `HKCU\...\Run` values.
+- `[main.rs:install]`, `[main.rs:uninstall]` — the disable/stop commands of a
+  removal run only for an entry whose file is there in this tool's own view
+  (`[linux.rs:Linux::remove]`, `[main.rs:fn uninstall_macos]`).
 - `[main.rs:install]`, `[main.rs:uninstall]` — write/rewrite the record
   (`[record.rs:write]`) under the platform's cache directory, beside the
   daemon's index; the uninstall takes the file away when nothing is left in

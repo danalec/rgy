@@ -493,3 +493,4 @@
 505	yes
 506	(nothing)
 507	the rgy command needs arguments (e.g. /rgy status)
+508	the daemon was not stopped

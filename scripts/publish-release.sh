@@ -595,6 +595,7 @@ else
         "install.ps1|x86_64-windows.zip|^([[:space:]]*'x86_64-windows\.zip'[[:space:]]*=[[:space:]]*')[0-9A-Fa-f]{64}(')$|^[[:space:]]*'x86_64-windows\.zip'[[:space:]]*="
         "install.ps1|aarch64-windows.zip|^([[:space:]]*'aarch64-windows\.zip'[[:space:]]*=[[:space:]]*')[0-9A-Fa-f]{64}(')$|^[[:space:]]*'aarch64-windows\.zip'[[:space:]]*="
         "install.sh|x86_64-linux.tar.gz|^(expected_linux_x86_64=\")[0-9A-Fa-f]{64}(\")$|^expected_linux_x86_64="
+        "install.sh|x86_64-linux-musl.tar.gz|^(expected_linux_x86_64_musl=\")[0-9A-Fa-f]{64}(\")$|^expected_linux_x86_64_musl="
         "install.sh|aarch64-linux.tar.gz|^(expected_linux_aarch64=\")[0-9A-Fa-f]{64}(\")$|^expected_linux_aarch64="
         "install.sh|x86_64-apple-darwin.tar.gz|^(expected_macos_x86_64=\")[0-9A-Fa-f]{64}(\")$|^expected_macos_x86_64="
         "install.sh|aarch64-apple-darwin.tar.gz|^(expected_macos_aarch64=\")[0-9A-Fa-f]{64}(\")$|^expected_macos_aarch64="

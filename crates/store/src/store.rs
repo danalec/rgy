@@ -19,6 +19,7 @@
 use alloc::vec::Vec;
 
 use rgy_core::format::{SegmentKind, SegmentRef};
+use rgy_proto::endpoint::STORE_POINTER_FILE;
 
 use crate::manifest::{GenerationPointer, Manifest};
 use crate::segment::SegmentBuilder;
@@ -40,9 +41,10 @@ impl Layout {
         }
     }
 
-    /// The generation pointer file.
+    /// The generation pointer file. Its name is the protocol's, because
+    /// `rgy-autostart` asks whether the store was built by looking for it.
     pub fn pointer(&self) -> std::path::PathBuf {
-        self.root.join("GENERATION")
+        self.root.join(STORE_POINTER_FILE)
     }
 
     /// The directory of the generation manifests.

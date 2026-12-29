@@ -664,7 +664,7 @@ pub struct EntryPaths {
 pub fn entry_paths(user: &str) -> Result<EntryPaths, String> {
     if user == process_user() {
         return Ok(EntryPaths {
-            root: home_dir(),
+            root: home_dir().ok_or_else(no_home)?,
             cache: cache_dir(),
             mine: true,
         });
@@ -740,12 +740,27 @@ pub struct Stopped {
     pub notes: Vec<String>,
 }
 
-/// Returns the user's home directory from `USERPROFILE` (Windows) or `HOME` (Unix).
+/// The user's home directory, when there is one: `USERPROFILE` on Windows and `HOME` elsewhere.
+///
+/// A tool with no home has nowhere to put a login item and nothing true to say about
+/// one: with `HOME` unset, `status` used to answer "not registered" of a daemon that
+/// was registered and running, from the folder the tool was started in (measured on
+/// Linux on 2026-12-26). The answer is `None` now, and the caller says so.
 #[cfg(feature = "std")]
-pub fn home_dir() -> std::path::PathBuf {
+pub fn home_dir() -> Option<std::path::PathBuf> {
     std::env::var_os(home_key())
+        .filter(|v| !v.is_empty())
         .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from("."))
+}
+
+/// The sentence a caller says when there is no home: it names the variable, because
+/// that is the one thing the user can do something about.
+#[cfg(feature = "std")]
+pub fn no_home() -> String {
+    format!(
+        "there is no home directory: {} is not set, and the login items live in it",
+        home_key()
+    )
 }
 
 /// The environment variable that holds the user's home directory.
@@ -941,9 +956,69 @@ pub fn is_executable(path: &std::path::Path) -> bool {
 
 /// Splits an argument string on whitespace (no shell quoting or escaping).
 pub fn split_args(text: &str) -> Vec<String> {
-    text.split_whitespace()
-        .map(alloc::string::ToString::to_string)
-        .collect()
+    text.split_whitespace().map(ToString::to_string).collect()
+}
+
+/// Whether `name` can be an entry's name on every platform the tool
+/// writes one for.
+///
+/// The name is a file's name before it is anything else — `name.service`,
+/// `name.socket`, `name.desktop` — and systemd reads it as a unit name
+/// too. So: ASCII letters, digits, `-`, `.` and `_`; it starts with a
+/// letter, a digit or `_`, is at most 64 characters, and does not end in
+/// a dot (a `--name x.` made `x..service`). A slash would leave the
+/// folder the entry belongs to, and the rest is what systemd cannot
+/// load. Asked of a name when it is written, and of a name only then:
+/// an entry that is already on the machine under another kind of name
+/// must still be found by `uninstall` and `status`.
+pub fn check_entry_name(name: &str) -> Result<(), String> {
+    let said = || format!("`{name}` is not a name an entry can have");
+    if name.is_empty() {
+        return Err("the entry needs a name".to_string());
+    }
+    if name.len() > 64 {
+        return Err(format!("{}: it is longer than 64 characters", said()));
+    }
+    if !name.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_') {
+        return Err(format!(
+            "{}: it has to start with a letter, a digit or `_`",
+            said()
+        ));
+    }
+    if let Some(bad) = name
+        .chars()
+        .find(|c| !(c.is_ascii_alphanumeric() || matches!(c, '-' | '.' | '_')))
+    {
+        return Err(format!(
+            "{}: `{bad}` is not one of the letters, the digits, `-`, `.` and `_`",
+            said()
+        ));
+    }
+    if name.ends_with('.') {
+        return Err(format!("{}: it cannot end in a dot", said()));
+    }
+    Ok(())
+}
+
+/// A folder of a test's own, taken away when the test ends —
+/// however it ends.
+#[cfg(all(test, feature = "std"))]
+pub(crate) struct Temp(std::path::PathBuf);
+
+#[cfg(all(test, feature = "std"))]
+impl core::ops::Deref for Temp {
+    type Target = std::path::PathBuf;
+
+    fn deref(&self) -> &std::path::PathBuf {
+        &self.0
+    }
+}
+
+#[cfg(all(test, feature = "std"))]
+impl Drop for Temp {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
 }
 
 #[cfg(test)]
@@ -952,6 +1027,33 @@ mod tests {
     use alloc::string::ToString;
     use alloc::vec;
 
+    /// The name is a file's name and a unit's, on every platform at once.
+    #[test]
+    fn an_entry_name_is_a_file_name_and_a_unit_name() {
+        for good in ["rgy-searchd", "rgy_searchd", "rgy.searchd", "rgy2", "_rgy"] {
+            check_entry_name(good).unwrap_or_else(|why| panic!("{good} should be taken: {why}"));
+        }
+        for (bad, because) in [
+            ("", "needs a name"),
+            ("../escape", "has to start"),
+            ("a/b", "`/`"),
+            (".hidden", "has to start"),
+            ("-dash", "has to start"),
+            ("a b", "` `"),
+            ("buscaíndice", "`í`"),
+            ("rgy:searchd", "`:`"),
+            ("trailing.", "cannot end in a dot"),
+        ] {
+            let why = check_entry_name(bad).expect_err(bad);
+            assert!(why.contains(because), "{bad}: {why}");
+        }
+        assert!(
+            check_entry_name(&"a".repeat(65))
+                .unwrap_err()
+                .contains("64")
+        );
+        assert!(check_entry_name(&"a".repeat(64)).is_ok());
+    }
     #[cfg(all(test, feature = "std"))]
     #[test]
     fn the_passwd_entry_is_the_accounts_own_line() {
@@ -974,7 +1076,23 @@ mod tests {
     fn the_paths_of_the_processs_own_user_are_its_own() {
         let paths = super::entry_paths(&super::process_user()).expect("the paths are worked out");
         assert!(paths.mine, "the paths of this process's user are its own");
-        assert_eq!(paths.root, super::home_dir());
+        assert_eq!(
+            paths.root,
+            super::home_dir().expect("the test process has a home")
+        );
+    }
+
+    /// The no-home sentence names the variable, because that is the one
+    /// thing the user can do something about.
+    #[cfg(all(test, feature = "std"))]
+    #[test]
+    fn the_sentence_names_the_variable() {
+        let sentence = super::no_home();
+        if cfg!(windows) {
+            assert!(sentence.contains("USERPROFILE"), "{sentence}");
+        } else {
+            assert!(sentence.contains("HOME"), "{sentence}");
+        }
     }
 
     #[cfg(all(test, feature = "std"))]
@@ -1616,11 +1734,11 @@ mod tests {
     }
 
     #[cfg(feature = "std")]
-    fn temp_dir(tag: &str) -> std::path::PathBuf {
+    fn temp_dir(tag: &str) -> Temp {
         let dir = std::env::temp_dir().join(format!("rgy-autostart-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("a temporary directory");
-        dir
+        Temp(dir)
     }
 
     #[cfg(feature = "std")]
@@ -1645,8 +1763,6 @@ mod tests {
 
         let found = find_daemon_in(Some(&dir), None).expect("the daemon is found");
         assert_eq!(found.file_name(), Some(DAEMON_NAME.as_ref()));
-
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[cfg(feature = "std")]
@@ -1657,11 +1773,9 @@ mod tests {
         std::fs::write(&daemon, b"not really a daemon").expect("the file is there");
         make_runnable(&daemon);
 
-        let path = std::env::join_paths([&dir]).expect("the PATH is one entry");
+        let path = std::env::join_paths([dir.as_os_str()]).expect("the PATH is one entry");
         let found = find_daemon_in(None, Some(path.as_os_str())).expect("the daemon is found");
         assert_eq!(found.file_name(), Some(DAEMON_NAME.as_ref()));
-
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[cfg(feature = "std")]
@@ -1674,8 +1788,6 @@ mod tests {
 
         let err = find_daemon_in(Some(&dir), None).unwrap_err();
         assert!(err.contains("none on the PATH"), "{err}");
-
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[cfg(feature = "std")]
@@ -1686,7 +1798,5 @@ mod tests {
         assert!(err.contains("next to this tool"), "{err}");
         assert!(err.contains("none on the PATH"), "{err}");
         assert!(err.contains("--binary"), "{err}");
-
-        let _ = std::fs::remove_dir_all(&dir);
     }
 }

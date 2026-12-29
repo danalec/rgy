@@ -123,7 +123,7 @@ pub fn spawn_ephemeral_daemon(program: &Path, idle_timeout: &str) -> Result<(), 
     if !daemon.is_file() {
         return Err(format!("searchd not found beside {}", program.display()));
     }
-    let home = rgy_autostart::home_dir();
+    let home = rgy_autostart::home_dir().ok_or_else(rgy_autostart::no_home)?;
     let cache = rgy_autostart::cache_dir()
         .ok_or_else(|| "no cache directory for searchd socket".to_string())?;
     let sock = rgy_autostart::socket_path_in(&cache);

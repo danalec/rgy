@@ -19,7 +19,9 @@
         "aarch64-darwin"
       ];
 
-      # One release asset per platform. Pinned to the published rgy-v0.1.12 SRI hashes.
+      # One release asset per platform. Each digest is the archive's SHA-256 in
+      # SRI form (`sha256-` and the base64 of the 32 raw bytes), re-pinned from
+      # the release by .github/workflows/release.yml.
       assets = {
         x86_64-linux = {
           file = "rgy-v${version}-x86_64-linux.tar.gz";
@@ -89,7 +91,7 @@
               install -m755 "$f" "$out/bin/$f"
             done
             ln -s searchctl "$out/bin/rgy"
-            for f in README.md MANUAL.md FORMATS.md COPYING NOTICE LICENSE LICENSE-COMMERCIAL; do
+            for f in README.md MANUAL.md FORMATS.md PRIVACY.md COPYING NOTICE LICENSE LICENSE-COMMERCIAL; do
               if [ -f "$f" ]; then
                 install -m644 "$f" "$out/share/doc/rgy/$f"
               fi
@@ -156,7 +158,10 @@
             '';
             homepage = "https://github.com/danalec/rgy";
             changelog = "https://github.com/danalec/rgy/releases/tag/rgy-v${version}";
-            license = licenses.asl20;
+            # The binaries are published under the AGPL (the archive's LICENSE
+            # is its text). The commercial licence the author also offers is a
+            # contract with the author, not a licence a package carries.
+            license = licenses.agpl3Only;
             mainProgram = "searchctl";
             sourceProvenance = [ sourceTypes.binaryNativeCode ];
             platforms = platforms.unix;

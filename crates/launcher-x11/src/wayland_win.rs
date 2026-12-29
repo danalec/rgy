@@ -973,7 +973,17 @@ impl WlWindow {
             .conn
             .send(&Msg::new(surf, wl::wl_surface::COMMIT).finish());
 
-        // Bounded wait for initial configure (keeps show responsive even on quirky compositors).
+        // Bounded wait for the first configure, so that a slow compositor
+        // does not hold `show` for long. It is a wait and nothing more: a
+        // compositor that has not answered in 400 ms is not said to have
+        // answered. A buffer may be attached only to a configured surface,
+        // and both shell protocols name anything else `unconfigured_buffer`
+        // (xdg-shell: "Attaching a buffer to an unconfigured surface") — a
+        // protocol error, which is the compositor closing the connection.
+        // The wait used to set `configured` itself at the deadline, and the
+        // frame it then drew was that error. `configured` stays what the
+        // compositor said now; `repaint` holds the frame back until the
+        // configure comes, and the clock's next tick after it draws.
         let deadline = x::monotonic_ms().saturating_add(400);
         let mut events = Vec::new();
         while !self.configured && !self.conn.is_dead() {
@@ -985,7 +995,6 @@ impl WlWindow {
             }
             let now = x::monotonic_ms();
             if now >= deadline {
-                self.configured = true;
                 break;
             }
             let mut pfd = x::pollfd {
@@ -1858,10 +1867,17 @@ impl WlWindow {
         if let Some(offer) = self.sel_offer.as_ref() {
             if let Some(mime) = offer.text_mime {
                 let offer_id = offer.id;
+                // An owner that did not answer in time answered nothing:
+                // `None` is kept as that, and the paste falls through to
+                // `wl-paste` and asks again. The nothing used to be kept
+                // as an empty answer — "the clipboard has no text" — and
+                // every paste after it did nothing until the clipboard
+                // changed.
                 let bytes = self.receive_offer(offer_id, mime, 1024 * 1024, 250);
-                runtime::set_wayland_paste_cache(bytes.or_else(|| Some(Vec::new())));
+                runtime::set_wayland_paste_cache(bytes);
             } else {
-                // Selection owner advertised no text MIME types (e.g. image/files).
+                // The owner has no text to give at all (an image, files):
+                // that is an answer, and it is kept as one.
                 runtime::set_wayland_paste_cache(Some(Vec::new()));
             }
         } else {

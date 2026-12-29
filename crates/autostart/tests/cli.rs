@@ -83,6 +83,92 @@ fn status_reports_without_registering_anything() {
     assert!(stdout.contains("mechanism:"), "{stdout}");
 }
 
+/// A tool with no home says so and touches nothing.
+///
+/// Every login item lives in the home, so a tool that cannot find it has
+/// nothing true to say: with the home variable removed, `status` used to
+/// answer "not registered" of a daemon that was registered and running,
+/// from the folder it was started in (measured on Linux on 2026-12-26).
+/// The refusal comes before anything is looked at, so the folder the tool
+/// was started in stays empty.
+#[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
+#[test]
+fn a_tool_with_no_home_says_so_and_touches_nothing() {
+    let dir = std::env::temp_dir().join(format!("rgy-autostart-no-home-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("a private folder");
+    let home_key = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    let output = tool()
+        .arg("status")
+        .env_remove(home_key)
+        .current_dir(&dir)
+        .output()
+        .expect("the tool runs");
+    assert_eq!(output.status.code(), Some(1), "a tool with no home refuses");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("there is no home directory"),
+        "the reason has to say so: {stderr}"
+    );
+    assert!(
+        std::fs::read_dir(&dir)
+            .expect("the folder is readable")
+            .next()
+            .is_none(),
+        "the tool touched nothing: the folder is still empty"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// An uninstall that sees no entry asks the manager about nothing.
+///
+/// With a private home and config home, no unit file of the default names
+/// exists in the tool's view, so the answer is "removed: nothing" and the
+/// session's manager is not asked about the owner's real entries — it
+/// answers from the session's real paths, not from the environment this
+/// process was given (measured on Linux on 2026-12-26: an uninstall that
+/// saw no unit file still disabled the owner's units). Not run on Windows:
+/// a private home hides no task scheduler entry and no Run value, so the
+/// test would take the real machine's entries out.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[test]
+fn an_uninstall_that_sees_no_entry_asks_the_manager_about_nothing() {
+    let dir = std::env::temp_dir().join(format!("rgy-autostart-bare-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let home = dir.join("home");
+    let config = dir.join("config");
+    std::fs::create_dir_all(&home).expect("a private home");
+    std::fs::create_dir_all(&config).expect("a private config home");
+    let output = tool()
+        .arg("uninstall")
+        .env("HOME", &home)
+        .env("XDG_CONFIG_HOME", &config)
+        .current_dir(&dir)
+        .output()
+        .expect("the tool runs");
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "an uninstall that sees no entry answers 0"
+    );
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains("removed: nothing"),
+        "nothing was in view, so nothing was removed: {stdout}"
+    );
+    for folder in [&home, &config] {
+        assert!(
+            std::fs::read_dir(folder)
+                .expect("the folder is readable")
+                .next()
+                .is_none(),
+            "the tool touched nothing: {} is still empty",
+            folder.display()
+        );
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// The doctor answers without touching the machine.
 ///
 /// It is the command a user runs when something is not working, so it

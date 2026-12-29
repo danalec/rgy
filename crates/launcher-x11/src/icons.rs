@@ -587,12 +587,17 @@ impl Icon {
                     pixels.push(0);
                     continue;
                 }
-                let _ = n;
+                // `0xRRGGBBAA`, which is what [`Icon`] says it holds and
+                // what the blit reads. MEASURED on the CachyOS box on
+                // 2026-12-25: packed as `0xAARRGGBB` instead, an opaque
+                // pixel of (0x10, 0x20, 0x30) was drawn as `0x30ff1020` —
+                // the blue channel as the opacity and the opacity as red —
+                // and every icon of the default style was a red-tinted ghost.
                 pixels.push(
-                    ((a / n) << 24)
-                        | (((r / a) & 0xff) << 16)
-                        | (((g / a) & 0xff) << 8)
-                        | ((b / a) & 0xff),
+                    (((r / a) & 0xff) << 24)
+                        | (((g / a) & 0xff) << 16)
+                        | (((b / a) & 0xff) << 8)
+                        | ((a / n) & 0xff),
                 );
             }
         }
@@ -606,6 +611,14 @@ impl Icon {
 /// icon at all (a FIFO, a device, a huge file) cannot swallow memory. The
 /// answer is `None` on any refusal, which is the same answer as a missing
 /// file.
+///
+/// The open does not wait, and neither does a read: a FIFO is opened
+/// only when a writer comes to the other end of it, and the icon is read
+/// on the thread that draws. MEASURED on the CachyOS box on 2026-12-25:
+/// with a FIFO where an icon's name was, `read_file` was still waiting
+/// after three seconds, and nothing was ever coming to the FIFO's other
+/// end. With `O_NONBLOCK` the open answers at once and the read says
+/// there is nothing.
 fn read_file(path: &str) -> Option<Vec<u8>> {
     const CAP: usize = 512 * 1024;
     let mut c_path: Vec<u8> = Vec::with_capacity(path.len() + 1);
@@ -614,7 +627,7 @@ fn read_file(path: &str) -> Option<Vec<u8>> {
     // SAFETY: the path is NUL-terminated and the descriptor is closed on
     // every path out of here.
     unsafe {
-        let fd = crate::x::open(c_path.as_ptr().cast(), 0);
+        let fd = crate::x::open(c_path.as_ptr().cast(), crate::x::O_NONBLOCK);
         if fd < 0 {
             return None;
         }
@@ -717,7 +730,8 @@ mod tests {
     }
 
     /// A 2x2 RGBA image scales to sixteen squares of its own colour,
-    /// weighted by coverage.
+    /// weighted by coverage — packed the way the blit reads them,
+    /// `0xRRGGBBAA`.
     #[test]
     fn scaling_average_keeps_a_solid_colour_solid() {
         let rgba = Rgba {
@@ -728,8 +742,31 @@ mod tests {
         let icon = Icon::from_rgba(&rgba);
         assert_eq!(icon.pixels.len(), (ICON_SIZE * ICON_SIZE) as usize);
         for px in &icon.pixels {
-            assert_eq!(*px, 0xff10_2030, "a solid icon stays one colour");
+            assert_eq!(*px, 0x1020_30ff, "a solid icon stays one colour");
         }
+    }
+
+    /// A partly covered pixel keeps its own alpha in the LOW byte, so a
+    /// partly transparent icon fades instead of tinting.
+    ///
+    /// A 3x3 source is a fractional scale — sixteen does not divide three —
+    /// so the output pixel at (5, 5) covers the four source pixels at the
+    /// top left, of which one is opaque: the colour is that one's and the
+    /// alpha is a quarter.
+    #[test]
+    fn a_partly_covered_pixel_keeps_its_alpha_where_the_blit_reads_it() {
+        let mut bytes = [0u8; 3 * 3 * 4];
+        bytes[..4].copy_from_slice(&[0x10, 0x20, 0x30, 0xff]);
+        let icon = Icon::from_rgba(&Rgba {
+            width: 3,
+            height: 3,
+            bytes: bytes.to_vec(),
+        });
+        assert_eq!(
+            icon.pixels[5 * ICON_SIZE as usize + 5],
+            0x1020_303f,
+            "a quarter of the coverage, all of the colour"
+        );
     }
 
     /// A fully transparent icon stays transparent rather than turning black.
@@ -762,5 +799,45 @@ mod tests {
         let raw_rgba = [1u8, 100, 110, 120, 255, 10, 20, 30, 0];
         let decoded_rgba = unfilter(&raw_rgba, 8, 1, 4).expect("valid rgba unfilter");
         assert_eq!(decoded_rgba, vec![100, 110, 120, 255, 110, 130, 150, 255]);
+    }
+
+    /// An icon's name on a FIFO is not an icon, and reading it waits for
+    /// nobody.
+    ///
+    /// A FIFO is opened only when a writer comes to its other end. The
+    /// read used to be the plain one, so a FIFO under an icon's name held
+    /// the thread that draws for as long as no writer came — forever.
+    /// MEASURED on the CachyOS box on 2026-12-25: `read_file` was still
+    /// waiting after three seconds. The read is asked on a thread of its
+    /// own here, so that the wait, should it come back, fails the test
+    /// instead of hanging the suite.
+    #[test]
+    fn a_fifo_under_an_icons_name_is_not_an_icon_and_waits_for_nobody() {
+        let root = std::env::temp_dir().join(format!("rgy-icons-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let fifo = root.join("document.png");
+        assert!(
+            std::process::Command::new("mkfifo")
+                .arg(&fifo)
+                .status()
+                .unwrap()
+                .success(),
+            "the FIFO is made"
+        );
+        let path: alloc::string::String = fifo.to_str().unwrap().into();
+        let (said, heard) = std::sync::mpsc::channel::<Option<Vec<u8>>>();
+        std::thread::spawn(move || {
+            let _ = said.send(read_file(&path));
+        });
+        let started = std::time::Instant::now();
+        let answer = heard.recv_timeout(std::time::Duration::from_secs(5));
+        let held = started.elapsed();
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(
+            answer,
+            Ok(None),
+            "a FIFO nobody writes is not an icon; the read held the thread {held:?}"
+        );
     }
 }

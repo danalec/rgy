@@ -36,6 +36,15 @@ pub const SOCKET_NAME: &str = "searchd.sock";
 /// that cannot trust the answer.
 pub const RETRIEVAL_SOCKET_NAME: &str = "rgy-retrieve.sock";
 
+/// The file the retrieval store names its current generation by, inside
+/// the store's root (`rgy_store::Layout::pointer`).
+///
+/// One name, in one place, for the program that writes the store and the
+/// tool that asks whether there is one to serve: the store is built when
+/// the file is there, and `rgy-autostart` arms no daemon for a store that
+/// was never built.
+pub const STORE_POINTER_FILE: &str = "GENERATION";
+
 /// The name of the named pipe the retrieval daemon listens on, for a user.
 ///
 /// The same rule as the name daemon's pipe: the pipe namespace belongs to
@@ -130,9 +139,18 @@ pub fn pipe_name() -> String {
 /// The directory the platform keeps its cache in, given the environment.
 ///
 /// The same shape the daemon's own index uses (`name-core`'s
-/// `persist::cache_dir_from`): `XDG_CACHE_HOME` when it is set, else
-/// `~/.cache` on Linux and `~/Library/Caches` on macOS; Windows keeps
-/// `%LOCALAPPDATA%`, and `%USERPROFILE%\AppData\Local` when that is unset.
+/// `persist::cache_dir_from`): `XDG_CACHE_HOME` when it is set to an
+/// absolute folder, else `~/.cache` on Linux and `~/Library/Caches` on
+/// macOS; Windows keeps `%LOCALAPPDATA%`, and `%USERPROFILE%\AppData\Local`
+/// when that is unset.
+///
+/// A value that is not absolute is ignored, as the XDG base directory
+/// specification says: a relative folder would put the index and the socket
+/// under whatever folder the program was started in, and a daemon started
+/// from one folder would be invisible to a client started from another.
+/// Measured on 2026-12-26 with `XDG_CACHE_HOME=relcache`: the index landed
+/// in `a/relcache/rgy/` when the command ran from folder `a`, and a second
+/// one under `b/` when it ran from folder `b`.
 ///
 /// The socket goes in the same place, so the daemon's index and the socket
 /// the clients reach it through are in one directory.
@@ -146,8 +164,11 @@ pub fn cache_dir_from(
     home: Option<&std::ffi::OsStr>,
     local: Option<&std::ffi::OsStr>,
 ) -> Option<std::path::PathBuf> {
-    let some =
-        |v: Option<&std::ffi::OsStr>| v.filter(|s| !s.is_empty()).map(std::path::PathBuf::from);
+    let some = |v: Option<&std::ffi::OsStr>| {
+        v.filter(|s| !s.is_empty())
+            .map(std::path::PathBuf::from)
+            .filter(|path| path.is_absolute())
+    };
     if cfg!(windows) {
         return some(local).or_else(|| some(home).map(|h| h.join("AppData").join("Local")));
     }
@@ -272,12 +293,16 @@ impl core::fmt::Display for SocketPathError {
 /// long as they like. The home's own cache is `~/.cache` on Linux and
 /// `~/Library/Caches` on macOS, and it belongs to the user alone — a
 /// socket in a folder another local user can write to is a socket another
-/// local user can take.
+/// local user can take. A home that is not absolute is ignored too: a
+/// relative home would put the short socket under whatever folder the
+/// process was started in, and a daemon started from one folder would be
+/// invisible to a client started from another.
 #[cfg(feature = "std")]
 pub fn private_cache_dir_from(home: Option<&std::ffi::OsStr>) -> Option<std::path::PathBuf> {
     let home = home
         .filter(|s| !s.is_empty())
-        .map(std::path::PathBuf::from)?;
+        .map(std::path::PathBuf::from)
+        .filter(|path| path.is_absolute())?;
     if cfg!(target_os = "macos") {
         Some(home.join("Library").join("Caches"))
     } else {
@@ -496,9 +521,9 @@ mod tests {
     /// and the index live in one directory, and a daemon that wrote its
     /// index somewhere else would be a daemon nobody finds.
     ///
-    /// The rule is the same on every platform: `XDG_CACHE_HOME` wins when
-    /// it is set, and only the fallback differs (`~/.cache` on Linux,
-    /// `~/Library/Caches` on macOS, `%LOCALAPPDATA%` on Windows).
+    /// The rule is the same on every platform: an absolute `XDG_CACHE_HOME`
+    /// wins when it is set, and only the fallback differs (`~/.cache` on
+    /// Linux, `~/Library/Caches` on macOS, `%LOCALAPPDATA%` on Windows).
     #[cfg(feature = "std")]
     #[test]
     fn the_cache_directory_is_the_one_the_index_uses() {
@@ -509,7 +534,9 @@ mod tests {
         let xdg = Some(OsStr::new("/xdg"));
         if cfg!(windows) {
             // Windows keeps `%LOCALAPPDATA%`, and `%USERPROFILE%\AppData\Local`
-            // when that is unset.
+            // when that is unset. The home is absolute on Windows here:
+            // `/home/u` is not, and a value that is not absolute is ignored.
+            let home = Some(OsStr::new("C:/Users/u"));
             assert_eq!(
                 cache_dir_from(xdg, home, Some(OsStr::new("C:/Local"))),
                 Some(std::path::PathBuf::from("C:/Local"))
@@ -517,15 +544,16 @@ mod tests {
             assert_eq!(
                 cache_dir_from(xdg, home, None),
                 Some(
-                    std::path::PathBuf::from("/home/u")
+                    std::path::PathBuf::from("C:/Users/u")
                         .join("AppData")
                         .join("Local")
                 )
             );
         } else {
-            // `XDG_CACHE_HOME` wins when it is set, on every platform: the
-            // macOS branch of the rule is the fallback, not a way to keep
-            // the home's cache when the environment names another one.
+            // An absolute `XDG_CACHE_HOME` wins when it is set, on every
+            // platform: the macOS branch of the rule is the fallback, not a
+            // way to keep the home's cache when the environment names
+            // another one.
             assert_eq!(
                 cache_dir_from(xdg, home, None),
                 Some(std::path::PathBuf::from("/xdg")),
@@ -545,6 +573,116 @@ mod tests {
                 "the home's own cache is the fallback"
             );
         }
+    }
+
+    /// A relative folder is ignored, as the XDG base directory specification
+    /// says: it would resolve against whatever folder the process was
+    /// started in, so the home's own cache is used instead.
+    #[cfg(feature = "std")]
+    #[cfg(not(windows))]
+    #[test]
+    fn a_relative_folder_is_ignored_and_the_home_is_used() {
+        use std::ffi::OsStr;
+        let got = cache_dir_from(
+            Some(OsStr::new("relcache")),
+            Some(OsStr::new("/home/tester")),
+            None,
+        );
+        // The two non-Windows platforms are told apart the way the test
+        // above tells them apart.
+        let fallback = if cfg!(target_os = "macos") {
+            std::path::PathBuf::from("/home/tester")
+                .join("Library")
+                .join("Caches")
+        } else {
+            std::path::PathBuf::from("/home/tester").join(".cache")
+        };
+        assert_eq!(
+            got,
+            Some(fallback),
+            "a relative XDG_CACHE_HOME is ignored and the home's cache is used"
+        );
+    }
+
+    /// The same on Windows, where the variable is `%LOCALAPPDATA%`: a
+    /// relative one is ignored and the profile's own `AppData/Local` is
+    /// used.
+    #[cfg(feature = "std")]
+    #[cfg(windows)]
+    #[test]
+    fn a_relative_folder_is_ignored_and_the_home_is_used() {
+        use std::ffi::OsStr;
+        assert_eq!(
+            cache_dir_from(
+                None,
+                Some(OsStr::new("C:/Users/tester")),
+                Some(OsStr::new("rellocal"))
+            ),
+            Some(
+                std::path::PathBuf::from("C:/Users/tester")
+                    .join("AppData")
+                    .join("Local")
+            )
+        );
+    }
+
+    /// A relative home is no folder at all, on every platform: the home goes
+    /// through the same rule and is read alone, before anything is joined
+    /// onto it, so a value that is not absolute is ignored there too.
+    #[cfg(feature = "std")]
+    #[test]
+    fn a_relative_home_is_no_folder_at_all() {
+        use std::ffi::OsStr;
+        assert!(
+            cache_dir_from(None, Some(OsStr::new("relative-home")), None).is_none(),
+            "a relative home is not a folder a program can find again"
+        );
+    }
+
+    /// An absolute folder still wins: the "XDG_CACHE_HOME wins" idea of the
+    /// test above, pinned to a value the rule keeps.
+    #[cfg(feature = "std")]
+    #[cfg(not(windows))]
+    #[test]
+    fn an_absolute_folder_still_wins() {
+        use std::ffi::OsStr;
+        assert_eq!(
+            cache_dir_from(
+                Some(OsStr::new("/xdg/cache")),
+                Some(OsStr::new("/home/tester")),
+                None
+            ),
+            Some(std::path::PathBuf::from("/xdg/cache")),
+            "an absolute XDG_CACHE_HOME wins over the home's own cache"
+        );
+    }
+
+    /// A relative home is no private folder: it would resolve against
+    /// whatever folder the process was started in, so the short socket
+    /// path would move with the working directory. An absolute home is
+    /// still kept.
+    #[cfg(feature = "std")]
+    #[test]
+    fn a_relative_home_is_no_private_folder() {
+        use std::ffi::OsStr;
+        assert!(
+            private_cache_dir_from(Some(OsStr::new("relative-home"))).is_none(),
+            "a relative home is not a folder a program can find again"
+        );
+        let home = if cfg!(windows) {
+            OsStr::new("C:/Users/tester")
+        } else {
+            OsStr::new("/home/tester")
+        };
+        let got = private_cache_dir_from(Some(home)).expect("an absolute home is kept");
+        let expected = if cfg!(target_os = "macos") {
+            std::path::PathBuf::from("/home/tester/Library/Caches")
+        } else if cfg!(windows) {
+            std::path::PathBuf::from("C:/Users/tester/.cache")
+        } else {
+            std::path::PathBuf::from("/home/tester/.cache")
+        };
+        assert_eq!(got, expected, "an absolute home is kept as it was");
     }
 
     /// A path longer than every platform's limit.

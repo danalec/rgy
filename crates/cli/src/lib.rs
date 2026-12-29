@@ -42,7 +42,7 @@ pub mod saved;
 
 pub use args::{
     CliError, Command, Mode, ModelAction, Opts, SavedAction, StarsAction, SyncAction, TvAction,
-    clamp_limit, parse, usage,
+    clamp_limit, parse, parse_size, usage,
 };
 pub use models::{Installed, Models, Scope};
 pub use render::RenderedHit;

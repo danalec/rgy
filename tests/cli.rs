@@ -894,6 +894,128 @@ fn the_sealed_index_does_not_hold_the_text_on_the_disk() {
     assert!(checked > 0, "there were files to check");
 }
 
+/// A second index of the same user does not take the first one's key.
+///
+/// The kernel keeps one key of the product's per user, under one
+/// description, and `key init` used to mint a fresh secret over it.
+/// MEASURED on the CachyOS box on 2026-12-25: index A was sealed, synced
+/// and answering; `key init` of index B, under another index root,
+/// answered 0; and A's query answered `the sealed bytes did not verify`.
+/// The second index names the key the kernel already holds now.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_second_index_does_not_take_the_first_ones_key() {
+    let dir = fixture_dir("sealed3");
+    std::fs::write(dir.path().join("a.md"), "the idmap config maps posix ids\n").unwrap();
+    let root = dir.path().to_str().unwrap();
+    let first = fixture_dir("sealed3-cache");
+    let second = fixture_dir("sealed3-other");
+
+    let (code, _, err) = run_in_cache(&searchctl(), &["key", "init", "--root", root], first.path());
+    assert_eq!(code, 0, "the first index's key is created; stderr={err}");
+    let (code, _, err) = run_in_cache(&searchctl(), &["sync", "--root", root], first.path());
+    assert_eq!(code, 0, "the sync must succeed; stderr={err}");
+    let (code, out, err) = run_in_cache(
+        &searchctl(),
+        &["--lexical", "idmap", "--root", root],
+        first.path(),
+    );
+    assert_eq!(code, 0, "the query must answer; stderr={err}");
+    assert!(out.contains("a.md"), "got {out}");
+
+    let (code, _, err) = run_in_cache(
+        &searchctl(),
+        &["key", "init", "--root", root],
+        second.path(),
+    );
+    assert_eq!(code, 0, "the second index's key is created; stderr={err}");
+
+    let (code, out, err) = run_in_cache(
+        &searchctl(),
+        &["--lexical", "idmap", "--root", root],
+        first.path(),
+    );
+    assert_eq!(
+        code, 0,
+        "the first index must still answer: the second took nothing from it; stderr={err}"
+    );
+    assert!(out.contains("a.md"), "got {out}");
+}
+
+/// A key the kernel lost is made again, and the index is built again.
+///
+/// The reboot's shape: the kernel's keyring is memory (`keyrings(7)`), so
+/// the id a key file carries names nothing after the next boot, and the
+/// reader used to be told `Required key not available` with no way back
+/// — `key init` refused while the dead material sat there. The test
+/// writes that state by hand, with a serial the kernel handed out to
+/// nobody, because the key on the machine that runs the suite may be the
+/// product's own.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_key_the_kernel_lost_is_made_again_and_the_index_is_built_again() {
+    let dir = fixture_dir("sealed4");
+    std::fs::write(dir.path().join("a.md"), "the idmap config maps posix ids\n").unwrap();
+    let root = dir.path().to_str().unwrap();
+    let cache = fixture_dir("sealed4-cache");
+
+    let (code, out, err) = run_in_cache(&searchctl(), &["key", "--root", root], cache.path());
+    assert_eq!(code, 0, "the key status must answer; stderr={err}");
+    assert!(
+        out.contains("not sealed"),
+        "a fresh index is not sealed; got {out}"
+    );
+    let (code, out, err) =
+        run_in_cache(&searchctl(), &["key", "init", "--root", root], cache.path());
+    assert_eq!(code, 0, "the key must be created; stderr={err}");
+    assert!(out.contains("held by"), "the keyring route; got {out}");
+    let (code, _, err) = run_in_cache(&searchctl(), &["sync", "--root", root], cache.path());
+    assert_eq!(code, 0, "the sync must succeed; stderr={err}");
+
+    // The reboot.
+    let file = cache.path().join("key.salt");
+    let mut bytes = std::fs::read(&file).unwrap();
+    bytes[16..20].copy_from_slice(&i32::MAX.to_le_bytes());
+    std::fs::write(&file, &bytes).unwrap();
+
+    let (code, out, err) = run_in_cache(&searchctl(), &["key", "--root", root], cache.path());
+    assert_eq!(code, 0, "the key status must answer; stderr={err}");
+    assert!(
+        out.contains("no longer holds") && out.contains("rgy key init"),
+        "the status must say what became of the key and the way back; got {out}"
+    );
+    let (code, _, err) = run_in_cache(
+        &searchctl(),
+        &["--lexical", "idmap", "--root", root],
+        cache.path(),
+    );
+    assert_ne!(code, 0, "a sealed index whose key is gone must not answer");
+    assert!(
+        err.contains("no longer holds") && err.contains("rgy key init"),
+        "the error must say what became of the key and the way back; got {err}"
+    );
+
+    let (code, out, err) =
+        run_in_cache(&searchctl(), &["key", "init", "--root", root], cache.path());
+    assert_eq!(
+        code, 0,
+        "the key is made again over the dead material; stderr={err}"
+    );
+    assert!(
+        out.contains("rgy sync"),
+        "and the way on is said; got {out}"
+    );
+    let (code, _, err) = run_in_cache(&searchctl(), &["sync", "--root", root], cache.path());
+    assert_eq!(code, 0, "the index is built again; stderr={err}");
+    let (code, out, err) = run_in_cache(
+        &searchctl(),
+        &["--lexical", "idmap", "--root", root],
+        cache.path(),
+    );
+    assert_eq!(code, 0, "the query answers again; stderr={err}");
+    assert!(out.contains("a.md"), "got {out}");
+}
+
 #[test]
 fn the_saved_searches_and_the_history_work_as_the_design_says() {
     let dir = fixture_dir("saved3");
@@ -2885,4 +3007,338 @@ fn retrieval_indexes_a_starred_file_on_demand_without_manual_sync() {
         out.contains("bookmark.txt"),
         "the starred file outside root must answer; got {out}"
     );
+}
+
+#[test]
+fn content_search_reads_past_800_files_and_reports_limit_omissions() {
+    let dir = fixture_dir("content-1000-files");
+    for i in 0..1000usize {
+        std::fs::write(dir.join(format!("m{i:04}.txt")), format!("line x_{i:04}\n")).unwrap();
+    }
+    let root = dir.to_str().unwrap();
+
+    // --limit 100000 must list all 1,000 matching files (no silent 800-file cap).
+    let (code, out, err) = run(
+        &searchctl(),
+        &["--root", root, "--limit", "100000", "grep:x_"],
+    );
+    assert_eq!(code, 0, "must match; stderr={err}");
+    assert_eq!(
+        out.lines().count(),
+        1000,
+        "all 1000 matching files must be listed; stderr={err}"
+    );
+    assert!(
+        !err.contains("stopped at --limit"),
+        "complete listing must not claim limit stop; stderr={err}"
+    );
+
+    // --count must report all 1,000 matches (no silent 800-file cap).
+    let (code, out, err) = run(&searchctl(), &["--root", root, "--count", "grep:x_"]);
+    assert_eq!(code, 0, "count must succeed; stderr={err}");
+    assert_eq!(out.trim(), "1000", "count must be 1000; got {out}");
+
+    // Default --limit 50 must report omitted candidate files on stderr.
+    let (code, out, err) = run(&searchctl(), &["--root", root, "grep:x_"]);
+    assert_eq!(code, 0, "default limit must succeed; stderr={err}");
+    assert_eq!(out.lines().count(), 50);
+    assert!(
+        err.contains("stopped at --limit 50") && err.contains("950 candidate files not read"),
+        "default limit must report unread candidates on stderr; stderr={err}"
+    );
+}
+
+#[test]
+fn content_search_reports_oversized_plain_and_pdf_files_and_honors_max_filesize() {
+    let dir = fixture_dir("content-oversized");
+    let marker = "OVERSIZED_MARKER_4242";
+    let mut big_txt = vec![b'a'; (1 << 20) + 256];
+    big_txt.extend_from_slice(format!("\n{marker}\n").as_bytes());
+    std::fs::write(dir.join("big.txt"), &big_txt).unwrap();
+
+    // Build a minimal valid PDF with marker in an ASCIIHexDecode stream, padded past 1 MiB.
+    let content = format!("BT /F1 12 Tf 14.4 TL ET\nBT 1 0 0 1 100 750 Tm ({marker}) Tj T* ET\n");
+    let mut hex = String::with_capacity(content.len() * 2 + 1);
+    for b in content.bytes() {
+        hex.push_str(&format!("{b:02X}"));
+    }
+    hex.push('>');
+    let mut pdf = Vec::new();
+    pdf.extend_from_slice(b"%PDF-1.4\n");
+    while pdf.len() <= (1 << 20) + 4096 {
+        pdf.extend_from_slice(b"% pdf comment padding past 1 MiB\n");
+    }
+    let mut offs = Vec::new();
+    let mut add = |body: &[u8]| {
+        offs.push(pdf.len());
+        pdf.extend_from_slice(body);
+    };
+    add(b"1 0 obj\n<< /F1 2 0 R >>\nendobj\n");
+    add(b"2 0 obj\n<< /BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font >>\nendobj\n");
+    add(b"3 0 obj\n<< /Contents 4 0 R /MediaBox [ 0 0 595 842 ] /Parent 5 0 R /Resources << /Font 1 0 R >> /Type /Page >>\nendobj\n");
+    let stream_obj = format!(
+        "4 0 obj\n<< /Filter /ASCIIHexDecode /Length {} >>\nstream\n{hex}\nendstream\nendobj\n",
+        hex.len()
+    );
+    add(stream_obj.as_bytes());
+    add(b"5 0 obj\n<< /Count 1 /Kids [ 3 0 R ] /Type /Pages >>\nendobj\n");
+    add(b"6 0 obj\n<< /Pages 5 0 R /Type /Catalog >>\nendobj\n");
+    let xref = pdf.len();
+    pdf.extend_from_slice(format!("xref\n0 {}\n0000000000 65535 f \n", offs.len() + 1).as_bytes());
+    for off in &offs {
+        pdf.extend_from_slice(format!("{off:010} 00000 n \n").as_bytes());
+    }
+    pdf.extend_from_slice(
+        format!(
+            "trailer\n<< /Size {} /Root 6 0 R >>\nstartxref\n{xref}\n%%EOF\n",
+            offs.len() + 1
+        )
+        .as_bytes(),
+    );
+    std::fs::write(dir.join("big.pdf"), &pdf).unwrap();
+
+    let root = dir.to_str().unwrap();
+
+    // Default 1 MiB cap must NOT skip silently — stderr must report both files.
+    let (code, out, err) = run(&searchctl(), &["--root", root, &format!("grep:{marker}")]);
+    assert_eq!(
+        code, 1,
+        "oversized files skipped by default; stdout={out} stderr={err}"
+    );
+    assert!(
+        err.contains("2 files over 1 MiB not read (--max-filesize)"),
+        "stderr must report oversized files; stderr={err}"
+    );
+
+    // Raising --max-filesize finds both the plain file and the PDF text layer.
+    let (code, out, err) = run(
+        &searchctl(),
+        &[
+            "--root",
+            root,
+            "--max-filesize",
+            "2M",
+            &format!("grep:{marker}"),
+        ],
+    );
+    assert_eq!(code, 0, "must match with --max-filesize 2M; stderr={err}");
+    assert!(out.contains("big.txt"), "must find big.txt; stdout={out}");
+    assert!(out.contains("big.pdf"), "must find big.pdf; stdout={out}");
+    assert!(
+        !err.contains("not read (--max-filesize)"),
+        "no oversized warning when cap covers all files; stderr={err}"
+    );
+
+    // --max-filesize 0 (unlimited) + --count counts both.
+    let (code, out, err) = run(
+        &searchctl(),
+        &[
+            "--root",
+            root,
+            "--max-filesize",
+            "0",
+            "--count",
+            &format!("grep:{marker}"),
+        ],
+    );
+    assert_eq!(code, 0, "unlimited count must succeed; stderr={err}");
+    assert_eq!(out.trim(), "2", "count must be 2; got {out}");
+}
+
+#[test]
+fn content_search_long_minified_line_shows_matches_past_400_and_multiple_hits() {
+    let dir = fixture_dir("content-long-line");
+    let mut json = String::from("[");
+    for i in 0..150usize {
+        if i > 0 {
+            json.push(',');
+        }
+        json.push_str(&format!(
+            r#"{{"id":{i:03},"pad":"{}","tag":"mini_{i:03}"}}"#,
+            "q".repeat(160)
+        ));
+    }
+    json.push(']');
+    std::fs::write(dir.join("data.json"), &json).unwrap();
+    let root = dir.to_str().unwrap();
+
+    // Default listing shows 5 match-centered snippets with [col N] and reports --max-count omission.
+    let (code, out, err) = run(&searchctl(), &["--root", root, "grep:mini_"]);
+    assert_eq!(code, 0, "must match; stderr={err}");
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(
+        lines.len(),
+        5,
+        "default --max-count 5 emits 5 snippets; stdout={out}"
+    );
+    for l in &lines {
+        assert!(
+            l.contains("[col ") && l.contains("mini_"),
+            "snippet must show col + match: {l}"
+        );
+    }
+    assert!(
+        err.contains("more matches in 1 listed file (--max-count 5)"),
+        "must report exact omitted matches on stderr; stderr={err}"
+    );
+
+    // With --max-count 0 --limit 1000 --max-columns 120, every single mini_000..mini_149 is visible.
+    let (code, out, err) = run(
+        &searchctl(),
+        &[
+            "--root",
+            root,
+            "--max-count",
+            "0",
+            "--limit",
+            "1000",
+            "--max-columns",
+            "120",
+            "grep:mini_",
+        ],
+    );
+    assert_eq!(code, 0, "unlimited snippets must succeed; stderr={err}");
+    for i in 0..150usize {
+        let tok = format!("mini_{i:03}");
+        assert!(out.contains(&tok), "missing {tok} in output");
+    }
+    assert!(
+        !err.contains("more match"),
+        "complete snippet output must not report omissions; stderr={err}"
+    );
+}
+
+#[test]
+fn content_search_or_alternatives_deduplicate_caps_and_omissions() {
+    let dir = fixture_dir("content-or-dedup");
+    std::fs::write(
+        dir.join("a.txt"),
+        "needle one\nneedle two\npin one\npin two\nneedle pin both\n",
+    )
+    .unwrap();
+    // Add one oversized file to verify OR alternatives do not count it twice.
+    let big = vec![b'z'; (1 << 20) + 128];
+    std::fs::write(dir.join("big.log"), &big).unwrap();
+    let root = dir.to_str().unwrap();
+
+    // 1. --max-count 2 across OR alternatives must NEVER print more than 2 lines per file.
+    let (code, out, err) = run(
+        &searchctl(),
+        &["--root", root, "--max-count", "2", "grep:needle | grep:pin"],
+    );
+    assert_eq!(code, 0, "OR listing must succeed; stderr={err}");
+    assert_eq!(
+        out.lines().count(),
+        2,
+        "--max-count 2 must apply per file across alternatives; stdout={out}"
+    );
+    assert!(
+        err.contains("more matches in 1 listed file (--max-count 2)"),
+        "must report omitted matches for listed file; stderr={err}"
+    );
+    assert!(
+        err.contains("1 file over 1 MiB not read (--max-filesize)"),
+        "oversized file must be deduplicated across alternatives; stderr={err}"
+    );
+
+    // 2. --limit 1 on a single file matching both alternatives must report omission on stderr.
+    let (code, out, err) = run(
+        &searchctl(),
+        &["--root", root, "--limit", "1", "grep:needle | grep:pin"],
+    );
+    assert_eq!(code, 0, "limit 1 OR must succeed; stderr={err}");
+    assert_eq!(out.lines().count(), 1);
+    assert!(
+        err.contains("--limit 1"),
+        "limit 1 on multi-alt file must report limit omission on stderr; stderr={err}"
+    );
+
+    // 3. --count across OR alternatives must NOT double-count line 5 ("needle pin both").
+    let (code, out, err) = run(
+        &searchctl(),
+        &["--root", root, "--count", "grep:needle | grep:pin"],
+    );
+    assert_eq!(code, 0, "OR count must succeed; stderr={err}");
+    assert_eq!(
+        out.trim(),
+        "5",
+        "5 unique matching lines (line 5 matches both); stdout={out} stderr={err}"
+    );
+    assert!(
+        err.contains("1 file over 1 MiB not read (--max-filesize)"),
+        "oversized file must be counted once in --count; stderr={err}"
+    );
+
+    // 4. --explain prints content plan on stderr without touching stdout.
+    let (code, out, err) = run(&searchctl(), &["--root", root, "--explain", "grep:needle"]);
+    assert_eq!(code, 0, "explain must succeed; stderr={err}");
+    assert_eq!(out.lines().count(), 3);
+    assert!(
+        err.contains("plan: content search over 1 candidate (1 over 1 MiB"),
+        "explain must describe content plan; stderr={err}"
+    );
+}
+
+#[test]
+fn tv_dir_content_search_honors_smart_case_max_count_and_direct_fallback() {
+    let dir = fixture_dir("tv-content-smart-case");
+    let tree = dir.join("tree");
+    let store = dir.join("tv");
+    std::fs::create_dir_all(&tree).unwrap();
+    std::fs::write(
+        tree.join("notes.txt"),
+        "Tesla Valve One\nTesla Valve Two\nTesla Valve Three\n",
+    )
+    .unwrap();
+    std::fs::write(tree.join("cfg.json"), r#"{"team":{"lead":"Ada"}}"#).unwrap();
+
+    let tree_str = tree.to_str().unwrap();
+    let store_str = store.to_str().unwrap();
+    let (bcode, _, berr) = run(
+        &searchctl(),
+        &["tv", "build", tree_str, "--store", store_str],
+    );
+    assert_eq!(bcode, 0, "tv build must succeed; stderr={berr}");
+
+    // 1. Smart-case: lowercase `grep:tesla` must match capitalized `Tesla` in TV store,
+    // and `--max-count 2` must cap per-file output and report 1 omitted match on stderr.
+    let (code, out, err) = run(
+        &searchctl(),
+        &[
+            "--root",
+            tree_str,
+            "--tv-dir",
+            store_str,
+            "--max-count",
+            "2",
+            "grep:tesla",
+        ],
+    );
+    assert_eq!(code, 0, "smart-case tv grep must match; stderr={err}");
+    assert_eq!(out.lines().count(), 2, "stdout={out}");
+    assert!(
+        err.contains("1 more match in 1 listed file (--max-count 2)"),
+        "tv-dir must report omitted matches; stderr={err}"
+    );
+
+    // 2. Uppercase `grep:TESLA` stays case-sensitive and exits 1.
+    let (code_cs, _, _) = run(
+        &searchctl(),
+        &["--root", tree_str, "--tv-dir", store_str, "grep:TESLA"],
+    );
+    assert_eq!(code_cs, 1, "uppercase pattern must remain case-sensitive");
+
+    // 3. `jpath:` with `--tv-dir` falls back to direct search instead of failing in TV regex.
+    let (jcode, jout, jerr) = run(
+        &searchctl(),
+        &[
+            "--root",
+            tree_str,
+            "--tv-dir",
+            store_str,
+            "jpath:\"$.team.lead Ada\"",
+        ],
+    );
+    assert_eq!(jcode, 0, "jpath must bypass tv store; stderr={jerr}");
+    assert!(jout.contains("Ada"), "stdout={jout}");
 }

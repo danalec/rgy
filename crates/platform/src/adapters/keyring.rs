@@ -40,6 +40,14 @@
 //! them, so the key is born in the session's keyring and linked into the
 //! user's; the Linux module says what that costs and what it buys.
 //!
+//! **On Linux the user has ONE key, and it is not forever.** The kernel
+//! keeps one key of the product's per user, under one description, so
+//! every index the user seals names the same key: a second `key init`
+//! that minted a new secret over it took the key from under the first
+//! index. And the kernel's keyring is memory — a reboot empties it — so
+//! a sealed index outlives its key. The Linux module says both, with the
+//! measurements, and [`held`] and [`gone`] are what the key store asks.
+//!
 //! macOS has no keyring here: the Keychain is Objective-C, and a binding
 //! that cannot be TESTED on the machine that ships it is a source of
 //! wrong answers rather than of no answers. So the passphrase route
@@ -154,6 +162,40 @@ pub fn unprotect(_blob: &[u8]) -> Result<Vec<u8>, String> {
 /// key file named that id is an index nobody can open. A cradle each
 /// process kept to itself (the thread's keyring) would displace exactly
 /// that way, every time two processes raced.
+///
+/// **The cradle can be taken away while the process lives.** The session's
+/// keyring belongs to the login that made it, and a login's end can
+/// revoke it: Arch's `system-login` — which `system-remote-login` and so
+/// every ssh login includes — runs `pam_keyinit.so force revoke`, so a
+/// process that outlives its login goes on holding a keyring the kernel
+/// refuses. MEASURED on the CachyOS box on 2026-12-25: a command left
+/// detached by an ssh session that then closed found its own session
+/// keyring empty and `add_key` into it answered `EKEYREVOKED` (128) —
+/// the suite's own red, the first time the gate ran that way — and the
+/// first `key init` of such a process failed with it. The session's
+/// keyring is the kernel's and the login's, not the product's: when it
+/// is revoked or expired the calling thread joins a session keyring of
+/// its own and the key is born there. Nothing else is lost, because a
+/// revoked keyring held nothing anybody could reach.
+///
+/// **The user has ONE key, and every index of the user names it.** The
+/// description is the product's and not the index's, so the kernel holds
+/// one key under it per user, and `add_key` replaces the payload of the
+/// key a keyring already holds. A `key init` that minted a fresh secret
+/// therefore took the key from under every index the user had already
+/// sealed. MEASURED on the CachyOS box on 2026-12-25: index A was
+/// sealed, synced and answering; `key init` of index B, under another
+/// index root, answered 0; A's query then answered `the sealed bytes did
+/// not verify`. So the key store NAMES the key the kernel already holds
+/// ([`held`]) and mints a secret only where there is none to name.
+///
+/// **The key is memory, and a reboot empties the kernel.** `keyrings(7)`:
+/// a "user" key "is kept entirely within kernel memory". The id the key
+/// file carries names a key that is gone after the next boot, and the
+/// sealed segments with it — nobody can open them again, by anything.
+/// [`gone`] says when that is what happened, so the reader is told what
+/// became of its key and the way back (`rgy key init` and `rgy sync`,
+/// which builds the index again), and not `Required key not available`.
 #[cfg(target_os = "linux")]
 mod linux {
     use std::ffi::{c_char, c_long, c_void};
@@ -214,9 +256,13 @@ mod linux {
     /// CachyOS box on 2026-11-11, and again on 2026-12-07 from the copy
     /// the `zig` toolchain ships, which is the one UAPI header this
     /// Windows machine holds): the update replaces a key's payload, the
-    /// setperm says who may use it, the describe says who may, the link
-    /// and the unlink move a key between two keyrings, the search finds
-    /// a key by its description, and the read takes a key's payload out.
+    /// setperm says who may, the describe says who may, the link and the
+    /// unlink move a key between two keyrings, the search finds a key by
+    /// its description, and the read takes a key's payload out. The join
+    /// gives the calling thread a session keyring of its own, and the
+    /// revoke takes a key's — both read from the box's own header again
+    /// on 2026-12-25.
+    pub const KEYCTL_JOIN_SESSION_KEYRING: c_long = 1;
     pub const KEYCTL_UPDATE: c_long = 2;
     pub const KEYCTL_SETPERM: c_long = 5;
     pub const KEYCTL_DESCRIBE: c_long = 6;
@@ -229,7 +275,17 @@ mod linux {
     #[cfg(test)]
     pub const KEYCTL_GET_KEYRING_ID: c_long = 0;
     #[cfg(test)]
-    pub const KEYCTL_JOIN_SESSION_KEYRING: c_long = 1;
+    pub const KEYCTL_REVOKE: c_long = 3;
+
+    /// The kernel's three answers about a key that is not there to be
+    /// used: no key carries the id, the key's time came, the key was
+    /// revoked.
+    ///
+    /// MEASURED on the CachyOS box on 2026-12-25, from the box's own
+    /// `asm-generic/errno.h`: 126, 127 and 128.
+    const ENOKEY: i32 = 126;
+    const EKEYEXPIRED: i32 = 127;
+    const EKEYREVOKED: i32 = 128;
 
     /// The user keyring: the keyring that belongs to the user and lives
     /// as long as the user's own session does. The key's HOME.
@@ -324,25 +380,35 @@ mod linux {
     /// that description with any other word is not the product's — it is
     /// what an earlier version left behind where it could not set the
     /// permissions — and the product's key is made over it.
+    ///
+    /// A cradle that was revoked or expired is not a refusal: the thread
+    /// takes a session keyring of its own and the key is born there (the
+    /// module's own words say why that happens, and what was measured).
     pub fn store_under(description: &[u8], secret: &[u8]) -> Result<i32, String> {
-        let ours = held_in(KEY_SPEC_USER_KEYRING, description)
-            .filter(|id| permissions(*id as i32).is_ok_and(|word| word == THE_WORD));
-        if let Some(id) = ours {
+        if let Some(id) = ours(description) {
             replace(id, secret)?;
             return Ok(id as i32);
         }
 
-        let born = unsafe {
-            syscall(
-                SYS_ADD_KEY,
-                KEY_TYPE_USER.as_ptr() as *const c_char,
-                description.as_ptr() as *const c_char,
-                secret.as_ptr() as *const c_void,
-                secret.len() as c_long,
-                KEY_SPEC_SESSION_KEYRING as c_long,
-            )
+        let id = match born_in_the_cradle(description, secret) {
+            Ok(id) => id,
+            Err(Unborn::Refused(why)) => return Err(why),
+            Err(Unborn::CradleLost) => {
+                // The cradle is gone, and it was never the product's to
+                // keep: the thread takes one of its own.
+                a_cradle_of_its_own()?;
+                match born_in_the_cradle(description, secret) {
+                    Ok(id) => id,
+                    Err(Unborn::Refused(why)) => return Err(why),
+                    Err(Unborn::CradleLost) => {
+                        return Err(String::from(
+                            "the key could not be put in the kernel's keyring: the thread's new \
+                             session keyring was revoked under it",
+                        ));
+                    }
+                }
+            }
         };
-        let id = checked(born, "the key could not be put in the kernel's keyring")?;
         if let Err(why) = set_perm(id) {
             discard(id);
             return Err(why);
@@ -352,6 +418,90 @@ mod linux {
             return Err(why);
         }
         Ok(id as i32)
+    }
+
+    /// Why a key was not born in the cradle.
+    enum Unborn {
+        /// The cradle itself is gone — revoked, or its time came — and no
+        /// key can be born in it.
+        CradleLost,
+        /// The kernel refused, for a reason another cradle would not change.
+        Refused(String),
+    }
+
+    /// Put a key in the session's keyring, where the thread possesses it.
+    fn born_in_the_cradle(description: &[u8], secret: &[u8]) -> Result<c_long, Unborn> {
+        let answer = unsafe {
+            syscall(
+                SYS_ADD_KEY,
+                KEY_TYPE_USER.as_ptr() as *const c_char,
+                description.as_ptr() as *const c_char,
+                secret.as_ptr() as *const c_void,
+                secret.len() as c_long,
+                KEY_SPEC_SESSION_KEYRING as c_long,
+            )
+        };
+        if answer >= 0 {
+            return Ok(answer);
+        }
+        // The code is read where the call is, before anything else can set it.
+        let why = std::io::Error::last_os_error();
+        match why.raw_os_error() {
+            Some(EKEYREVOKED) | Some(EKEYEXPIRED) => Err(Unborn::CradleLost),
+            _ => Err(Unborn::Refused(format!(
+                "the key could not be put in the kernel's keyring: {why}"
+            ))),
+        }
+    }
+
+    /// Give the calling thread a session keyring of its own, and empty.
+    ///
+    /// `KEYCTL_JOIN_SESSION_KEYRING` with no name: the credential is the
+    /// thread's, so the new keyring is the calling thread's alone and no
+    /// other thread of the process sees a change.
+    fn a_cradle_of_its_own() -> Result<(), String> {
+        let answer = unsafe { syscall(SYS_KEYCTL, KEYCTL_JOIN_SESSION_KEYRING, 0, 0, 0, 0) };
+        done(
+            answer,
+            "the thread could not be given a session keyring of its own",
+        )
+    }
+
+    /// The key the user's keyring holds under a description, when it is
+    /// the product's: found there, and carrying the product's word.
+    fn ours(description: &[u8]) -> Option<c_long> {
+        held_in(KEY_SPEC_USER_KEYRING, description)
+            .filter(|id| permissions(*id as i32).is_ok_and(|word| word == THE_WORD))
+    }
+
+    /// The key the user's keyring holds under a description, as the blob
+    /// a key file names.
+    ///
+    /// The kernel keeps one key under the product's description per user,
+    /// and that key is what every index of the user is sealed with. The
+    /// tests ask it under descriptions of their own: the product's key on
+    /// the machine that runs the suite may be the one the user's index is
+    /// sealed with, and a test that touched it would take it from under.
+    #[cfg(test)]
+    pub fn held_under(description: &[u8]) -> Option<c_long> {
+        ours(description)
+    }
+
+    /// The key the user's keyring holds under the product's description.
+    pub fn held() -> Option<c_long> {
+        ours(DESCRIPTION)
+    }
+
+    /// Whether the kernel holds no key under an id.
+    ///
+    /// MEASURED on the CachyOS box on 2026-12-25: `KEYCTL_DESCRIBE` of a
+    /// serial the kernel never handed out answers `ENOKEY` (126).
+    pub fn absent(id: i32) -> bool {
+        let mut buffer = [0u8; 512];
+        matches!(
+            described(id, &mut buffer),
+            Err(why) if why.raw_os_error() == Some(ENOKEY)
+        )
     }
 
     /// The key a keyring holds under a description, or none.
@@ -472,25 +622,37 @@ mod linux {
 
     /// The kernel's description of a key, as its own text.
     pub fn describe(id: i32) -> Result<String, String> {
-        unsafe {
-            let mut buffer = [0u8; 512];
-            let answer = syscall(
+        let mut buffer = [0u8; 512];
+        let read = described(id, &mut buffer)
+            .map_err(|why| format!("the key could not be described: {why}"))?
+            as usize;
+        if read > buffer.len() {
+            return Err(String::from(
+                "the kernel's description of the key is longer than the buffer",
+            ));
+        }
+        let text = String::from_utf8_lossy(&buffer[..read]).to_string();
+        Ok(text.trim_end_matches('\0').to_string())
+    }
+
+    /// `KEYCTL_DESCRIBE` of one key: the bytes the kernel wrote, or its
+    /// own error — so a caller can tell one refusal from another.
+    fn described(id: i32, buffer: &mut [u8]) -> std::io::Result<c_long> {
+        let answer = unsafe {
+            syscall(
                 SYS_KEYCTL,
                 KEYCTL_DESCRIBE,
                 id as c_long,
                 buffer.as_mut_ptr() as *const c_void,
                 buffer.len() as c_long,
                 0,
-            );
-            let read = checked(answer, "the key could not be described")? as usize;
-            if read > buffer.len() {
-                return Err(String::from(
-                    "the kernel's description of the key is longer than the buffer",
-                ));
-            }
-            let text = String::from_utf8_lossy(&buffer[..read]).to_string();
-            Ok(text.trim_end_matches('\0').to_string())
+            )
+        };
+        if answer < 0 {
+            // The code is read where the call is, before anything else can set it.
+            return Err(std::io::Error::last_os_error());
         }
+        Ok(answer)
     }
 
     /// Take the secret out of the kernel's keyring.
@@ -564,6 +726,58 @@ pub fn unprotect(blob: &[u8]) -> Result<Vec<u8>, String> {
     linux::take(id)
 }
 
+/// The key the operating system already holds for the product, as the
+/// blob a key file names — or nothing, where it holds none.
+///
+/// Windows protects every key on its own and holds none to share. Linux
+/// keeps one key of the product's per user — the description is the
+/// product's and not the index's — and every index of the user is sealed
+/// with it: a store that minted a fresh secret where the kernel already
+/// holds the key took it from under every index sealed with it.
+#[cfg(target_os = "linux")]
+pub fn held() -> Option<Vec<u8>> {
+    linux::held().map(|id| (id as i32).to_le_bytes().to_vec())
+}
+
+/// The key the operating system already holds for the product: none.
+#[cfg(not(target_os = "linux"))]
+pub fn held() -> Option<Vec<u8>> {
+    None
+}
+
+/// Whether the operating system no longer holds the key a blob names.
+///
+/// It is not a wrong key and not a refused one: the key is gone, and
+/// nothing will bring it back. Linux is where it happens — the kernel's
+/// keyring is memory — and the reader that is told so can say what
+/// became of its index ([`gone_reason`]) instead of `Required key not
+/// available`.
+#[cfg(target_os = "linux")]
+pub fn gone(blob: &[u8]) -> bool {
+    blob.len() == 4 && linux::absent(i32::from_le_bytes([blob[0], blob[1], blob[2], blob[3]]))
+}
+
+/// Whether the operating system no longer holds the key a blob names.
+///
+/// Nowhere but Linux, so the answer is no.
+#[cfg(not(target_os = "linux"))]
+pub fn gone(_blob: &[u8]) -> bool {
+    false
+}
+
+/// What became of a key the operating system no longer holds.
+#[cfg(target_os = "linux")]
+pub fn gone_reason() -> &'static str {
+    "the kernel's keyring is memory, and a reboot empties it"
+}
+
+/// What became of a key the operating system no longer holds: nothing,
+/// where no key is ever gone.
+#[cfg(not(target_os = "linux"))]
+pub fn gone_reason() -> &'static str {
+    "no key is ever gone here"
+}
+
 /// The Linux half's tests, on the machine that runs them.
 #[cfg(all(test, target_os = "linux"))]
 mod linux_tests {
@@ -586,6 +800,13 @@ mod linux_tests {
     const SESSION: &[u8] = b"rgy-keyring-test-session\0";
     const STALE: &[u8] = b"rgy-keyring-test-stale\0";
     const READER: &[u8] = b"rgy-keyring-test-reader\0";
+    const CRADLE: &[u8] = b"rgy-keyring-test-cradle\0";
+    const REFUSED: &[u8] = b"rgy-keyring-test-refused\0";
+    const SHARED: &[u8] = b"rgy-keyring-test-shared\0";
+    const FOREIGN: &[u8] = b"rgy-keyring-test-foreign\0";
+    const GONE: &[u8] = b"rgy-keyring-test-gone\0";
+    /// A description no test stores a key under.
+    const UNNAMED: &[u8] = b"rgy-keyring-test-unnamed\0";
 
     /// The kernel's word for a key as it comes: the possessor's bits and
     /// the user's view.
@@ -662,8 +883,16 @@ mod linux_tests {
     /// And nobody else may use the key: the group's and the others'
     /// permission bits are empty, which is what the kernel's default
     /// gives a "user" key.
+    ///
+    /// The stage is the thread's own, as it is for every store here: the
+    /// cradle the process was born in belongs to its login, and a suite
+    /// run from a login that has ended — MEASURED on the CachyOS box on
+    /// 2026-12-25, detached from an ssh session that closed — finds it
+    /// revoked. A test that depended on it was red for a reason that was
+    /// neither the store's nor the kernel's.
     #[test]
     fn the_secret_goes_into_the_kernel_and_comes_back() {
+        the_stage();
         let secret = [7u8; 32];
         let id = linux::store_under(PLAIN, &secret).expect("the key is stored");
         let back = linux::take(id).expect("the key is read back");
@@ -833,6 +1062,136 @@ mod linux_tests {
             linux::held_in(linux::KEY_SPEC_USER_KEYRING, STALE),
             Some(id as c_long),
             "the user's keyring holds the product's key, and not the stale one"
+        );
+        linux::discard(id as c_long);
+    }
+
+    /// A cradle that was taken away does not stop the store.
+    ///
+    /// A login's end revokes the session's keyring a process was born in
+    /// (Arch's `pam_keyinit.so force revoke`), and a process that outlives
+    /// its login goes on holding it. MEASURED on the CachyOS box on
+    /// 2026-12-25: `add_key` into the revoked keyring answered `Key has
+    /// been revoked (os error 128)`, and `rgy key init` failed with it
+    /// wherever the kernel held no key of the product's to replace. The
+    /// thread takes a cradle of its own, and the key is born there with
+    /// everything a key needs — and its home is where it always was.
+    #[test]
+    fn a_cradle_that_was_taken_away_does_not_stop_the_store() {
+        the_stage();
+        assert_eq!(
+            linux::raw(
+                linux::KEYCTL_REVOKE,
+                linux::KEY_SPEC_SESSION_KEYRING as c_long,
+                0,
+                0,
+                0
+            ),
+            0,
+            "the thread's cradle is revoked"
+        );
+        let secret = [7u8; 32];
+        let refused = linux::add_straight_into(linux::KEY_SPEC_SESSION_KEYRING, REFUSED, &secret);
+        assert!(
+            refused < 0,
+            "the stage is the measured one: the revoked cradle refuses a key ({refused})"
+        );
+
+        let id = linux::store_under(CRADLE, &secret)
+            .expect("the key is stored without the cradle the thread was born in");
+        assert_eq!(
+            linux::take(id).expect("the key is read back"),
+            secret.to_vec(),
+            "the secret comes back as it went in"
+        );
+        assert_eq!(
+            linux::permissions(id).expect("the key is described"),
+            linux::THE_WORD,
+            "the possessor's bits and the user's, and nobody else's"
+        );
+        assert_eq!(
+            linux::held_in(linux::KEY_SPEC_USER_KEYRING, CRADLE),
+            Some(id as c_long),
+            "the user's keyring holds it: its home is not the cradle"
+        );
+        linux::discard(id as c_long);
+    }
+
+    /// The key the user's keyring already holds is the key a new index
+    /// names.
+    ///
+    /// MEASURED on the CachyOS box on 2026-12-25: `key init` of a second
+    /// index, under another index root, replaced the payload of the one
+    /// key the kernel holds under the product's description, and the
+    /// first index's query answered `the sealed bytes did not verify`.
+    /// The store answers with the key the user's keyring holds, so the
+    /// key store can name it instead of minting a secret over it.
+    #[test]
+    fn the_key_the_users_keyring_holds_is_the_key_a_new_index_names() {
+        the_stage();
+        if let Some(left) = linux::held_under(SHARED) {
+            linux::discard(left);
+        }
+        let id = linux::store_under(SHARED, &[1u8; 32]).expect("the key is stored");
+        assert_eq!(
+            linux::held_under(SHARED),
+            Some(id as c_long),
+            "the user's keyring holds the product's key under the description"
+        );
+        assert_eq!(
+            linux::held_under(UNNAMED),
+            None,
+            "and nothing under a description nothing was stored under"
+        );
+
+        // A key under a description with the kernel's word is not the
+        // product's, whatever keyring holds it.
+        if let Some(left) = linux::held_in(linux::KEY_SPEC_USER_KEYRING, FOREIGN) {
+            linux::discard(left);
+        }
+        let foreign = linux::add_straight_into(linux::KEY_SPEC_USER_KEYRING, FOREIGN, &[9u8; 32]);
+        assert!(foreign > 0, "the foreign key is added: {foreign}");
+        assert_eq!(
+            linux::held_under(FOREIGN),
+            None,
+            "a key with the kernel's word is not the product's"
+        );
+        linux::discard(foreign);
+        linux::discard(id as c_long);
+    }
+
+    /// A serial the kernel holds no key under.
+    ///
+    /// MEASURED on the CachyOS box on 2026-12-25: `KEYCTL_DESCRIBE` of 1
+    /// and of `i32::MAX` answered `Required key not available`. The serials
+    /// are the kernel's to hand out, so the candidates are asked and not
+    /// trusted.
+    fn a_serial_nobody_holds() -> i32 {
+        [i32::MAX, i32::MAX - 1, 1]
+            .into_iter()
+            .find(|id| linux::describe(*id).is_err())
+            .expect("the kernel holds no key under some serial")
+    }
+
+    /// A key the kernel no longer holds is gone, and a held one is not.
+    ///
+    /// The reboot's shape: the kernel's keyring is memory, and the id a
+    /// key file carries names nothing after the next boot.
+    #[test]
+    fn a_key_the_kernel_no_longer_holds_is_gone() {
+        the_stage();
+        let id = linux::store_under(GONE, &[7u8; 32]).expect("the key is stored");
+        assert!(
+            !super::gone(&id.to_le_bytes()),
+            "a key the kernel holds is not gone"
+        );
+        assert!(
+            super::gone(&a_serial_nobody_holds().to_le_bytes()),
+            "a key the kernel holds no key under is gone"
+        );
+        assert!(
+            !super::gone(b"short"),
+            "and a blob that is not an id names nothing"
         );
         linux::discard(id as c_long);
     }

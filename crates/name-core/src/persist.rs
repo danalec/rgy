@@ -436,15 +436,28 @@ pub fn default_index_path(root: &Path) -> PathBuf {
     base.join("rgy").join(format!("{digest:016x}.idx"))
 }
 
-/// [`default_index_path`], apart for each set of walk options: an index built
-/// under one set does not hold the entries another set asks for.
+/// [`default_index_path`], partitioned canonically per [`rgy_discovery::ignore::WalkOptions`]
+/// so filtered walks never collide with unfiltered indexes and `--exclude` order does not
+/// splinter the cache.
 pub fn index_path_with(root: &Path, options: &rgy_discovery::ignore::WalkOptions) -> PathBuf {
     let path = default_index_path(root);
     if *options == Default::default() {
         return path;
     }
     let mut key = root_bytes(root);
-    key.extend_from_slice(format!("{options:?}").as_bytes());
+    key.push(0);
+    key.push(u8::from(options.gitignore));
+    key.push(u8::from(options.rgyignore));
+    key.push(u8::from(options.no_symlinks));
+    key.push(u8::from(options.skip_remote_fs));
+    key.extend_from_slice(options.profile.as_str().as_bytes());
+    let mut excludes: Vec<&[u8]> = options.excludes.iter().map(|s| s.as_slice()).collect();
+    excludes.sort_unstable();
+    excludes.dedup();
+    for ex in excludes {
+        key.push(0);
+        key.extend_from_slice(ex);
+    }
     path.with_file_name(format!("{:016x}.idx", fnv1a(&key)))
 }
 
@@ -462,11 +475,20 @@ fn cache_dir() -> Option<PathBuf> {
 
 /// The cache directory, given the environment.
 ///
-/// `$XDG_CACHE_HOME` when it is set, else `~/.cache` on Linux and
-/// `~/Library/Caches` on macOS -- the two the manual names. Windows keeps
-/// `%LOCALAPPDATA%`, and `%USERPROFILE%\AppData\Local` when that is unset.
+/// `$XDG_CACHE_HOME` when it is set to an absolute folder, else `~/.cache`
+/// on Linux and `~/Library/Caches` on macOS -- the two the manual names.
+/// Windows keeps `%LOCALAPPDATA%`, and `%USERPROFILE%\AppData\Local` when
+/// that is unset.
+///
+/// A value that is not absolute is ignored, as the XDG base directory
+/// specification says: a relative folder would put the index under whatever
+/// folder the program was started in, and a daemon started from one folder
+/// would be invisible to a client started from another.
+/// Measured on 2026-12-26 with `XDG_CACHE_HOME=relcache`: the index landed
+/// in `a/relcache/rgy/` when the command ran from folder `a`, and a second
+/// one under `b/` when it ran from folder `b`.
 fn cache_dir_from(xdg: Option<&std::ffi::OsStr>, home: Option<&std::ffi::OsStr>, local: Option<&std::ffi::OsStr>) -> Option<PathBuf> {
-    let some = |v: Option<&std::ffi::OsStr>| v.filter(|s| !s.is_empty()).map(PathBuf::from);
+    let some = |v: Option<&std::ffi::OsStr>| v.filter(|s| !s.is_empty()).map(PathBuf::from).filter(|path| path.is_absolute());
     if cfg!(windows) {
         return some(local).or_else(|| some(home).map(|h| h.join("AppData").join("Local")));
     }
@@ -542,7 +564,7 @@ mod tests {
         }
     }
 
-    /// An explicit `XDG_CACHE_HOME` wins where the platform has one: the
+    /// An absolute `XDG_CACHE_HOME` wins where the platform has one: the
     /// user said where the cache is. Windows has its own convention
     /// (`%LOCALAPPDATA%`), and there the platform's answer stands.
     #[test]
@@ -571,6 +593,53 @@ mod tests {
     #[test]
     fn a_machine_with_no_home_has_no_cache_dir() {
         assert!(cache_dir_from(None, None, None).is_none());
+    }
+
+    /// A relative folder is ignored, as the XDG base directory specification
+    /// says: it would resolve against whatever folder the process was
+    /// started in, so the home's own cache is used instead.
+    #[cfg(not(windows))]
+    #[test]
+    fn a_relative_folder_is_ignored_and_the_home_is_used() {
+        let xdg = std::ffi::OsStr::new("relcache");
+        let home = std::ffi::OsStr::new("/home/tester");
+        let got = cache_dir_from(Some(xdg), Some(home), None).expect("a cache directory");
+        if cfg!(target_os = "macos") {
+            assert_eq!(got, PathBuf::from("/home/tester/Library/Caches"));
+        } else {
+            assert_eq!(got, PathBuf::from("/home/tester/.cache"));
+        }
+    }
+
+    /// The same on Windows, where the variable is `%LOCALAPPDATA%`: a
+    /// relative one is ignored and the profile's own `AppData/Local` is used.
+    #[cfg(windows)]
+    #[test]
+    fn a_relative_folder_is_ignored_and_the_home_is_used() {
+        let home = std::ffi::OsStr::new("C:/Users/tester");
+        let local = std::ffi::OsStr::new("rellocal");
+        let got = cache_dir_from(None, Some(home), Some(local)).expect("a cache directory");
+        assert_eq!(got, PathBuf::from("C:/Users/tester/AppData/Local"));
+    }
+
+    /// A relative home is no folder at all, on every platform: the home is
+    /// read alone, before anything is joined onto it, and a value that is
+    /// not absolute is ignored there too.
+    #[test]
+    fn a_relative_home_is_no_folder_at_all() {
+        let home = std::ffi::OsStr::new("relative-home");
+        assert!(cache_dir_from(None, Some(home), None).is_none());
+    }
+
+    /// An absolute folder still wins: the "XDG_CACHE_HOME wins" idea above,
+    /// pinned to a value the rule keeps.
+    #[cfg(not(windows))]
+    #[test]
+    fn an_absolute_folder_still_wins() {
+        let xdg = std::ffi::OsStr::new("/xdg/cache");
+        let home = std::ffi::OsStr::new("/home/tester");
+        let got = cache_dir_from(Some(xdg), Some(home), None).expect("a cache directory");
+        assert_eq!(got, PathBuf::from("/xdg/cache"));
     }
 
     /// The index file sits in the cache dir, under `rgy`, named by the
@@ -865,5 +934,35 @@ mod tests {
 
         assert_eq!(outcome(&dir, &idx_path, None).unwrap_err(), Miss::BadIndex);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn index_path_with_is_canonical_and_order_independent() {
+        use rgy_discovery::ignore::{ExclusionProfile, WalkOptions};
+        let root = Path::new("/tmp/rgy-opt-key");
+        let default_p = default_index_path(root);
+        assert_eq!(index_path_with(root, &WalkOptions::default()), default_p);
+
+        let opt_a = WalkOptions {
+            gitignore: true,
+            profile: ExclusionProfile::Dev,
+            excludes: alloc::vec![b"*.log".to_vec(), b"dist/".to_vec(), b"*.log".to_vec()],
+            ..Default::default()
+        };
+        let opt_b = WalkOptions {
+            gitignore: true,
+            profile: ExclusionProfile::Dev,
+            excludes: alloc::vec![b"dist/".to_vec(), b"*.log".to_vec()],
+            ..Default::default()
+        };
+        let opt_c = WalkOptions {
+            gitignore: false,
+            profile: ExclusionProfile::Dev,
+            excludes: alloc::vec![b"dist/".to_vec(), b"*.log".to_vec()],
+            ..Default::default()
+        };
+        assert_eq!(index_path_with(root, &opt_a), index_path_with(root, &opt_b));
+        assert_ne!(index_path_with(root, &opt_a), default_p);
+        assert_ne!(index_path_with(root, &opt_a), index_path_with(root, &opt_c));
     }
 }

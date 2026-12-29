@@ -238,8 +238,8 @@ impl FreeBsd {
                 .map(|line| line.trim().to_string()),
             Backend::Xdg => text
                 .lines()
-                .find(|line| line.starts_with("Exec="))
-                .map(|line| line.trim_start_matches("Exec=").trim().to_string()),
+                .find_map(|line| line.strip_prefix("Exec="))
+                .map(|command| command.trim().to_string()),
         }
     }
 
@@ -493,7 +493,7 @@ impl FreeBsd {
 mod tests {
     use super::*;
 
-    fn temp_dir(tag: &str) -> PathBuf {
+    fn temp_dir(tag: &str) -> crate::Temp {
         let dir = std::env::temp_dir().join(format!(
             "rgy-freebsd-{tag}-{}-{:?}",
             std::process::id(),
@@ -501,7 +501,7 @@ mod tests {
         ));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("a temporary directory");
-        dir
+        crate::Temp(dir)
     }
 
     fn args(items: &[&str]) -> Vec<String> {
@@ -668,7 +668,7 @@ mod tests {
             .expect("the service is written");
         assert!(root.join("usr/local/etc/rc.d/rgy_searchd").is_file());
 
-        let as_user = FreeBsd::at(root, config, 1000, "u");
+        let as_user = FreeBsd::at(root.clone(), config, 1000, "u");
         assert_eq!(as_user.backend, Backend::Xdg);
         assert_eq!(as_user.present("rgy-searchd"), Some(Backend::RcD));
         assert!(as_user.installed("rgy-searchd"));

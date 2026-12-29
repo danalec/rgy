@@ -36,11 +36,6 @@ pub fn plist_path_in(home: &Path, label: &str) -> PathBuf {
         .join(format!("{label}.plist"))
 }
 
-/// The plist's path for the running user.
-pub fn plist_path(label: &str) -> PathBuf {
-    plist_path_in(&crate::home_dir(), label)
-}
-
 /// Write the plist. Returns whether the file changed.
 ///
 /// Writing the same text again changes nothing, so installing twice leaves
@@ -308,11 +303,11 @@ fn says_missing(text: &str) -> bool {
 mod tests {
     use super::*;
 
-    fn temp_dir(tag: &str) -> PathBuf {
+    fn temp_dir(tag: &str) -> crate::Temp {
         let dir = std::env::temp_dir().join(format!("rgy-autostart-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("a temporary directory");
-        dir
+        crate::Temp(dir)
     }
 
     #[test]
@@ -358,8 +353,6 @@ mod tests {
         let third =
             std::fs::read_to_string(plist_path_in(&home, label)).expect("the plist is there");
         assert_eq!(first, third, "the plist's text changed over the round trip");
-
-        let _ = std::fs::remove_dir_all(&home);
     }
 
     #[test]
@@ -373,7 +366,6 @@ mod tests {
         // words exactly, and the doctor reads them back through the same
         // tokenizer the other platforms use.
         assert_eq!(command, r#""/opt/rgy/bin/searchd" "--json""#);
-        let _ = std::fs::remove_dir_all(&home);
     }
 
     #[test]
@@ -394,7 +386,6 @@ mod tests {
             Some("/Users/Ana Maria".to_string()),
             "the root was truncated at the space"
         );
-        let _ = std::fs::remove_dir_all(&home);
     }
 
     #[test]

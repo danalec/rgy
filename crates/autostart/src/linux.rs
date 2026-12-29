@@ -40,7 +40,7 @@ pub fn config_home() -> PathBuf {
     std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
-        .or_else(|| Some(crate::home_dir().join(".config")))
+        .or_else(|| crate::home_dir().map(|h| h.join(".config")))
         .unwrap_or_else(|| PathBuf::from(".config"))
 }
 
@@ -312,17 +312,12 @@ impl Linux {
         match backend {
             Backend::Systemd => text
                 .lines()
-                .find(|line| line.trim_start().starts_with("ExecStart="))
-                .map(|line| {
-                    line.trim_start()
-                        .trim_start_matches("ExecStart=")
-                        .trim()
-                        .to_string()
-                }),
+                .find_map(|line| line.trim_start().strip_prefix("ExecStart="))
+                .map(|command| command.trim().to_string()),
             Backend::Xdg => text
                 .lines()
-                .find(|line| line.starts_with("Exec="))
-                .map(|line| line.trim_start_matches("Exec=").trim().to_string()),
+                .find_map(|line| line.strip_prefix("Exec="))
+                .map(|command| command.trim().to_string()),
             // dinit/OpenRC/runit/SysV scripts embed `# rgy-command:` as one canonical form for read-back.
             Backend::DinitUser | Backend::OpenRc | Backend::Runit | Backend::SysV => text
                 .lines()
@@ -951,17 +946,22 @@ impl Linux {
             failures.push(reason);
         }
 
+        // The manager is asked only about an entry this tool can see: it
+        // answers from the session's real paths and not from the
+        // environment this process was given. Measured on Linux on
+        // 2026-12-26: an uninstall that saw no unit file still disabled
+        // the owner's units. The files the match below takes out are this
+        // tool's own and come out as before.
+        if self.runs_commands() {
+            for (program, args) in disarm_commands_if(present, backend, name, &self.tools) {
+                let argv: Vec<&str> = args.iter().map(String::as_str).collect();
+                let _ = crate::run_capture(program, &argv);
+            }
+        }
+
         match backend {
             Backend::Systemd => {
                 let sock_unit = socket_unit_name(name);
-                if self.runs_commands() {
-                    let _ = crate::run_capture(
-                        "systemctl",
-                        &["--user", "disable", "--now", &sock_unit],
-                    );
-                    let _ =
-                        crate::run_capture("systemctl", &["--user", "disable", &unit_name(name)]);
-                }
                 let wants = self
                     .config_home
                     .join("systemd")
@@ -984,29 +984,16 @@ impl Linux {
                 let _ = remove_any(&sock_file);
             }
             Backend::DinitUser => {
-                if self.runs_commands() {
-                    let _ = crate::run_capture("dinitctl", &["disable", name]);
-                }
                 let boot_link = self.config_home.join("dinit.d").join("boot.d").join(name);
                 let _ = remove_any(&boot_link);
             }
             Backend::OpenRc => {
-                if self.runs_commands() {
-                    let _ = crate::run_capture("rc-update", &["del", name, "default"]);
-                }
                 let _ = remove_any(&self.root.join("etc/runlevels/default").join(name));
             }
             Backend::Runit => {
                 let _ = remove_any(&self.root.join("var/service").join(name));
             }
             Backend::SysV => {
-                if self.runs_commands() {
-                    if self.tools.update_rc_d {
-                        let _ = crate::run_capture("update-rc.d", &["-f", name, "remove"]);
-                    } else if self.tools.chkconfig {
-                        let _ = crate::run_capture("chkconfig", &["--del", name]);
-                    }
-                }
                 // Match `S<NN><name>` / `K<NN><name>` regardless of distro sequence number.
                 for path in runlevel_links(&self.root, name) {
                     let _ = remove_any(&path);
@@ -1025,6 +1012,65 @@ impl Linux {
         let removed =
             remove_any(&path).map_err(|e| format!("cannot remove {}: {e}", path.display()))?;
         finish(failures, backend, removed)
+    }
+}
+
+/// The manager commands a removal runs for an entry that is present, in
+/// the order it runs them. The session's manager answers them from its own
+/// real paths and not from the environment this process was given, so they
+/// are asked only when the entry's file is there in this tool's view —
+/// [`disarm_commands_if`] holds that rule. Measured on Linux on 2026-12-26:
+/// an uninstall that saw no unit file still disabled the owner's units.
+pub(crate) fn disarm_commands(
+    backend: Backend,
+    name: &str,
+    tools: &Tools,
+) -> Vec<(&'static str, Vec<String>)> {
+    match backend {
+        Backend::Systemd => vec![
+            (
+                "systemctl",
+                vec![
+                    "--user".to_string(),
+                    "disable".to_string(),
+                    "--now".to_string(),
+                    socket_unit_name(name),
+                ],
+            ),
+            (
+                "systemctl",
+                vec!["--user".to_string(), "disable".to_string(), unit_name(name)],
+            ),
+        ],
+        Backend::DinitUser => vec![("dinitctl", vec!["disable".to_string(), name.to_string()])],
+        Backend::OpenRc => vec![(
+            "rc-update",
+            vec!["del".to_string(), name.to_string(), "default".to_string()],
+        )],
+        Backend::SysV if tools.update_rc_d => vec![(
+            "update-rc.d",
+            vec!["-f".to_string(), name.to_string(), "remove".to_string()],
+        )],
+        Backend::SysV if tools.chkconfig => {
+            vec![("chkconfig", vec!["--del".to_string(), name.to_string()])]
+        }
+        Backend::SysV | Backend::Runit | Backend::Xdg => Vec::new(),
+    }
+}
+
+/// The commands of [`disarm_commands`], or none at all when the entry is
+/// not there in this tool's view: an absent entry is disarmed with no
+/// manager command, on every backend.
+pub(crate) fn disarm_commands_if(
+    present: bool,
+    backend: Backend,
+    name: &str,
+    tools: &Tools,
+) -> Vec<(&'static str, Vec<String>)> {
+    if present {
+        disarm_commands(backend, name, tools)
+    } else {
+        Vec::new()
     }
 }
 
@@ -1242,7 +1288,9 @@ fn runlevel_links(root: &Path, name: &str) -> Vec<PathBuf> {
             let Some(rest) = file.strip_prefix('S').or_else(|| file.strip_prefix('K')) else {
                 continue;
             };
-            if rest.len() > 2 && rest[2..] == *name {
+            // `get`, not indexing: a link's name that lost bytes on the way
+            // to text has no boundary where the two digits should end.
+            if rest.len() > 2 && rest.get(2..) == Some(name) {
                 found.push(dir.join(file.as_ref()));
             }
         }
@@ -1280,7 +1328,7 @@ pub(crate) fn non_empty(text: &str) -> Option<String> {
 mod tests {
     use super::*;
 
-    fn temp_dir(tag: &str) -> PathBuf {
+    fn temp_dir(tag: &str) -> crate::Temp {
         let dir = std::env::temp_dir().join(format!(
             "rgy-autostart-{tag}-{}-{:?}",
             std::process::id(),
@@ -1288,7 +1336,7 @@ mod tests {
         ));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("a temporary directory");
-        dir
+        crate::Temp(dir)
     }
 
     fn args(items: &[&str]) -> Vec<String> {
@@ -1296,7 +1344,7 @@ mod tests {
     }
 
     /// A tree with the files a distro of one family has.
-    fn machine(tag: &str, files: &[&str]) -> PathBuf {
+    fn machine(tag: &str, files: &[&str]) -> crate::Temp {
         let root = temp_dir(tag);
         for file in files {
             let path = root.join(file);
@@ -1358,21 +1406,19 @@ mod tests {
     #[test]
     fn a_root_only_manager_falls_back_to_the_desktop_session() {
         let root = machine("fallback", &["etc/runlevels/default/.keep"]);
-        let user = linux_for(root, 1000);
+        let user = linux_for(root.clone(), 1000);
         assert_eq!(user.detected, Backend::OpenRc);
         assert_eq!(user.backend, Backend::Xdg);
 
-        let as_root = linux_for(
-            machine("fallback-root", &["etc/runlevels/default/.keep"]),
-            0,
-        );
+        let fallback_root = machine("fallback-root", &["etc/runlevels/default/.keep"]);
+        let as_root = linux_for(fallback_root.clone(), 0);
         assert_eq!(as_root.backend, Backend::OpenRc);
     }
 
     #[test]
     fn the_user_manager_is_not_a_fallback() {
         let root = machine("systemd-user", &["run/systemd/system/.keep"]);
-        let user = linux_for(root, 1000);
+        let user = linux_for(root.clone(), 1000);
         assert_eq!(user.detected, Backend::Systemd);
         assert_eq!(user.backend, Backend::Systemd);
     }
@@ -1420,7 +1466,7 @@ mod tests {
 
         let root = machine("readback-systemd", &["run/systemd/system/.keep"]);
         let config = root.join("config");
-        let systemd = Linux::at(root, config, 1000, "u", Tools::default());
+        let systemd = Linux::at(root.clone(), config, 1000, "u", Tools::default());
         systemd
             .install("rgy-searchd", &binary, &args)
             .expect("the unit is written");
@@ -1435,7 +1481,7 @@ mod tests {
 
         let root = machine("readback-openrc", &["etc/runlevels/default/.keep"]);
         let config = root.join("config");
-        let openrc = Linux::at(root, config, 0, "u", Tools::default());
+        let openrc = Linux::at(root.clone(), config, 0, "u", Tools::default());
         openrc
             .install("rgy-searchd", &binary, &args)
             .expect("the script is written");
@@ -1461,7 +1507,7 @@ mod tests {
             .expect("the service is written");
         assert!(root.join("etc/init.d/rgy-searchd").is_file());
 
-        let as_user = Linux::at(root, config, 1000, "u", Tools::default());
+        let as_user = Linux::at(root.clone(), config, 1000, "u", Tools::default());
         assert_eq!(as_user.backend, Backend::Xdg);
         assert_eq!(as_user.present("rgy-searchd"), Some(Backend::OpenRc));
         assert!(as_user.installed("rgy-searchd"));
@@ -1523,7 +1569,7 @@ mod tests {
     fn the_fallback_says_what_it_is_and_what_it_would_take() {
         let root = machine("fallback-note", &["etc/runlevels/default/.keep"]);
         let config = root.join("config");
-        let user = Linux::at(root, config, 1000, "u", Tools::default());
+        let user = Linux::at(root.clone(), config, 1000, "u", Tools::default());
         let installed = user
             .install(
                 "rgy-searchd",
@@ -1563,7 +1609,7 @@ mod tests {
     fn install_twice_leaves_one_entry_and_the_same_text() {
         let root = machine("twice", &["run/systemd/system/.keep"]);
         let config = root.join("config");
-        let user = Linux::at(root, config, 1000, "u", Tools::default());
+        let user = Linux::at(root.clone(), config, 1000, "u", Tools::default());
         let binary = PathBuf::from("/opt/rgy/searchd");
 
         let first = user
@@ -1587,7 +1633,7 @@ mod tests {
     #[test]
     fn a_session_entry_has_no_stop() {
         let root = machine("xdg-stop", &[]);
-        let user = linux_for(root, 1000);
+        let user = linux_for(root.clone(), 1000);
         assert_eq!(user.form("rgy-searchd"), Backend::Xdg);
         assert!(user.stop("rgy-searchd").is_err());
         assert!(user.wait_until_inactive("rgy-searchd", Duration::from_millis(10)));
@@ -1685,6 +1731,30 @@ mod tests {
         assert!(
             root.join("etc/rc2.d/S02rgy-searchd-other").is_file(),
             "another service's link was taken out"
+        );
+    }
+
+    /// A link whose name is not text is nobody's — and was a panic: the
+    /// two digits were cut where the bytes the name lost have no
+    /// boundary. MEASURED on the CachyOS box on 2026-12-26: the old
+    /// expression, on this name, answered "byte index 2 is not a char
+    /// boundary" — inside the replacement character the name was read as.
+    #[cfg(unix)]
+    #[test]
+    fn a_link_whose_name_is_not_text_is_nobodys() {
+        use std::os::unix::ffi::OsStrExt as _;
+        let root = machine("rc-odd", &["etc/init.d/.keep"]);
+        let dir = root.join("etc/rc2.d");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("S01rgy-searchd"), "").unwrap();
+        let odd = std::ffi::OsStr::from_bytes(b"S\xe2\x82x");
+        std::fs::write(dir.join(odd), "").unwrap();
+
+        let found = runlevel_links(&root, "rgy-searchd");
+        assert_eq!(
+            found,
+            vec![dir.join("S01rgy-searchd")],
+            "only the one that is text and is named"
         );
     }
 
@@ -1867,7 +1937,6 @@ mod tests {
         assert!(dinit_user.registered_command("rgy-searchd").is_some());
         assert!(dinit_user.remove("rgy-searchd").expect("dinit remove"));
         assert!(!inst.path.exists());
-        let _ = std::fs::remove_dir_all(&dinit_root);
     }
 
     #[test]
@@ -1878,7 +1947,7 @@ mod tests {
         );
         let config = root.join("config");
         let user = Linux::at(
-            root,
+            root.clone(),
             config,
             0,
             "u",
@@ -1891,8 +1960,9 @@ mod tests {
             user.arm_command("rgy-searchd"),
             "systemctl --user enable --now rgy-searchd.service"
         );
+        let openrc_root = machine("arm-words-openrc", &["etc/runlevels/default/.keep"]);
         let openrc = Linux::at(
-            machine("arm-words-openrc", &["etc/runlevels/default/.keep"]),
+            openrc_root.clone(),
             PathBuf::from("/config"),
             0,
             "u",
@@ -1933,7 +2003,6 @@ mod tests {
         assert!(machine.installed("rgy-rgxy"));
         assert!(machine.remove("rgy-rgxy").expect("remove"));
         assert!(!machine.installed("rgy-rgxy"));
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -1970,7 +2039,6 @@ mod tests {
         assert!(machine.remove("rgy-searchd").expect("remove"));
         assert!(!svc_path.exists(), "service removed");
         assert!(!sock_path.exists(), "socket removed");
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -2019,6 +2087,89 @@ mod tests {
         assert!(machine.remove("rgy-searchd").expect("remove"));
         assert!(!res.path.exists());
         assert!(!boot_link.exists());
-        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A removal of a name with no entry file takes nothing out and asks
+    /// the manager about nothing: the manager answers from the session's
+    /// real paths, not from the environment this process was given
+    /// (measured on Linux on 2026-12-26: an uninstall that saw no unit
+    /// file still disabled the owner's units).
+    #[test]
+    fn a_remove_of_a_name_that_was_never_installed_takes_nothing() {
+        let root = machine("remove-absent", &["run/systemd/system/.keep"]);
+        let config = root.join("config");
+        let user = Linux::at(root.clone(), config.clone(), 1000, "u", Tools::default());
+        assert!(!user.installed("rgy-searchd"));
+        assert!(!user.remove("rgy-searchd").expect("the removal answers"));
+        assert!(!config.exists(), "the removal created nothing");
+        assert!(
+            root.join("run/systemd/system/.keep").is_file(),
+            "the described tree is untouched"
+        );
+    }
+
+    #[test]
+    fn the_disarm_commands_of_a_present_systemd_entry_are_two_disables() {
+        let expected: Vec<(&'static str, Vec<String>)> = vec![
+            (
+                "systemctl",
+                args(&["--user", "disable", "--now", "rgy-searchd.socket"]),
+            ),
+            (
+                "systemctl",
+                args(&["--user", "disable", "rgy-searchd.service"]),
+            ),
+        ];
+        assert_eq!(
+            disarm_commands(Backend::Systemd, "rgy-searchd", &Tools::default()),
+            expected,
+            "the socket unit is disabled first"
+        );
+    }
+
+    /// An entry that is not there in this tool's view is disarmed with no
+    /// manager command, on every backend; a present one still gets its own
+    /// manager's words.
+    #[test]
+    fn an_absent_entry_is_disarmed_with_no_manager_command() {
+        let tools = Tools {
+            update_rc_d: true,
+            chkconfig: true,
+        };
+        for backend in [
+            Backend::Systemd,
+            Backend::DinitUser,
+            Backend::OpenRc,
+            Backend::Runit,
+            Backend::SysV,
+            Backend::Xdg,
+        ] {
+            assert!(
+                disarm_commands_if(false, backend, "rgy-searchd", &tools).is_empty(),
+                "{backend:?} asks the manager about an entry that is not there"
+            );
+        }
+        assert_eq!(
+            disarm_commands_if(true, Backend::DinitUser, "rgy-searchd", &tools),
+            vec![("dinitctl", args(&["disable", "rgy-searchd"]))]
+        );
+        assert_eq!(
+            disarm_commands_if(true, Backend::OpenRc, "rgy-searchd", &tools),
+            vec![("rc-update", args(&["del", "rgy-searchd", "default"]))]
+        );
+        assert_eq!(
+            disarm_commands_if(true, Backend::SysV, "rgy-searchd", &tools),
+            vec![("update-rc.d", args(&["-f", "rgy-searchd", "remove"]))]
+        );
+        let chkconfig = Tools {
+            update_rc_d: false,
+            chkconfig: true,
+        };
+        assert_eq!(
+            disarm_commands_if(true, Backend::SysV, "rgy-searchd", &chkconfig),
+            vec![("chkconfig", args(&["--del", "rgy-searchd"]))]
+        );
+        assert!(disarm_commands_if(true, Backend::Runit, "rgy-searchd", &tools).is_empty());
+        assert!(disarm_commands_if(true, Backend::Xdg, "rgy-searchd", &tools).is_empty());
     }
 }

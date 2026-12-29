@@ -4290,5 +4290,13 @@
     "pt": "o comando rgy precisa de argumentos (ex.: /rgy status)",
     "placeholders": [],
     "invariant": false
+  },
+  {
+    "idx": 508,
+    "field": "daemon_stop_refused",
+    "en": "the daemon was not stopped",
+    "pt": "o daemon não foi parado",
+    "placeholders": [],
+    "invariant": false
   }
 ]

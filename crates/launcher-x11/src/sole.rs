@@ -284,6 +284,62 @@ fn parse_request_bytes(bytes: &[u8]) -> Option<SoleRequest> {
     }
 }
 
+/// How long one connection has to say what it came for, altogether.
+///
+/// A launcher that is asked a question reads the request and nothing more
+/// of the peer. The read used to be fifty milliseconds a hundred and
+/// twenty-eight times — six seconds and a half in which the window drew
+/// nothing — and a peer that sent a byte inside every one of them kept the
+/// window waiting for all of them. The launcher's own client sends its
+/// request and closes: a quarter of a second is a generosity to it.
+const READ_BUDGET_MS: u64 = 250;
+
+/// Whether the peer on a connection is this user.
+///
+/// The socket is abstract on Linux and has no permissions of its own, and
+/// the request it carries is a command — show the window, open a file.
+/// The kernel knows who connected, and it is asked: `SO_PEERCRED` on
+/// Linux (MEASURED on the CachyOS box on 2026-12-25, with the box's own
+/// compiler: a `ucred` of twelve bytes — the pid, the uid, the gid — and
+/// `SO_PEERCRED` is 17), `getpeereid` on FreeBSD. A peer that is not this
+/// user is closed unread.
+fn peer_is_us(fd: c_int) -> bool {
+    let uid = unsafe { x::getuid() };
+    #[cfg(target_os = "linux")]
+    {
+        #[repr(C)]
+        struct Ucred {
+            pid: c_int,
+            uid: u32,
+            gid: u32,
+        }
+        let mut cred = Ucred {
+            pid: 0,
+            uid: u32::MAX,
+            gid: u32::MAX,
+        };
+        let mut len = core::mem::size_of::<Ucred>() as u32;
+        // SAFETY: `cred` is as long as `len` says, and `fd` is a connected socket.
+        let asked = unsafe {
+            x::getsockopt(
+                fd,
+                x::SOL_SOCKET,
+                x::SO_PEERCRED,
+                (&mut cred as *mut Ucred).cast(),
+                &mut len,
+            )
+        };
+        asked == 0 && cred.uid == uid
+    }
+    #[cfg(target_os = "freebsd")]
+    {
+        let (mut peer, mut group) = (u32::MAX, u32::MAX);
+        // SAFETY: both answers are writable for as long as the call.
+        let asked = unsafe { x::getpeereid(fd, &mut peer, &mut group) };
+        asked == 0 && peer == uid
+    }
+}
+
 /// Accept one connection on the listening fd and decode the request kind.
 pub fn accept_request() -> Option<SoleRequest> {
     let fd = LISTEN.load(Ordering::Acquire);
@@ -301,16 +357,25 @@ pub fn accept_request() -> Option<SoleRequest> {
     if accepted < 0 {
         return None;
     }
+    if !peer_is_us(accepted) {
+        // SAFETY: `accepted` is the descriptor this function accepted.
+        unsafe { x::close(accepted) };
+        return None;
+    }
     let max_frame = 5 + MAX_IPC_PATH_BYTES;
     let mut buf = Vec::new();
     let mut chunk = [0u8; 512];
-    for _ in 0..128 {
+    let deadline = x::monotonic_ms().saturating_add(READ_BUDGET_MS);
+    while let Some(left) = deadline
+        .checked_sub(x::monotonic_ms())
+        .filter(|left| *left > 0)
+    {
         let mut pfd = x::pollfd {
             fd: accepted,
             events: x::POLLIN as core::ffi::c_short,
             revents: 0,
         };
-        let ready = unsafe { x::poll(&mut pfd, 1, 50) };
+        let ready = unsafe { x::poll(&mut pfd, 1, left.min(i32::MAX as u64) as c_int) };
         if ready <= 0 || (pfd.revents & (x::POLLIN as core::ffi::c_short)) == 0 {
             break;
         }
@@ -477,5 +542,106 @@ mod tests {
             Some(SoleRequest::Show)
         );
         assert!(encode_tabfilter_request("").is_none());
+    }
+
+    /// A listener of the test's own, on an abstract name nobody else
+    /// carries, with a peer already connected to it.
+    ///
+    /// The name is the test's own: the tests of a module run at the same
+    /// time, and two listeners on one abstract name is a `bind` the second
+    /// of them loses. MEASURED on the CachyOS box on 2026-12-25 — the
+    /// peer test's `bind` answered -1 while the dribbling test held the
+    /// name they shared.
+    #[cfg(target_os = "linux")]
+    fn a_listener_and_a_peer(test: &str) -> (c_int, c_int) {
+        let name = socket_name(u32::MAX, test);
+        let (addr, len) = address(&name);
+        let listener = new_socket();
+        assert!(listener >= 0, "the socket is made");
+        assert_eq!(unsafe { x::bind(listener, &addr, len) }, 0);
+        assert_eq!(unsafe { x::listen(listener, 8) }, 0);
+        let peer = new_socket();
+        assert!(peer >= 0, "the peer's socket is made");
+        assert_eq!(unsafe { x::connect(peer, &addr, len) }, 0);
+        (listener, peer)
+    }
+
+    /// A pipe is not a socket, and nobody is on its other end.
+    #[cfg(target_os = "linux")]
+    fn a_pipe_fd() -> c_int {
+        let mut fds: [c_int; 2] = [-1, -1];
+        assert_eq!(unsafe { x::pipe2(fds.as_mut_ptr(), x::O_CLOEXEC) }, 0);
+        unsafe { x::close(fds[1]) };
+        fds[0]
+    }
+
+    /// The peer of a connection is this user, and the kernel says so.
+    ///
+    /// The socket is abstract and has no permissions of its own, so the
+    /// question is what stands between a stranger's command and the
+    /// window. MEASURED on the CachyOS box on 2026-12-25: `SO_PEERCRED`
+    /// answered a `ucred` of twelve bytes for a connection of this
+    /// process, and the kernel's own refusal for a pipe.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_peer_of_a_connection_is_this_user() {
+        let (listener, peer) = a_listener_and_a_peer("rgy-sole-test-peer");
+        let accepted = unsafe {
+            x::accept4(
+                listener,
+                core::ptr::null_mut(),
+                core::ptr::null_mut(),
+                x::SOCK_CLOEXEC,
+            )
+        };
+        assert!(accepted >= 0, "the peer is accepted");
+        assert!(
+            peer_is_us(accepted),
+            "a connection of this user's is this user's"
+        );
+        let pipe = a_pipe_fd();
+        assert!(!peer_is_us(pipe), "a pipe has no peer to be");
+        for fd in [accepted, peer, listener, pipe] {
+            unsafe { x::close(fd) };
+        }
+    }
+
+    /// A peer that dribbles its request does not hold the window's thread.
+    ///
+    /// The read used to be fifty milliseconds a hundred and twenty-eight
+    /// times — six seconds and a half — and a peer that sent one byte of a
+    /// path inside every one of them had the thread that draws for all of
+    /// them. The budget is a quarter of a second now.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_dribbling_peer_does_not_hold_the_window_thread() {
+        let (listener, peer) = a_listener_and_a_peer("rgy-sole-test-dribble");
+        LISTEN.store(listener, Ordering::Release);
+
+        let dribble = std::thread::spawn(move || {
+            let write = |bytes: &[u8]| unsafe {
+                x::send(peer, bytes.as_ptr().cast(), bytes.len(), x::MSG_NOSIGNAL)
+            };
+            // An `F` frame that claims the most a path may be, a byte at a
+            // time, for as long as the other end takes it.
+            let mut head = vec![b'F'];
+            head.extend_from_slice(&(MAX_IPC_PATH_BYTES as u32).to_be_bytes());
+            let mut sent = write(&head) > 0;
+            while sent {
+                std::thread::sleep(std::time::Duration::from_millis(30));
+                sent = write(b"x") > 0;
+            }
+        });
+        let started = std::time::Instant::now();
+        let answer = accept_request();
+        let held = started.elapsed();
+        LISTEN.store(-1, Ordering::Release);
+        unsafe { x::close(listener) };
+        dribble.join().unwrap();
+
+        assert!(
+            held < std::time::Duration::from_millis(1000),
+            "the window's thread was held {held:?} by a frame that never ends; got {answer:?}"
+        );
     }
 }

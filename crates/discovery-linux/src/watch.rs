@@ -54,6 +54,7 @@ mod sys {
     unsafe extern "C" {
         pub(super) fn inotify_init1(flags: c_int) -> c_int;
         pub(super) fn inotify_add_watch(fd: c_int, pathname: *const c_char, mask: u32) -> c_int;
+        pub(super) fn inotify_rm_watch(fd: c_int, wd: c_int) -> c_int;
         pub(super) fn fstatfs(fd: c_int, buf: *mut StatFsBuf) -> c_int;
         pub(super) fn read(fd: c_int, buf: *mut c_void, count: usize) -> isize;
         pub(super) fn close(fd: c_int) -> c_int;
@@ -74,6 +75,24 @@ const REASON_CREATE: u32 = rgy_discovery::USN_REASON_FILE_CREATE;
 const REASON_DELETE: u32 = rgy_discovery::USN_REASON_FILE_DELETE;
 const REASON_RENAME_OLD: u32 = rgy_discovery::USN_REASON_RENAME_OLD_NAME;
 const REASON_RENAME_NEW: u32 = rgy_discovery::USN_REASON_RENAME_NEW_NAME;
+
+/// How long an incomplete watch waits for a change before it answers
+/// with nothing.
+///
+/// The folders such a watch could not take are the daemon's to re-list
+/// on a clock, and it can only do that between the feed's answers. A
+/// second is far shorter than the clock the daemon keeps, and far
+/// longer than the change it waits for.
+const INCOMPLETE_WAIT_MS: i32 = 1000;
+
+/// A `MOVED_FROM` whose `MOVED_TO` has not come — and may not come.
+struct MovedFrom {
+    cookie: u32,
+    record: UsnRecord,
+    /// Where the folder was, in the bytes the walk speaks, when a folder
+    /// is what moved; `None` for a file.
+    folder: Option<Vec<u8>>,
+}
 
 /// Human-readable label for common `inotify_add_watch` errnos (no `libc`).
 fn errno_name(errno: i32) -> &'static str {
@@ -185,11 +204,15 @@ fn fd_fs_type(fd: core::ffi::c_int) -> Option<i64> {
 pub struct InotifyWatch {
     fd: i32,
     watches: BTreeMap<i32, Vec<u8>>,
-    pending_old: Option<(u32, UsnRecord)>,
+    pending_old: Option<MovedFrom>,
     root_fs_type: Option<i64>,
     watch_budget: usize,
     skipped_dirs: usize,
     skipped_mounts: usize,
+    /// Folders the kernel would not let this watch have, for a reason
+    /// that is nobody's choice: not the budget, not a folder that cannot
+    /// be read, not a folder that is gone.
+    refused: usize,
     hit_budget: bool,
     hit_enospc: bool,
 }
@@ -241,6 +264,7 @@ impl InotifyWatch {
             watch_budget: budget,
             skipped_dirs: 0,
             skipped_mounts: 0,
+            refused: 0,
             hit_budget: false,
             hit_enospc: false,
         };
@@ -268,6 +292,18 @@ impl InotifyWatch {
         self.hit_budget || self.hit_enospc
     }
 
+    /// Whether the tree has folders this watch does not see: the budget
+    /// was spent, or the kernel's limit was, or a folder was refused.
+    ///
+    /// The daemon re-lists the tree on a clock while this is set, and it
+    /// needs the feed to come back from a wait for that — so
+    /// [`next_batch`](Watch::next_batch) waits no longer than
+    /// [`INCOMPLETE_WAIT_MS`] here, and for as long as it takes
+    /// elsewhere.
+    pub fn incomplete(&self) -> bool {
+        self.limit_reached() || self.refused != 0
+    }
+
     pub fn summary(&self) -> String {
         let mut out = alloc::format!(
             "inotify watching {} dirs (budget {}, pruned {} heavy dirs",
@@ -277,6 +313,12 @@ impl InotifyWatch {
         );
         if self.skipped_mounts > 0 {
             out.push_str(&alloc::format!(", {} foreign mounts", self.skipped_mounts));
+        }
+        if self.refused > 0 {
+            out.push_str(&alloc::format!(
+                ", {} folders the kernel refused",
+                self.refused
+            ));
         }
         out.push(')');
         if self.hit_enospc {
@@ -294,9 +336,27 @@ impl InotifyWatch {
         self.add_tree_with(dir, &mut buf, true)
     }
 
-    fn add_tree(&mut self, dir: &[u8]) -> Result<(), String> {
+    /// Watch a folder that arrived inside the tree, and what is in it.
+    ///
+    /// Nothing here is a lost history, so nothing here is a `Rescan`: the
+    /// budget spent, a folder refused and a folder gone between the
+    /// event and the look are all read back through
+    /// [`incomplete`](Self::incomplete), and the first two are counted.
+    /// This used to answer a `Rescan` for an error from the walk below,
+    /// and for a folder that is not the root that walk answers none —
+    /// the branch was dead.
+    fn add_tree(&mut self, dir: &[u8]) {
         let mut buf = alloc::vec![0u8; 64 * 1024];
-        self.add_tree_with(dir, &mut buf, false)
+        let _ = self.add_tree_with(dir, &mut buf, false);
+    }
+
+    /// Note a folder that was not watched, from the error the kernel
+    /// left: a folder that cannot be read and a folder that is gone are
+    /// what the tree is, and anything else is a feed that fell short.
+    fn note_refusal(&mut self, errno: i32) {
+        if errno != sys::EACCES && errno != sys::ENOENT {
+            self.refused += 1;
+        }
     }
 
     fn add_tree_with(&mut self, dir: &[u8], buf: &mut [u8], is_root: bool) -> Result<(), String> {
@@ -319,9 +379,12 @@ impl InotifyWatch {
         };
         let fd = unsafe { crate::walk::sys::open(path::as_c_ptr(&c), open_flags) };
         if fd < 0 {
+            // SAFETY: the error is read where the call is, before anything else can set it.
+            let errno = unsafe { *sys::__errno_location() };
             if is_root {
                 return self.add_one(dir);
             }
+            self.note_refusal(errno);
             return Ok(());
         }
         let fs_type = fd_fs_type(fd);
@@ -433,6 +496,8 @@ impl InotifyWatch {
             let errno = unsafe { *sys::__errno_location() };
             if errno == sys::ENOSPC {
                 self.hit_enospc = true;
+            } else {
+                self.note_refusal(errno);
             }
             return Err(alloc::format!(
                 "inotify_add_watch: errno {errno} ({}) on {}",
@@ -444,20 +509,22 @@ impl InotifyWatch {
         Ok(())
     }
 
-    /// Block with `poll(-1)` until readable so idle callers do not spin on `EAGAIN`.
-    fn wait_readable(&self) -> Result<(), String> {
+    /// Wait until there is something to read, for as long as `timeout_ms`
+    /// says — `-1`, for as long as it takes. `Ok(false)` is the time
+    /// spent with nothing to read. Idle callers do not spin on `EAGAIN`.
+    fn wait_readable(&self, timeout_ms: i32) -> Result<bool, String> {
         loop {
             let mut fds = sys::PollFd {
                 fd: self.fd,
                 events: sys::POLLIN,
                 revents: 0,
             };
-            let ready = unsafe { sys::poll(&mut fds, 1, -1) };
+            let ready = unsafe { sys::poll(&mut fds, 1, timeout_ms) };
             if ready > 0 {
-                return Ok(());
+                return Ok(true);
             }
             if ready == 0 {
-                continue;
+                return Ok(false);
             }
             let errno = unsafe { *sys::__errno_location() };
             if errno == sys::EINTR {
@@ -476,13 +543,17 @@ impl InotifyWatch {
         unsafe { sys::poll(&mut fds, 1, timeout_ms) > 0 }
     }
 
-    fn record(&self, wd: i32, name: &[u8], reason: u32) -> UsnRecord {
+    /// The path an event names, in the bytes the walk speaks.
+    fn the_path(&self, wd: i32, name: &[u8]) -> Vec<u8> {
         let dir = self.watches.get(&wd).cloned().unwrap_or_default();
-        let full = if name.is_empty() {
+        if name.is_empty() {
             dir
         } else {
             path::join(&dir, name)
-        };
+        }
+    }
+
+    fn record(&self, wd: i32, name: &[u8], reason: u32) -> UsnRecord {
         UsnRecord {
             // FRN 0 marks a live overlay row; `Live` keys by `name`.
             file_reference: 0,
@@ -490,17 +561,72 @@ impl InotifyWatch {
             usn: 0,
             reason,
             file_attributes: 0,
-            name: String::from_utf8_lossy(&full).into_owned(),
+            name: String::from_utf8_lossy(&self.the_path(wd, name)).into_owned(),
         }
+    }
+
+    /// A `MOVED_FROM` that no `MOVED_TO` answered: the name left the
+    /// tree — to a folder nobody watches, or across a mount.
+    ///
+    /// The name is gone, and a folder that left takes its watches with
+    /// it. A watch is on the folder's inode, and the kernel keeps it
+    /// through a rename: the folder is still watched where it is now,
+    /// and the map still names it by where it was. MEASURED on the
+    /// CachyOS box on 2026-12-26: with a folder moved out of the tree,
+    /// its watch and the one under it stayed, and a file written in the
+    /// folder afterwards came back as a create at its old path inside
+    /// the tree. So the watches under the old name are let go here.
+    fn left_the_tree(&mut self, moved: MovedFrom, events: &mut Vec<UsnRecord>) {
+        let mut record = moved.record;
+        record.reason = REASON_DELETE;
+        if let Some(folder) = moved.folder {
+            self.drop_tree(&folder);
+        }
+        events.push(record);
+    }
+
+    /// Let the watches on `folder` and under it go, and answer how many.
+    fn drop_tree(&mut self, folder: &[u8]) -> usize {
+        let under: Vec<i32> = self
+            .watches
+            .iter()
+            .filter(|(_, path)| {
+                path.as_slice() == folder
+                    || (path.starts_with(folder)
+                        && path.len() > folder.len()
+                        && path[folder.len()] == b'/')
+            })
+            .map(|(wd, _)| *wd)
+            .collect();
+        for wd in &under {
+            // SAFETY: the descriptor and the watch are this watch's own.
+            unsafe {
+                sys::inotify_rm_watch(self.fd, *wd);
+            }
+            self.watches.remove(wd);
+        }
+        under.len()
     }
 }
 
 impl Watch for InotifyWatch {
+    /// The watch's own answer: the budget, the kernel's limit, a refusal.
+    fn incomplete(&self) -> bool {
+        InotifyWatch::incomplete(self)
+    }
+
     fn next_batch(&mut self) -> Result<ChangeBatch, String> {
         let mut buf = alloc::vec![0u8; 64 * 1024];
         let mut events: Vec<UsnRecord> = Vec::new();
         let mut burst_rounds = 0u8;
-        self.wait_readable()?;
+        // A watch that cannot see all of the tree comes back from a wait
+        // on its own (`incomplete` says why); the rest wait for a change.
+        let wait = if self.incomplete() {
+            INCOMPLETE_WAIT_MS
+        } else {
+            -1
+        };
+        self.wait_readable(wait)?;
         loop {
             let n = unsafe { sys::read(self.fd, buf.as_mut_ptr().cast(), buf.len()) };
             if n < 0 {
@@ -560,8 +686,8 @@ impl Watch for InotifyWatch {
                             );
                             // Watch recursively for `mkdir -p`; skip already-vanished dirs to avoid rescan loops.
                             let gone = rgy_discovery::dir::stat(&dir).is_none();
-                            if !gone && self.add_tree(&dir).is_err() {
-                                return Ok(ChangeBatch::Rescan);
+                            if !gone {
+                                self.add_tree(&dir);
                             }
                         }
                     }
@@ -571,11 +697,14 @@ impl Watch for InotifyWatch {
                     events.push(self.record(wd, &name, REASON_DELETE));
                 }
                 if mask & sys::IN_MOVED_FROM != 0 {
-                    if let Some((_, mut old)) = self.pending_old.take() {
-                        old.reason = REASON_DELETE;
-                        events.push(old);
+                    if let Some(older) = self.pending_old.take() {
+                        self.left_the_tree(older, &mut events);
                     }
-                    self.pending_old = Some((cookie, self.record(wd, &name, REASON_RENAME_OLD)));
+                    self.pending_old = Some(MovedFrom {
+                        cookie,
+                        record: self.record(wd, &name, REASON_RENAME_OLD),
+                        folder: (mask & sys::IN_ISDIR != 0).then(|| self.the_path(wd, &name)),
+                    });
                 }
                 if mask & sys::IN_MOVED_TO != 0 {
                     if mask & sys::IN_ISDIR != 0 {
@@ -588,20 +717,20 @@ impl Watch for InotifyWatch {
                                 &name,
                             );
                             let gone = rgy_discovery::dir::stat(&dir).is_none();
-                            if !gone && self.add_tree(&dir).is_err() {
-                                return Ok(ChangeBatch::Rescan);
+                            if !gone {
+                                self.add_tree(&dir);
                             }
                         }
                     }
                     match self.pending_old.take() {
-                        Some((old_cookie, mut old)) if old_cookie == cookie => {
+                        Some(moved) if moved.cookie == cookie => {
+                            let mut old = moved.record;
                             old.reason = REASON_RENAME_OLD;
                             events.push(old);
                             events.push(self.record(wd, &name, REASON_RENAME_NEW));
                         }
-                        Some((_, mut old)) => {
-                            old.reason = REASON_DELETE;
-                            events.push(old);
+                        Some(moved) => {
+                            self.left_the_tree(moved, &mut events);
                             events.push(self.record(wd, &name, REASON_CREATE));
                         }
                         None => {
@@ -614,9 +743,8 @@ impl Watch for InotifyWatch {
                 }
             }
         }
-        if let Some((_, mut old)) = self.pending_old.take() {
-            old.reason = REASON_DELETE;
-            events.push(old);
+        if let Some(moved) = self.pending_old.take() {
+            self.left_the_tree(moved, &mut events);
         }
         Ok(ChangeBatch::Events(coalesce_events(events)))
     }
@@ -636,7 +764,25 @@ mod tests {
 
     use super::*;
 
-    fn temp(tag: &str) -> std::path::PathBuf {
+    /// A folder of the test's own, taken away when the test ends —
+    /// however it ends.
+    struct Temp(std::path::PathBuf);
+
+    impl core::ops::Deref for Temp {
+        type Target = std::path::PathBuf;
+
+        fn deref(&self) -> &std::path::PathBuf {
+            &self.0
+        }
+    }
+
+    impl Drop for Temp {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn temp(tag: &str) -> Temp {
         let dir = std::env::temp_dir().join(alloc::format!(
             "rgy-inotify-{tag}-{}-{}",
             std::process::id(),
@@ -646,7 +792,32 @@ mod tests {
                 .as_nanos()
         ));
         std::fs::create_dir_all(&dir).unwrap();
-        dir
+        Temp(dir)
+    }
+
+    /// A watch whose budget is too small for the folder it is asked to
+    /// cover: more folders are in it than it may take.
+    fn capped(root: &std::path::Path, budget: usize) -> InotifyWatch {
+        for i in 0..6 {
+            std::fs::create_dir_all(root.join(alloc::format!("dir_{i}"))).unwrap();
+        }
+        let fd = unsafe { sys::inotify_init1(sys::IN_NONBLOCK | sys::IN_CLOEXEC) };
+        assert!(fd >= 0, "inotify opens");
+        let mut w = InotifyWatch {
+            fd,
+            watches: BTreeMap::new(),
+            pending_old: None,
+            root_fs_type: None,
+            watch_budget: budget,
+            skipped_dirs: 0,
+            skipped_mounts: 0,
+            refused: 0,
+            hit_budget: false,
+            hit_enospc: false,
+        };
+        w.add_tree_root(root.to_string_lossy().as_bytes())
+            .expect("the capped walk succeeds");
+        w
     }
 
     fn wait_for(w: &mut InotifyWatch) -> Vec<UsnRecord> {
@@ -705,7 +876,7 @@ mod tests {
     fn the_feed_waits_for_a_change_instead_of_answering_nothing() {
         let root = temp("waits");
         let mut w = InotifyWatch::new(root.to_string_lossy().as_bytes()).expect("the watch opens");
-        let dir = root.clone();
+        let dir = root.to_path_buf();
         let writer = std::thread::spawn(move || {
             std::thread::sleep(std::time::Duration::from_millis(400));
             std::fs::write(dir.join("late.txt"), b"x").unwrap();
@@ -824,7 +995,6 @@ mod tests {
         );
         assert!(w.skipped_dirs() >= 2, "skipped={}", w.skipped_dirs());
         assert!(w.summary().contains("pruned"));
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -848,31 +1018,12 @@ mod tests {
             "moved-in node_modules must stay pruned: {list:?}"
         );
         assert!(w.skipped_dirs() >= 2, "skipped={}", w.skipped_dirs());
-        let _ = std::fs::remove_dir_all(&root);
-        let _ = std::fs::remove_dir_all(&outside);
     }
 
     #[test]
     fn watch_budget_stops_registration_cleanly_and_reports_cap() {
         let root = temp("budget-cap");
-        for i in 0..6 {
-            std::fs::create_dir_all(root.join(alloc::format!("dir_{i}"))).unwrap();
-        }
-        let fd = unsafe { sys::inotify_init1(sys::IN_NONBLOCK | sys::IN_CLOEXEC) };
-        assert!(fd >= 0);
-        let mut w = InotifyWatch {
-            fd,
-            watches: BTreeMap::new(),
-            pending_old: None,
-            root_fs_type: None,
-            watch_budget: 2,
-            skipped_dirs: 0,
-            skipped_mounts: 0,
-            hit_budget: false,
-            hit_enospc: false,
-        };
-        w.add_tree_root(root.to_string_lossy().as_bytes())
-            .expect("capped walk succeeds");
+        let w = capped(&root, 2);
         assert_eq!(w.watch_count(), 2);
         assert_eq!(w.watch_budget(), 2);
         assert!(w.limit_reached());
@@ -881,6 +1032,94 @@ mod tests {
             "{}",
             w.summary()
         );
-        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A watch that cannot cover the whole tree comes back from a wait
+    /// with nothing to say, on its own.
+    ///
+    /// The folders it could not take are the daemon's to re-list on a
+    /// clock, and it can only do that between the feed's answers: a feed
+    /// that waits for a change blocks it for good. So the wait is bounded
+    /// there — and only there, because a feed that covers the tree has
+    /// nothing to come back for.
+    #[test]
+    fn an_incomplete_watch_comes_back_on_its_own() {
+        let root = temp("comes-back");
+        let mut w = capped(&root, 2);
+        assert!(w.limit_reached(), "the watch is the incomplete kind");
+        let (said, heard) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = said.send(
+                w.next_batch()
+                    .map(|batch| matches!(batch, ChangeBatch::Events(e) if e.is_empty())),
+            );
+        });
+        let answered = heard
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .expect("the feed came back from its wait: it blocked for good");
+        assert!(
+            answered.expect("and with no error"),
+            "it came back with nothing to say"
+        );
+    }
+
+    /// A folder that leaves the tree is gone from the index, and it is
+    /// gone from the watch too.
+    ///
+    /// A watch is on the folder's inode, and the kernel keeps it through
+    /// a rename: the folder that moved away is still watched where it is,
+    /// and the map names it by where it was. A file created in it
+    /// afterwards was reported at a path inside the tree that is not
+    /// there any more.
+    #[test]
+    fn a_folder_that_leaves_the_tree_takes_its_watches_with_it() {
+        let root = temp("leaves");
+        let outside = temp("leaves-dst");
+        std::fs::create_dir_all(root.join("sub/inner")).unwrap();
+        let mut w = InotifyWatch::new(root.to_string_lossy().as_bytes()).expect("the watch opens");
+        assert_eq!(
+            w.watch_count(),
+            3,
+            "the root, the folder and the folder in it"
+        );
+        std::fs::rename(root.join("sub"), outside.join("sub")).unwrap();
+        let events = wait_for(&mut w);
+        assert!(
+            events
+                .iter()
+                .any(|e| e.name.ends_with("/sub") && (e.reason & REASON_DELETE) != 0),
+            "the folder is gone from the index: {events:?}"
+        );
+        // A file is written in the folder, where it is now, a moment
+        // from now: a feed that still watched the folder answers with
+        // it, at a path inside the tree.
+        let moved = outside.to_path_buf();
+        let writer = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(150));
+            std::fs::write(moved.join("sub/late.txt"), b"x").unwrap();
+        });
+        // What letting the watches go told the kernel comes back as
+        // events of its own, and they say nothing.
+        let told = w.next_batch().expect("the feed answers");
+        let said: Vec<&str> = match &told {
+            ChangeBatch::Events(said) => said.iter().map(|e| e.name.as_str()).collect(),
+            ChangeBatch::Rescan => alloc::vec!["a rescan"],
+        };
+        assert!(
+            said.is_empty(),
+            "nothing is said about a folder that left: {said:?}"
+        );
+        writer.join().unwrap();
+        assert!(
+            !w.wait_burst(300),
+            "and nothing after the file was written in it either"
+        );
+        let left = watched(&w);
+        assert!(
+            !left
+                .iter()
+                .any(|p| p.ends_with("/sub") || p.contains("/sub/")),
+            "no watch names the folder any more: {left:?}"
+        );
     }
 }

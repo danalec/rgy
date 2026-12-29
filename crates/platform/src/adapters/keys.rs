@@ -118,24 +118,47 @@ impl KeyStore {
         Ok(strategy)
     }
 
-    /// Create the key material, with a random key protected by the
-    /// operating system.
+    /// Create the key material, with the key protected by the operating
+    /// system.
     ///
     /// This is the route the design names, and it is the one a machine
     /// with a keyring takes: the reader does not have to remember
     /// anything, and the key on disk is the operating system's business.
     ///
-    /// The key is 32 random bytes from the system's entropy source, and
-    /// never from a counter.
+    /// Where the operating system keeps ONE key of the product's per user
+    /// — the kernel's keyring on Linux — the key it already holds is the
+    /// one this index is named with, and a secret is minted only where
+    /// there is none to name: the key is 32 random bytes from the system's
+    /// entropy source, and never from a counter. A second index that
+    /// minted its own took the key from under the first — MEASURED on the
+    /// CachyOS box on 2026-12-25, and `keyring.rs` says how.
     pub fn create_with_a_keyring(&self) -> io::Result<()> {
-        let mut secret = [0u8; 32];
-        if !crate::adapters::ids::random_bytes(&mut secret) {
-            return Err(io::Error::other(
-                "the system's entropy source did not answer",
-            ));
-        }
-        let blob = keyring::protect(&secret).map_err(io::Error::other)?;
+        let blob = match keyring::held() {
+            Some(blob) => blob,
+            None => {
+                let mut secret = [0u8; 32];
+                if !crate::adapters::ids::random_bytes(&mut secret) {
+                    return Err(io::Error::other(
+                        "the system's entropy source did not answer",
+                    ));
+                }
+                keyring::protect(&secret).map_err(io::Error::other)?
+            }
+        };
         self.write(Strategy::Keyring, &blob)
+    }
+
+    /// Whether the key material names a key the operating system no longer
+    /// holds.
+    ///
+    /// Only the keyring route loses a key this way — the passphrase route
+    /// derives it again — and a store whose key is gone is one nobody can
+    /// open, on any machine. The reader is told so, and the material is
+    /// made again over it.
+    pub fn gone(&self) -> io::Result<bool> {
+        let bytes = std::fs::read(&self.path)?;
+        let (strategy, payload) = parse_header(&bytes)?;
+        Ok(strategy == Strategy::Keyring && keyring::gone(payload))
     }
 
     /// Create the key material for the passphrase route: a salt and an
@@ -385,5 +408,36 @@ mod tests {
         std::fs::write(store.path(), &bytes[..8]).unwrap();
         assert!(store.strategy().is_err());
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A key file that names a key the kernel no longer holds is gone.
+    ///
+    /// The reboot's shape, without one: the kernel's keyring is memory,
+    /// and the id the file carries names nothing after the next boot.
+    /// `i32::MAX` is a serial the kernel handed out for nobody — MEASURED
+    /// on the CachyOS box on 2026-12-25: its description answered `Required
+    /// key not available` — and the file is written by hand, so the
+    /// product's own key is neither made nor touched.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_key_file_naming_a_key_the_kernel_no_longer_holds_is_gone() {
+        let root = scratch("gone");
+        let store = KeyStore::new(&root);
+        store
+            .write(Strategy::Keyring, &i32::MAX.to_le_bytes())
+            .unwrap();
+        assert!(
+            store.gone().unwrap(),
+            "a keyring key the kernel holds nothing under is gone"
+        );
+        store.write(Strategy::Passphrase, &[0u8; 40]).unwrap();
+        assert!(!store.gone().unwrap(), "the passphrase route loses no key");
+        let other_root = scratch("no-file");
+        let other = KeyStore::new(&other_root);
+        assert!(other.gone().is_err(), "and no file is no answer");
+        let _ = std::fs::remove_dir_all(&root);
+        // Both folders, on the way out: this one was left in the temporary
+        // directory by every run of the suite.
+        let _ = std::fs::remove_dir_all(&other_root);
     }
 }

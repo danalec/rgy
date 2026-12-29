@@ -736,6 +736,7 @@ mod writer_tests {
         let dir = scratch("writer");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("the directory");
+        let dir = crate::Temp(dir);
         let path = dir.join("queries.tsv");
 
         let mut queries = Queries::new();
@@ -753,6 +754,7 @@ mod writer_tests {
         let dir = scratch("writer-failed");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("the directory");
+        let dir = crate::Temp(dir);
         let file = dir.join("not-a-directory");
         std::fs::write(&file, b"x").expect("the file");
 
@@ -779,6 +781,7 @@ mod stars_tests {
     fn the_terminal_reads_the_stars_the_store_holds() {
         let dir = scratch("read");
         let _ = std::fs::remove_dir_all(&dir);
+        let dir = crate::Temp(dir);
         let path = dir.join("stars.tsv");
         let mut stars = Stars::new();
         stars.add("C:/a/notes.txt");
@@ -790,7 +793,6 @@ mod stars_tests {
             actions.stars_at(Some(&path)).paths(),
             ["C:/a/notes.txt", "C:/b/report.pdf"]
         );
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -811,6 +813,7 @@ mod stars_tests {
         let dir = scratch("unreadable");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("the folder is made");
+        let dir = crate::Temp(dir);
         let path = dir.join("stars.tsv");
         std::fs::create_dir_all(&path).expect("the folder is where the store should be");
 
@@ -819,13 +822,13 @@ mod stars_tests {
             actions.stars_at(Some(&path)).is_empty(),
             "the stars are gone for this run"
         );
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn what_the_terminal_writes_the_terminal_reads_back() {
         let dir = scratch("round-trip");
         let _ = std::fs::remove_dir_all(&dir);
+        let dir = crate::Temp(dir);
         let path = dir.join("stars.tsv");
 
         let actions = TuiActions::new(Lang::English);
@@ -842,7 +845,6 @@ mod stars_tests {
             .save_stars_at(Some(&path), &fewer)
             .expect("the store is written again");
         assert_eq!(actions.stars_at(Some(&path)).paths(), ["C:/b/report.pdf"]);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -850,6 +852,7 @@ mod stars_tests {
         let dir = scratch("refused");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("the directory");
+        let dir = crate::Temp(dir);
         let file = dir.join("not-a-directory");
         std::fs::write(&file, b"x").expect("the file");
 
@@ -868,7 +871,6 @@ mod stars_tests {
             .save_stars_at(None, &stars)
             .expect_err("there is no path to write to");
         assert_eq!(reason, "the star store has no path");
-        let _ = std::fs::remove_dir_all(&dir);
     }
 }
 
@@ -882,12 +884,14 @@ mod stop_tests {
         std::env::temp_dir().join(format!("rgy-tui-stop-{name}-{}", std::process::id()))
     }
 
-    fn program_with_a_tool(name: &str, obeys: bool) -> PathBuf {
+    fn program_with_a_tool(name: &str, obeys: bool) -> (crate::Temp, PathBuf) {
         let dir = scratch(name);
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("the folder is made");
+        let dir = crate::Temp(dir);
         write_the_tool(&dir, obeys);
-        dir.join(if cfg!(windows) { "rgxy.exe" } else { "rgxy" })
+        let program = dir.join(if cfg!(windows) { "rgxy.exe" } else { "rgxy" });
+        (dir, program)
     }
 
     #[cfg(windows)]
@@ -919,7 +923,7 @@ mod stop_tests {
 
     #[test]
     fn the_stop_answers_what_the_tool_said() {
-        let program = program_with_a_tool("obeys", true);
+        let (_dir, program) = program_with_a_tool("obeys", true);
         let actions = TuiActions::new(Lang::English);
         let answered = actions.stop_daemon_with(&program).expect("the tool obeyed");
 
@@ -939,16 +943,21 @@ mod stop_tests {
         }
     }
 
-    /// Non-Windows refusal suggests `sc stop rgy-searchd` (Windows uses UAC).
+    /// On a host with no elevator a refusal is the tool's own sentence, and it
+    /// names no Windows command: `sc stop` used to be appended here, to a
+    /// Linux or a macOS user, and this test held that as the rule.
     #[cfg(not(windows))]
     #[test]
-    fn a_stop_the_tool_refuses_names_the_command_that_would_do_it() {
-        let program = program_with_a_tool("refuses", false);
+    fn a_stop_the_tool_refuses_is_what_the_tool_said() {
+        let (_dir, program) = program_with_a_tool("refuses", false);
         let actions = TuiActions::new(Lang::English);
         let reason = actions
             .stop_daemon_with(&program)
             .expect_err("the tool refused");
-        assert!(reason.contains("sc stop rgy-searchd"), "{reason}");
+        assert_eq!(
+            reason, "access denied",
+            "the tool's sentence, and nothing else"
+        );
     }
 
     #[test]

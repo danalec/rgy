@@ -417,6 +417,7 @@ mod tests {
     fn the_record_is_read_back_from_the_file() {
         let dir = std::env::temp_dir().join(format!("rgy-autostart-record-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
+        let dir = crate::Temp(dir);
         let path = path_in(&dir);
 
         assert_eq!(read(&path), None, "a record that is not there is no record");
@@ -438,7 +439,5 @@ mod tests {
         std::fs::create_dir_all(path.parent().unwrap()).expect("the directory");
         std::fs::write(&path, b"not a record").expect("the file is there");
         assert_eq!(read(&path), None);
-
-        let _ = std::fs::remove_dir_all(&dir);
     }
 }

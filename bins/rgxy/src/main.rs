@@ -123,6 +123,27 @@ use rgy_proto::endpoint::Endpoint;
 
 use daemon::DaemonSource;
 
+/// A folder of a test's own, taken away when the test ends —
+/// however it ends.
+#[cfg(test)]
+pub(crate) struct Temp(std::path::PathBuf);
+
+#[cfg(test)]
+impl std::ops::Deref for Temp {
+    type Target = std::path::PathBuf;
+
+    fn deref(&self) -> &std::path::PathBuf {
+        &self.0
+    }
+}
+
+#[cfg(test)]
+impl Drop for Temp {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
 /// Parsed command-line options.
 #[derive(Debug, Clone)]
 pub struct Options {

@@ -20,30 +20,19 @@ pub fn index_root(opts: &rgy_cli::Opts) -> PathBuf {
     }
 }
 
-/// The machine's cache directory, in the order the tree already uses.
+/// The machine's cache directory — the one rule, where it lives (`rgy_proto::endpoint`):
+/// a value that is empty or not absolute is ignored, on every platform.
+///
+/// Measured on Linux on 2026-12-26, in a private home: `searchctl status`
+/// with an empty `XDG_CACHE_HOME` run from folder `a` created `a/rgy/seg`
+/// and `a/rgy/gen`, from folder `b` with `XDG_CACHE_HOME=relcache` it
+/// created `b/relcache/rgy/`, and `searchctl key init` from folder `c`
+/// with an empty `XDG_CACHE_HOME` wrote the index key's salt to
+/// `c/rgy/key.salt` — the retrieval index's root was the folder the
+/// command ran from. The retrieval index and the name index now read the
+/// same rule, so they sit side by side wherever the user put the cache.
 fn default_cache_dir() -> PathBuf {
-    #[cfg(windows)]
-    {
-        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-            return PathBuf::from(local);
-        }
-    }
-    #[cfg(target_os = "macos")]
-    {
-        if let Some(home) = std::env::var_os("HOME") {
-            return PathBuf::from(home).join("Library").join("Caches");
-        }
-    }
-    #[cfg(not(any(windows, target_os = "macos")))]
-    {
-        if let Some(xdg) = std::env::var_os("XDG_CACHE_HOME") {
-            return PathBuf::from(xdg);
-        }
-        if let Some(home) = std::env::var_os("HOME") {
-            return PathBuf::from(home).join(".cache");
-        }
-    }
-    std::env::temp_dir()
+    rgy_proto::endpoint::cache_dir().unwrap_or_else(std::env::temp_dir)
 }
 
 /// Minimum dead vectors required before rebuilding the HNSW graph.
@@ -4201,8 +4190,13 @@ pub fn saved_query(name: &str, opts: &rgy_cli::Opts) -> Option<String> {
 pub fn run_key(init: bool, opts: &rgy_cli::Opts) -> Result<(), String> {
     let root = index_root(opts);
     let keys = rgy_platform::adapters::keys::KeyStore::new(&root);
+    // Material that names a key the operating system no longer holds is
+    // material nobody can use: on Linux the kernel's keyring is memory and
+    // a reboot empties it, so a sealed index outlives its key. It is made
+    // again over the dead material, and nothing else could bring it back.
+    let lost = keys.gone().unwrap_or(false);
     if init {
-        if keys.exists() {
+        if keys.exists() && !lost {
             return Err(String::from(
                 "the index already has key material; remove it to start again",
             ));
@@ -4214,6 +4208,13 @@ pub fn run_key(init: bool, opts: &rgy_cli::Opts) -> Result<(), String> {
                 "created the key material: the key is held by {}",
                 rgy_platform::adapters::keyring::keyring_name()
             );
+            if lost {
+                rgy_engine::outln!("{}", the_key_is_gone());
+                rgy_engine::outln!(
+                    "the index is sealed again under the key the keyring holds now; run `rgy sync` \
+                     and it is built anew under it"
+                );
+            }
             rgy_engine::outln!(
                 "the index opens with this account; there is no passphrase to remember"
             );
@@ -4233,6 +4234,12 @@ pub fn run_key(init: bool, opts: &rgy_cli::Opts) -> Result<(), String> {
         return Ok(());
     }
     match keys.strategy() {
+        Ok(rgy_platform::adapters::keys::Strategy::Keyring) if lost => {
+            rgy_engine::outln!("the index is sealed, but {}", the_key_is_gone());
+            rgy_engine::outln!(
+                "run `rgy key init` and `rgy sync`: the index is sealed and built anew"
+            );
+        }
         Ok(rgy_platform::adapters::keys::Strategy::Keyring) => {
             rgy_engine::outln!(
                 "the index is sealed: the key is held by {}",
@@ -4247,6 +4254,14 @@ pub fn run_key(init: bool, opts: &rgy_cli::Opts) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// What became of a sealed index whose key the keyring no longer holds.
+fn the_key_is_gone() -> String {
+    format!(
+        "the keyring no longer holds its key: {}",
+        rgy_platform::adapters::keyring::gone_reason()
+    )
 }
 
 /// Load the index encryption key, failing if sealed key material cannot be opened.
@@ -4265,7 +4280,20 @@ pub fn index_key(opts: &rgy_cli::Opts) -> Result<Option<[u8; 32]>, String> {
     };
     let key = keys
         .key(passphrase.as_ref().map(|p| p.as_bytes()))
-        .map_err(|e| format!("cannot open the index's key: {e}"))?;
+        .map_err(|e| {
+            // A key the keyring no longer holds is not a wrong key: it is
+            // gone, and "Required key not available" names neither the
+            // index's state nor the way back.
+            if passphrase.is_none() && keys.gone().unwrap_or(false) {
+                format!(
+                    "the index is sealed, but {}; run `rgy key init` and `rgy sync`, and it is \
+                     sealed and built anew",
+                    the_key_is_gone()
+                )
+            } else {
+                format!("cannot open the index's key: {e}")
+            }
+        })?;
     Ok(Some(key))
 }
 
