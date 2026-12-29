@@ -2,7 +2,7 @@
 #
 # Stage 1 (`release` -> `universal` -> `msi` -> `publish`): builds all 14
 # platform/CPU archives across Windows, Linux, FreeBSD, and macOS (both
-# aarch64/NEON and x86_64 on `macos-15`), packs the x86_64 universal archives,
+# aarch64/NEON and x86_64 in parallel on `macos-15-intel`), packs the x86_64 universal archives,
 # builds both Windows MSIs and Burn setup EXEs (x64 and arm64) directly from those built archives,
 # verifies PE static-CRT linking + service install/query smoke tests, generates
 # combined `SHA256SUMS`, and publishes all 23 release assets on GitHub (skipping
@@ -234,29 +234,38 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
 
-  # Both macOS archives on one macos-15 (arm64/NEON) runner: Apple Silicon
-  # is much faster than macos-15-intel and cross-links x86_64 cleanly via
-  # Xcode's universal macOS SDK without timing out or doubling build time.
+  # Build both macOS archives in parallel on macos-15-intel: avoids GitHub's
+  # congested arm64 macos-15 queue while compiling native x86_64 and
+  # cross-linking aarch64/NEON cleanly via Xcode's universal macOS SDK.
   macos:
-    name: build macOS archives (arm64/NEON + Intel)
+    name: build macOS archive (${{ matrix.target }})
     if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.publish_crates_only) }}
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            arch: arm64
+          - target: x86_64-apple-darwin
+            arch: x86_64
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-darwin, x86_64-apple-darwin
+          targets: ${{ matrix.target }}
       - uses: swatinem/rust-cache@v2
         with:
-          key: macos-both
-      - name: build and verify aarch64-apple-darwin (Apple Silicon / NEON)
+          key: macos-${{ matrix.target }}
+      - name: build and verify ${{ matrix.target }}
         run: |
           set -eu
-          bash scripts/build-release.sh --skip-tests --target aarch64-apple-darwin --variant portable
-          archive=$(ls .dist/rgy-v*-aarch64-apple-darwin.tar.gz | head -1)
+          export MACOSX_DEPLOYMENT_TARGET="${{ matrix.arch == 'arm64' && '11.0' || '10.15' }}"
+          bash scripts/build-release.sh --skip-tests --target ${{ matrix.target }} --variant portable
+          archive=$(ls .dist/rgy-v*-${{ matrix.target }}.tar.gz | head -1)
           test -n "$archive"
           listing=$(mktemp)
           tar -tf "$archive" | tee "$listing"
@@ -266,46 +275,18 @@ jobs:
           tar -tvf "$archive" | grep -q 'rgy -> searchctl'
           grep -q "$(basename "$archive")" .dist/SHA256SUMS
           for exe in searchctl searchd rgy-autostart rgxy; do
-            bin_path="target/aarch64-apple-darwin/release/$exe"
+            bin_path="target/${{ matrix.target }}/release/$exe"
             [ -f "$bin_path" ] || bin_path="target/release/$exe"
             archs=$(lipo -archs "$bin_path")
-            test "$archs" = "arm64"
+            test "$archs" = "${{ matrix.arch }}"
           done
-      - name: upload aarch64-apple-darwin archive
+      - name: upload ${{ matrix.target }} archive
         uses: actions/upload-artifact@v7
         with:
-          name: rgy-aarch64-apple-darwin
+          name: rgy-${{ matrix.target }}
           path: |
-            .dist/rgy-v*-aarch64-apple-darwin.tar.gz
-            .dist/documents/rgy-v*-aarch64-apple-darwin.tar.gz.sha256
-          if-no-files-found: error
-          include-hidden-files: true
-      - name: build and verify x86_64-apple-darwin (Intel Mac)
-        run: |
-          set -eu
-          bash scripts/build-release.sh --skip-tests --target x86_64-apple-darwin --variant portable
-          archive=$(ls .dist/rgy-v*-x86_64-apple-darwin.tar.gz | head -1)
-          test -n "$archive"
-          listing=$(mktemp)
-          tar -tf "$archive" | tee "$listing"
-          for f in searchctl searchd rgy-autostart rgxy README.md MANUAL.md FORMATS.md COPYING NOTICE LICENSE LICENSE-COMMERCIAL docs/release- benchmark/; do
-            grep -q "$f" "$listing"
-          done
-          tar -tvf "$archive" | grep -q 'rgy -> searchctl'
-          grep -q "$(basename "$archive")" .dist/SHA256SUMS
-          for exe in searchctl searchd rgy-autostart rgxy; do
-            bin_path="target/x86_64-apple-darwin/release/$exe"
-            [ -f "$bin_path" ] || bin_path="target/release/$exe"
-            archs=$(lipo -archs "$bin_path")
-            test "$archs" = "x86_64"
-          done
-      - name: upload x86_64-apple-darwin archive
-        uses: actions/upload-artifact@v7
-        with:
-          name: rgy-x86_64-apple-darwin
-          path: |
-            .dist/rgy-v*-x86_64-apple-darwin.tar.gz
-            .dist/documents/rgy-v*-x86_64-apple-darwin.tar.gz.sha256
+            .dist/rgy-v*-${{ matrix.target }}.tar.gz
+            .dist/documents/rgy-v*-${{ matrix.target }}.tar.gz.sha256
           if-no-files-found: error
           include-hidden-files: true
 

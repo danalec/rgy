@@ -77,7 +77,7 @@ temporary files; nothing here is imported by the product.
   which happened and its exit code carries the answer —
   `[vtprobe_pty.py:BURST]`, `[vtprobe_pty.py:EXPECTED_PRESSES]`. The
   `terminal-paste` job in `.github/workflows/ci.yml` runs this on
-  `ubuntu-24.04` and `macos-15`, so the check is a gate rather than a
+  `ubuntu-24.04` and `macos-15-intel`, so the check is a gate rather than a
   procedure; the Windows halves of the same question need a real console
   and a real paste, and stay recorded with their measurements.
 - `tui_pty.py` and `tui_conpty.py` ask the terminal interface's read loop

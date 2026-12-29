@@ -22,11 +22,10 @@
 # under the label without a line of this repository changing, and a build
 # that breaks on the day the image moves is a build nobody can bisect. The
 # names here are the images this project is verified against -- Windows
-# Server 2022, macOS 15 on arm64, Ubuntu 24.04 -- and the `macos-15` runner
-# being arm64 is the point: it is the only place the NEON scorer and the
-# macOS discovery backend ever run. The upstream rgx moved to the same
-# labels for the same reason, and this tree vendors its crates verbatim, so
-# a runner that cannot build them cannot build this either.
+# Server 2022, macOS 15 (`macos-15-intel`), Ubuntu 24.04 (x86_64 & arm64 NEON)
+# -- so the macOS discovery backend runs on a real Darwin kernel without
+# stalling in GitHub's congested arm64 macos-15 queue while NEON runs on
+# `ubuntu-24.04-arm` and `aarch64-apple-darwin` is cross-checked on macOS.
 name: ci
 
 on:
@@ -520,7 +519,7 @@ jobs:
         # smoke answered with nothing while every other row answered with
         # eight. The other platforms in this matrix are the tree's
         # targets; this one is the tree's target on another CPU.
-        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2022, macos-15]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2022, macos-15-intel]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -597,9 +596,11 @@ jobs:
         if: matrix.os != 'ubuntu-24.04'
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
-      - name: vendoring, EGM contracts and terminal paste on macOS
+      - name: vendoring, EGM contracts, arm64 Darwin check and terminal paste on macOS
         if: runner.os == 'macOS'
         run: |
+          rustup target add aarch64-apple-darwin
+          cargo clippy --workspace --target aarch64-apple-darwin --all-targets --locked -- -D warnings
           bash scripts/check-vendoring.sh
           bash scripts/check-egm-contracts.sh
           bash scripts/check-egm-contracts.sh --self-test
