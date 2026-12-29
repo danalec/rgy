@@ -3,7 +3,7 @@
 //! Format adapter reader for the `no_std` content path.
 
 use rgx_core::{Ctx, Registry};
-use rgy_name_core::content::{self, AdapterReader, Rendered};
+use rgy_name_core::content::{self, AdapterOutcome, AdapterReader, OpenError, Rendered};
 use std::sync::OnceLock;
 
 use crate::registry;
@@ -64,16 +64,28 @@ impl AdapterReader for Adapters {
     }
 
     fn for_each_rendered(&self, path: &[u8], on_unit: &mut dyn FnMut(Rendered) -> bool) -> bool {
+        self.for_each_rendered_with_limit(path, content::MAX_FILE * 4, on_unit)
+            == AdapterOutcome::Handled
+    }
+
+    fn for_each_rendered_with_limit(
+        &self,
+        path: &[u8],
+        max_bytes: u64,
+        on_unit: &mut dyn FnMut(Rendered) -> bool,
+    ) -> AdapterOutcome {
         if adapters_disabled() {
-            return false;
+            return AdapterOutcome::Unclaimed;
         }
         let reg = shared_registry();
         let as_text = String::from_utf8_lossy(path);
         if !reg.may_claim_for_path(&as_text) {
-            return false;
+            return AdapterOutcome::Unclaimed;
         }
-        let Some(data) = read_for_adapter(path) else {
-            return false;
+        let data = match read_for_adapter_with_limit(path, max_bytes) {
+            Ok(d) => d,
+            Err(OpenError::TooLarge) => return AdapterOutcome::TooLarge,
+            Err(OpenError::Unopenable) => return AdapterOutcome::Unclaimed,
         };
         let mut emitted = false;
         let mut cb = |f: rgx_core::Found| -> bool {
@@ -84,7 +96,11 @@ impl AdapterReader for Adapters {
             })
         };
         rgx_core::process_each(reg, &as_text, &data, 0, &Ctx::default(), &mut cb);
-        emitted
+        if emitted {
+            AdapterOutcome::Handled
+        } else {
+            AdapterOutcome::Unclaimed
+        }
     }
 
     fn facts(&self, path: &[u8]) -> Vec<(String, String)> {
@@ -99,15 +115,30 @@ pub(crate) fn shared_registry() -> &'static Registry {
     REGISTRY.get_or_init(registry)
 }
 
+/// Read up to `max_bytes` (`0` = unlimited) via the plain path's regular-file
+/// policy, refusing oversized documents/archives rather than truncating them.
+fn read_for_adapter_with_limit(path: &[u8], max_bytes: u64) -> Result<Vec<u8>, OpenError> {
+    use std::io::Read;
+    let (file, hint) = content::open_regular_with_limit(path, max_bytes)?;
+    let mut buf = Vec::with_capacity(hint);
+    let read_res = if max_bytes == 0 {
+        let mut f = file;
+        f.read_to_end(&mut buf)
+    } else {
+        file.take(max_bytes.saturating_add(1)).read_to_end(&mut buf)
+    };
+    if read_res.is_err() {
+        return Err(OpenError::Unopenable);
+    }
+    if max_bytes > 0 && buf.len() as u64 > max_bytes {
+        return Err(OpenError::TooLarge);
+    }
+    Ok(buf)
+}
+
 /// Read up to `4 * content::MAX_FILE` bytes via the plain path's regular-file policy.
 fn read_for_adapter(path: &[u8]) -> Option<Vec<u8>> {
-    use std::io::Read;
-    let (file, hint) = content::open_regular_sized(path)?;
-    let mut buf = Vec::with_capacity(hint);
-    file.take(content::MAX_FILE * 4)
-        .read_to_end(&mut buf)
-        .ok()?;
-    Some(buf)
+    read_for_adapter_with_limit(path, content::MAX_FILE * 4).ok()
 }
 
 #[cfg(test)]
@@ -438,6 +469,44 @@ mod tests {
         assert_eq!(
             without_parsers.candidates, 1,
             "the file was still considered, not skipped"
+        );
+    }
+
+    #[test]
+    fn oversized_pdf_is_reported_as_too_large_and_read_when_cap_raised() {
+        let mut bytes = pdf_with(MARKER);
+        // Pad past 1 MiB with PDF comment lines after %%EOF so xref offsets stay valid.
+        bytes.push(b'\n');
+        while bytes.len() <= content::MAX_FILE as usize + 4096 {
+            bytes.extend_from_slice(b"% padding comment line for oversized pdf test\n");
+        }
+        let file = TempFile::new("oversized.pdf", &bytes);
+        let path = file.bytes();
+
+        let mut g = grep(MARKER);
+        g.budget = None;
+        let r_default =
+            content::verify_paths_with(&g, std::slice::from_ref(&path), 10, Some(&Adapters));
+        assert!(r_default.files.is_empty());
+        assert_eq!(
+            r_default.oversized, 1,
+            "PDF over 1 MiB must be reported as oversized"
+        );
+
+        g.max_file_size = 2 << 20;
+        let r_raised =
+            content::verify_paths_with(&g, std::slice::from_ref(&path), 10, Some(&Adapters));
+        assert_eq!(
+            r_raised.files.len(),
+            1,
+            "raised cap must read the >1 MiB PDF"
+        );
+        assert_eq!(r_raised.oversized, 0);
+        assert!(
+            r_raised.files[0]
+                .lines
+                .iter()
+                .any(|(_, line)| line.contains(MARKER))
         );
     }
 }

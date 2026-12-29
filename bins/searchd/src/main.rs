@@ -962,7 +962,7 @@ fn run() {
         let root_path = std::path::PathBuf::from(&root);
         let base = match index.as_deref() {
             Some(p) => std::path::PathBuf::from(p),
-            None => persist::default_index_path(&root_path),
+            None => persist::index_path_with(&root_path, &walk_options),
         };
         base.with_extension("content")
     };
@@ -1263,7 +1263,7 @@ fn open_index(
     let root_path = std::path::PathBuf::from(root);
     let index_path = match index {
         Some(p) => std::path::PathBuf::from(p),
-        None => persist::default_index_path(&root_path),
+        None => persist::index_path_with(&root_path, &walk_options),
     };
     let journal = Journal::open(root.as_bytes());
 
@@ -1971,7 +1971,16 @@ fn scoped_content_with_options(
         return vec![Answer::Frame(Response::Error { message: why })];
     }
     let scanned_complete = res.complete;
-    let (skipped, skips) = unread_files(scope.len(), res.read, scanned_complete, &res.skipped);
+    let (mut skipped, mut skips) =
+        unread_files(scope.len(), res.read, scanned_complete, &res.skipped);
+    if res.oversized > 0 {
+        skipped += res.oversized;
+        skips.push(rgy_proto::Skip {
+            count: res.oversized,
+            reason: content::SKIP_TOO_LARGE.to_string(),
+            path: None,
+        });
+    }
     let mut files: Vec<GrepFile> = Vec::new();
     for f in res.files {
         files.push(GrepFile {
@@ -2349,6 +2358,15 @@ fn grep_with_options(
                     );
                     skipped += n;
                     skips.extend(groups);
+                    let total_oversized = r.oversized + rest.oversized;
+                    if total_oversized > 0 {
+                        skipped += total_oversized;
+                        skips.push(rgy_proto::Skip {
+                            count: total_oversized,
+                            reason: content::SKIP_TOO_LARGE.to_string(),
+                            path: None,
+                        });
+                    }
                     for f in r.files {
                         files.push(GrepFile {
                             path: platform_path(&f.path),
@@ -2534,7 +2552,10 @@ fn serve_stream(mut input: impl BufRead, mut out: impl Write, ctx: &Ctx) {
                             limit: room,
                             ..Default::default()
                         };
-                        collected.extend(content::scan_paths(root_bytes, &live_guard, q));
+                        collected.extend(
+                            content::scan_all_paths(root_bytes, &live_guard, q, g.max_file_size)
+                                .paths,
+                        );
                     }
                     collected
                 } else {

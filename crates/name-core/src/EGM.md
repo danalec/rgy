@@ -27,7 +27,9 @@ and `content` were rewritten independently.
   layout.
 - `[name_query.rs:Query]` — `pub struct Query`, the parsed query (including `multiline` and `dot_all` flags via `multiline:` / `ml:` / `dotall:` / `multiline-dotall:`).
 - `[content.rs:AdapterReader::facts]` — default metadata/fact hook returning key-value facts for `fact:` filtering.
-- `[content.rs:Grep]`, `[content.rs:Grep::new_with_options]` — compiles single-line or multiline (`-U`, `--multiline-dotall`) content regexes via `ByteRegex::new_multiline` and returns full multi-line spans when `multiline` is set, plus `Fuzzy` (`rgx_core::fuzzy::FuzzyMatcher`), `JsonPath` (`rgx_core::json_venturi::JsonProjection` for JSON/JSONC/NDJSON), and `Fact` (`rgx_core::filter::Filter` with optional `-- pattern`).
+- `[content.rs:AdapterOutcome]`, `[content.rs:AdapterReader::for_each_rendered_with_limit]` — size-aware adapter seam returning `Unclaimed`, `Handled`, or `TooLarge` (never truncating structured documents).
+- `[content.rs:Grep]`, `[content.rs:Grep::new_with_options]`, `[content.rs:CollectMode]` — compiles single-line or multiline (`-U`, `--multiline-dotall`) content regexes via `ByteRegex::new_multiline` and returns full multi-line spans when `multiline` is set, plus `Fuzzy` (`rgx_core::fuzzy::FuzzyMatcher`), `JsonPath` (`rgx_core::json_venturi::JsonProjection` for JSON/JSONC/NDJSON), and `Fact` (`rgx_core::filter::Filter` with optional `-- pattern`). Configurable via `max_file_size`, `max_columns`, `max_total_matches`, `collect_mode` (`Full`, `LineNumbersOnly`, or zero-allocation `CountOnly`), and `count_omitted`.
+- `[content.rs:DEFAULT_MAX_COLUMNS]`, `[content.rs:SKIP_TOO_LARGE]`, `[content.rs:OpenError]`, `[content.rs:open_regular_with_limit]`, `[content.rs:truncate_utf8_display]`, `[content.rs:ScanCandidates]`, `[content.rs:scan_all_paths]`, `[content.rs:scan_all_paths_ex]` — uncapped candidate collection, size-checked regular-file opening (`0` = unlimited), adaptive parallel round sizing, and UTF-8-safe centered snippet extraction and display truncation on lines exceeding `max_columns`.
 - `[name_query.rs:Searcher]` — `pub struct Searcher<'a>`.
 - `[name_query.rs:fuzzy_score]` — `pub fn fuzzy_score`.
 - `[name_query.rs:merge_hits]` — `pub fn merge_hits(all, limit)`.
@@ -64,6 +66,8 @@ and `content` were rewritten independently.
   lock/cell are re-exported from `rgy-par`, not defined here.
 - `[persist.rs:cache_dir_from]` — the folder the index is kept in, given the
   environment (std).
+- `[persist.rs:save_built_at]`, `[persist.rs:index_path_with]` — saves an index preserving the last full walk timestamp and computes a canonical cache path partitioned by `WalkOptions` (std).
+- `[refresh.rs:stale_folders]`, `[refresh.rs:stale_folders_cancellable]`, `[refresh.rs:filtered_tree_changed]`, `[refresh.rs:relist]`, `[refresh.rs:relist_with_threads]`, `[refresh.rs:mark_unsettled]` — incremental saved-index refresh by folder mtime, single-pass early-exit filtered-tree change detection (following symlinked roots and ignore files), and full Ctrl-C cancellation across all phases (std).
 
 ## Invariants
 - `[persist.rs:cache_dir_from]` — a value that is empty or not absolute is
@@ -79,7 +83,9 @@ and `content` were rewritten independently.
 - `[lib.rs:no_std]` — the crate is `no_std` with `alloc`; `extern crate std`
   is declared only behind `#[cfg(all(feature = "std", not(test)))]` and the
   test-only `#[cfg(test)] #[macro_use] extern crate std`.
-- `[lib.rs:pub mod content]` — `content`, `persist` and `placeholder` are
+- `[lib.rs:pub mod refresh]` — `refresh` brings a saved index in line with
+  the disk by listing only the folders whose time changed; also behind `std`.
+- `[lib.rs:pub mod content]` — `content`, `persist`, `refresh` and `placeholder` are
   `#[cfg(feature = "std")]`; the index, query, ranking, fold, NFC tables and
   transliterations compile without it.
 - `[lib.rs:mod hmap]` — `hmap` is a private `mod`, and `sync` is a private
@@ -106,6 +112,7 @@ and `content` were rewritten independently.
   parsed query, globs, scope and compiled patterns included, and the idle trim
   drops that cache on a clock of its own, which a hit sets: the trim used to
   leave it out, and the answer was never dropped.
+- `[content.rs:scan_all_paths]` — content candidate collection sets `q.limit = usize::MAX` (no hidden 800-file or 200k ceiling) and counts index entries exceeding `max_file_size` into `ScanCandidates::oversized` instead of silently dropping them; `verify_paths_with` stops once `max_total_matches` is reached, records `unread_candidates`, `truncated_files`, and `oversized`, and extracts UTF-8-safe `[col N]` snippets around every match stretch on lines longer than `max_columns`.
 
 ## Side Effects
 - `[clock.rs:clock_gettime]` — a hand-declared `unsafe extern "C"`

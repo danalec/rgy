@@ -92,7 +92,7 @@ Core library crates (`no_std + alloc` unless noted): `rgy-core`, `rgy-ann` (`HNS
 
 ## 3. Daemon vs. Scheduled Refresh
 
-- **`searchctl`** needs only an on-disk index (rebuilt on demand when older than `--max-age`, default `30m`).
+- **`searchctl`** needs only an on-disk index. Each search first refreshes only the folders whose modification time changed since the index was saved, so new, deleted, and renamed files are seen immediately without a full walk. The whole tree is walked again when the index is older than `--max-age` (default `30m`), or when the query filters or sorts by file size or modification time (`size:`, `mtime:`, `sort:mtime`) and `--max-age` is not given. Each set of walk options (`--gitignore`, `--rgyignore`, `--exclude`, ...) is partitioned into its own canonical index file.
 - **`searchd`** keeps the index live in memory via OS change feeds and serves `rgxy` and `searchctl --daemon`.
 - **`rgxy`** connects to `searchd` by default, or falls back to a local cached index of `$HOME` / `%USERPROFILE%` when no daemon is present (unless `--endpoint` is passed). Content queries (`grep:`) require `searchd`.
 
@@ -203,7 +203,7 @@ Name queries never open files. Content queries decode matching files **in-proces
 
 | Enforced Limit | Value | Protects Against |
 |---|---|---|
-| Read cap per file | `4 MiB` (`MAX_FILE * 4`) | Loading huge files into RAM |
+| Read cap per file | `1 MiB` (`MAX_FILE`, override with `--max-filesize`) | Loading huge files into RAM (oversized files are reported on stderr, never truncated) |
 | Archive nesting depth | `4` levels | Recursive archive bombs |
 | Archive members per level | `4,096` entries | Directory-entry floods |
 | Decoder byte budget | `OutputCap` | Decompression bombs |
@@ -211,7 +211,7 @@ Name queries never open files. Content queries decode matching files **in-proces
 
 **Explicit non-goals:** There is **no OS sandbox** (no seccomp/Landlock/subprocess), **no per-parse timeout** inside a stalled `adapter.extract` call, and **no renderer memory ceiling** outside compression `OutputCap`. `rgx-core` uses `unsafe` in codecs/mmap; adapter crates contain none.
 
-To disable all format adapters (searching only raw file bytes up to 4 MiB), set `RGY_ADAPTERS` to `off` (also `0`, `false`, `no`, `disabled`, `none`):
+To disable all format adapters (searching only raw file bytes up to `--max-filesize`, default `1 MiB`), set `RGY_ADAPTERS` to `off` (also `0`, `false`, `no`, `disabled`, `none`):
 
 ```sh
 RGY_ADAPTERS=off searchctl --root ~/Downloads --count 'grep:invoice'
@@ -233,7 +233,8 @@ Setting `RGY_ADAPTERS=off` only in `rgxy`'s shell does **not** affect an already
 | `tv <build\|search\|update\|inspect>` | Build, update, inspect CRC32 checksums, or run high-throughput search over prepared `.tvp` packs. |
 | `mcp` / `--mcp` | Run Security 3-Lite MCP JSON-RPC 2.0 server over stdio with embedded `rgx` engine, TV packs, and format adapters. |
 | `--root <dir>` | Root directory to search (`~` expanded on all OSes; default `.`). |
-| `--limit <n>` | Max hits (default `50`, clamped at `100 000`). |
+| `--limit <n>` | Max hits (default `50`, clamped at `100 000`). Omitted candidates or matches are reported on stderr. |
+| `--max-count <n>` / `--max-filesize <size>` / `--max-columns <n>` | Content search caps: matches per file (default `5`, `0` = unlimited, enforced per file across `\|` alternatives), max file size read by plain & adapter search (default `1m`, e.g. `50m` or `0` = unlimited; explicit `size:` upper bounds > `1m` also raise it), and line display width (default `400`, `0` = full line; lines over the limit print centered `[col N]` snippets for every match stretch). Exact omitted match counts and skipped files are reported on stderr (`--explain` also prints the content plan). |
 | `--count` / `--json` / `--explain` | Print match count, JSON lines (`path`, `score`, optional `match`, `folder`), or query plan on stderr. |
 | `--index <file>` / `--reindex` / `--max-age <dur>` | Index path, force full walk, cache TTL (default `30m`, `0` disables reuse). |
 | `--tv-dir <dir>` | Answer `grep:`/`regex:`/`sym:` queries directly from a prepared TV pack store (and default store in `--mcp`). |
@@ -399,7 +400,7 @@ The standalone upstream `rgx-tv` binary is also built by `cargo build --release`
 | Empty results + warning on stderr | Unknown `type:` or invalid `re:`/`mtime:` failed closed; read stderr warning. |
 | Empty results, no warning | Token too far from filename (`'x` for exact substring) or active tab filter narrows results. |
 | Query misses newly added files | Snapshot age (`--max-age`, `--reindex`), or daemon `feed: "gone"`/`"none"` (`{"op":"status"}`). |
-| Answer says partial / stops at limit | `complete: false` from limit cap (`100 000` / `--limit`) or unread files (`skips`: cloud placeholder / budget). |
+| Answer says partial / stops at limit | `complete: false` from limit cap (`100 000` / `--limit`) or unread files (reported on stderr / `skips`: `--max-filesize`, `--max-count`, cloud placeholder, or budget). |
 | Daemon unreachable on socket/pipe | Run `rgy-autostart doctor`; wait if Windows service is still building initial index (`searchd.log`). |
 | Wrong content results on PDF/Office | `RGY_ADAPTERS=off` disables decoders, or document structure isn't extracted (see [FORMATS.md](FORMATS.md)). |
 

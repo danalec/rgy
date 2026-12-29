@@ -377,6 +377,12 @@ pub struct Opts {
     pub multiline: bool,
     /// Allow `.` to match newlines (`--multiline-dotall`; implies `multiline`).
     pub multiline_dotall: bool,
+    /// Max content matches listed per file (`--max-count <n>`; `Some(0)` = unlimited).
+    pub max_count: Option<usize>,
+    /// Max file size read in content searches (`--max-filesize <size>`; `Some(0)` = unlimited).
+    pub max_filesize: Option<u64>,
+    /// Max displayed byte width per line before match snippets (`--max-columns <n>`; `Some(0)` = unlimited).
+    pub max_columns: Option<usize>,
 }
 
 impl Default for Opts {
@@ -453,6 +459,9 @@ impl Default for Opts {
             headers_only: false,
             multiline: false,
             multiline_dotall: false,
+            max_count: None,
+            max_filesize: None,
+            max_columns: None,
         }
     }
 }
@@ -534,6 +543,9 @@ const KNOWN_LONG_FLAGS: &[&str] = &[
     "tv-dir",
     "multiline",
     "multiline-dotall",
+    "max-count",
+    "max-filesize",
+    "max-columns",
     "mcp",
     "mcp-allow-root",
     "mcp-profile",
@@ -951,6 +963,69 @@ pub fn parse_age(s: &str) -> Option<u64> {
         .map(|n| n.saturating_mul(mult))
 }
 
+/// Parse a human byte size (`0`, `512K`, `10M`, `1.5M`, `2GB`, `4MiB`) into bytes.
+///
+/// Pure integer `#![no_std]` arithmetic; returns `None` on empty, negative,
+/// unknown-suffix, or overflowing inputs.
+pub fn parse_size(raw: &str) -> Option<u64> {
+    let s = raw.trim();
+    if s.is_empty() {
+        return None;
+    }
+    let split = s.find(|c: char| c.is_ascii_alphabetic()).unwrap_or(s.len());
+    let (num, suffix) = s.split_at(split);
+    let num = num.trim();
+    if num.is_empty() || num.starts_with('-') || num.starts_with('+') {
+        return None;
+    }
+    let mult: u128 = match suffix.trim() {
+        "" => 1,
+        u if u.eq_ignore_ascii_case("b") => 1,
+        u if u.eq_ignore_ascii_case("k")
+            || u.eq_ignore_ascii_case("kb")
+            || u.eq_ignore_ascii_case("kib") =>
+        {
+            1024
+        }
+        u if u.eq_ignore_ascii_case("m")
+            || u.eq_ignore_ascii_case("mb")
+            || u.eq_ignore_ascii_case("mib") =>
+        {
+            1024 * 1024
+        }
+        u if u.eq_ignore_ascii_case("g")
+            || u.eq_ignore_ascii_case("gb")
+            || u.eq_ignore_ascii_case("gib") =>
+        {
+            1024 * 1024 * 1024
+        }
+        _ => return None,
+    };
+    let bytes: u128 = if let Some((whole_s, frac_s)) = num.split_once('.') {
+        if whole_s.is_empty() || frac_s.is_empty() || frac_s.len() > 9 {
+            return None;
+        }
+        if !whole_s.bytes().all(|b| b.is_ascii_digit())
+            || !frac_s.bytes().all(|b| b.is_ascii_digit())
+        {
+            return None;
+        }
+        let whole: u128 = whole_s.parse().ok()?;
+        let frac: u128 = frac_s.parse().ok()?;
+        let denom = 10u128.checked_pow(frac_s.len() as u32)?;
+        whole
+            .checked_mul(mult)?
+            .checked_add(frac.checked_mul(mult)? / denom)?
+    } else {
+        if !num.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        let whole: u128 = num.parse().ok()?;
+        whole.checked_mul(mult)?
+    };
+    u64::try_from(bytes).ok()
+}
+
 /// Parse the command line.
 ///
 /// `args` is the arguments **without** the program name.
@@ -1233,6 +1308,37 @@ fn parse_subcommand(args: &[String], which: Subcommand) -> Result<Command, CliEr
             }
             "--build-index" => opts.build_index = true,
             "--headers-only" => opts.headers_only = true,
+            "--max-count" => {
+                i += 1;
+                let v = args
+                    .get(i)
+                    .cloned()
+                    .ok_or(CliError::MissingValue("--max-count"))?;
+                opts.max_count = Some(
+                    v.parse()
+                        .map_err(|_| CliError::NotANumber("--max-count", v))?,
+                );
+            }
+            "--max-filesize" => {
+                i += 1;
+                let v = args
+                    .get(i)
+                    .cloned()
+                    .ok_or(CliError::MissingValue("--max-filesize"))?;
+                opts.max_filesize =
+                    Some(parse_size(&v).ok_or(CliError::NotANumber("--max-filesize", v))?);
+            }
+            "--max-columns" => {
+                i += 1;
+                let v = args
+                    .get(i)
+                    .cloned()
+                    .ok_or(CliError::MissingValue("--max-columns"))?;
+                opts.max_columns = Some(
+                    v.parse()
+                        .map_err(|_| CliError::NotANumber("--max-columns", v))?,
+                );
+            }
             "-h" | "--help" => return Err(CliError::HelpRequested),
             "-V" | "--version" => return Err(CliError::VersionRequested),
             _ if try_parse_model_flag(args, &mut i, &mut opts)? => {}
@@ -1630,6 +1736,37 @@ fn parse_search(args: &[String]) -> Result<Command, CliError> {
                 opts.multiline = true;
                 opts.multiline_dotall = true;
             }
+            "--max-count" => {
+                i += 1;
+                let v = args
+                    .get(i)
+                    .cloned()
+                    .ok_or(CliError::MissingValue("--max-count"))?;
+                opts.max_count = Some(
+                    v.parse()
+                        .map_err(|_| CliError::NotANumber("--max-count", v))?,
+                );
+            }
+            "--max-filesize" => {
+                i += 1;
+                let v = args
+                    .get(i)
+                    .cloned()
+                    .ok_or(CliError::MissingValue("--max-filesize"))?;
+                opts.max_filesize =
+                    Some(parse_size(&v).ok_or(CliError::NotANumber("--max-filesize", v))?);
+            }
+            "--max-columns" => {
+                i += 1;
+                let v = args
+                    .get(i)
+                    .cloned()
+                    .ok_or(CliError::MissingValue("--max-columns"))?;
+                opts.max_columns = Some(
+                    v.parse()
+                        .map_err(|_| CliError::NotANumber("--max-columns", v))?,
+                );
+            }
             "--save" => {
                 i += 1;
                 let name = args
@@ -1766,6 +1903,9 @@ pub fn usage() -> String {
            --daemon           ask the running searchd, not the local index\n  \
            -U, --multiline    enable multiline content regex search across newlines\n  \
            --multiline-dotall allow '.' to match newlines (implies --multiline)\n  \
+           --max-count <n>    max content matches listed per file (default 5; 0 = unlimited)\n  \
+           --max-filesize <s> largest file read in content search (default 1M; 0 = unlimited)\n  \
+           --max-columns <n>  max line width before match snippets (default 400; 0 = unlimited)\n  \
            --tv-dir <dir>     use a prepared TV pack store for content queries / MCP\n  \
            --listen <ep>      the resident server's endpoint (uds:<path>, pipe:<name>)\n  \
            --log <file>       where the resident server's diagnostics go\n  \
@@ -2495,5 +2635,52 @@ mod tests {
             }
             other => panic!("unexpected: {other:?}"),
         }
+    }
+
+    #[test]
+    fn parse_size_and_content_cap_flags_work() {
+        assert_eq!(parse_size("0"), Some(0));
+        assert_eq!(parse_size("512"), Some(512));
+        assert_eq!(parse_size("4K"), Some(4096));
+        assert_eq!(parse_size("1M"), Some(1024 * 1024));
+        assert_eq!(parse_size("1.5M"), Some(1536 * 1024));
+        assert_eq!(parse_size("2GB"), Some(2 * 1024 * 1024 * 1024));
+        assert_eq!(parse_size("-1M"), None);
+        assert_eq!(parse_size("bogus"), None);
+        assert_eq!(parse_size("10T"), None);
+
+        match parse(&args(&[
+            "--max-count",
+            "25",
+            "--max-filesize",
+            "10M",
+            "--max-columns",
+            "120",
+            "grep:needle",
+        ]))
+        .expect("content cap flags")
+        {
+            Command::Search { query, opts } => {
+                assert_eq!(query, "grep:needle");
+                assert_eq!(opts.max_count, Some(25));
+                assert_eq!(opts.max_filesize, Some(10 * 1024 * 1024));
+                assert_eq!(opts.max_columns, Some(120));
+            }
+            other => panic!("unexpected: {other:?}"),
+        }
+
+        assert_eq!(
+            parse(&args(&["--max-filesize"])),
+            Err(CliError::MissingValue("--max-filesize"))
+        );
+        assert!(matches!(
+            parse(&args(&["--max-filesize", "nope", "grep:x"])),
+            Err(CliError::NotANumber("--max-filesize", _))
+        ));
+
+        let help = usage();
+        assert!(help.contains("--max-count"));
+        assert!(help.contains("--max-filesize"));
+        assert!(help.contains("--max-columns"));
     }
 }

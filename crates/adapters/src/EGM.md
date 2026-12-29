@@ -31,8 +31,8 @@ opt-out, and this is the only `rgx_core::process` call site in the tree.
   caller, so a test can hold the disabled answer without mutating the
   environment.
 - `[reader.rs:shared_registry]` — the registry held once in a `OnceLock`.
-- `[reader.rs:read_for_adapter]` — reads a file for the adapter with the
-  content engine's `MAX_FILE` cap.
+- `[reader.rs:read_for_adapter]`, `[reader.rs:read_for_adapter_with_limit]` — reads a file for the adapter up to `max_bytes` (`0` = unlimited) via `content::open_regular_with_limit`, reporting `OpenError::TooLarge` rather than silently truncating.
+- `[reader.rs:for_each_rendered_with_limit]` — size-aware `AdapterReader` entry point returning `AdapterOutcome::TooLarge` for oversized adapter-claimed files instead of silently truncating them.
 
 ## Invariants
 - `[lib.rs:registry]` — the family order is upstream's own: archives, office,
@@ -49,8 +49,9 @@ opt-out, and this is the only `rgx_core::process` call site in the tree.
 - `[reader.rs:rendered_when]` — when disabled it returns `Vec::new()` before
   `shared_registry()` is consulted, before any file is opened and before
   `rgx_core::process` is called: no decoder sees the untrusted bytes. The
-  content path's plain branch then reads the file's own bytes, still capped
-  at 4 MiB. Name search and plain-text content search are unchanged.
+  content path's plain branch then reads the file's own bytes, still subject
+  to `Grep::max_file_size` (default `MAX_FILE`, `1 MiB`). Name search and
+  plain-text content search are unchanged.
 - `[reader.rs:rendered]` — `RGY_ADAPTERS` is read once per process, so a
   daemon started with the variable set covers `rgxy` and `searchctl
   --daemon`, which inherit the daemon's environment rather than their own.
@@ -59,12 +60,13 @@ opt-out, and this is the only `rgx_core::process` call site in the tree.
 
 ## Side Effects
 - `[reader.rs:read_for_adapter]` — opens and reads the file through
-  `content::open_regular` and `std::io::Read` (the adapters read files).
+  `content::open_regular_with_limit` and `std::io::Read` (the adapters read files).
 - `[reader.rs:rendered]` — calls `rgx_core::process` to render adapter-claimed
   bytes into documents. This is in-process parsing of untrusted bytes: no
   subprocess, no sandbox, no privilege drop and no per-parse timeout. The
-  bounds are a 4 MiB input, `Ctx`'s depth 4 / 4096 members, and the
-  decoders' `OutputCap`. README.md and MANUAL.md state the threat model.
+  bounds are the configured `max_file_size` (`MAX_FILE` by default, never
+  silently truncated), `Ctx`'s depth 4 / 4096 members, and the decoders'
+  `OutputCap`. README.md and MANUAL.md state the threat model.
 - `[lib.rs:registry]` — constructs the ten adapter families, each of which
   may ask `available()` about an external program.
 

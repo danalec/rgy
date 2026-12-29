@@ -123,6 +123,11 @@ pub struct Saved {
 /// it: the blob is checked against the tree it is asked about, and not
 /// only against a sidecar a crash may have left behind.
 pub fn save(idx: &mut Index, root: &Path, index: &Path) -> std::io::Result<Saved> {
+    save_built_at(idx, root, index, now_unix())
+}
+
+/// [`save`], for an index whose last full walk was at `built` and not now.
+pub fn save_built_at(idx: &mut Index, root: &Path, index: &Path, built: u64) -> std::io::Result<Saved> {
     if let Some(dir) = index.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(dir)?;
     }
@@ -133,7 +138,7 @@ pub fn save(idx: &mut Index, root: &Path, index: &Path) -> std::io::Result<Saved
     idx.set_root_digest(fnv1a(&bytes));
     idx.save(index)?;
     let meta = stamp_path(index);
-    std::fs::write(&meta, stamp(&bytes, idx.n, now_unix()))?;
+    std::fs::write(&meta, stamp(&bytes, idx.n, built))?;
     Ok(Saved { index: index.to_path_buf(), meta })
 }
 
@@ -429,6 +434,31 @@ pub fn default_index_path(root: &Path) -> PathBuf {
     let digest = fnv1a(&root_bytes(root));
     let base = std::env::var_os("RGY_INDEX_DIR").map(PathBuf::from).or_else(cache_dir).unwrap_or_else(std::env::temp_dir);
     base.join("rgy").join(format!("{digest:016x}.idx"))
+}
+
+/// [`default_index_path`], partitioned canonically per [`rgy_discovery::ignore::WalkOptions`]
+/// so filtered walks never collide with unfiltered indexes and `--exclude` order does not
+/// splinter the cache.
+pub fn index_path_with(root: &Path, options: &rgy_discovery::ignore::WalkOptions) -> PathBuf {
+    let path = default_index_path(root);
+    if *options == Default::default() {
+        return path;
+    }
+    let mut key = root_bytes(root);
+    key.push(0);
+    key.push(u8::from(options.gitignore));
+    key.push(u8::from(options.rgyignore));
+    key.push(u8::from(options.no_symlinks));
+    key.push(u8::from(options.skip_remote_fs));
+    key.extend_from_slice(options.profile.as_str().as_bytes());
+    let mut excludes: Vec<&[u8]> = options.excludes.iter().map(|s| s.as_slice()).collect();
+    excludes.sort_unstable();
+    excludes.dedup();
+    for ex in excludes {
+        key.push(0);
+        key.extend_from_slice(ex);
+    }
+    path.with_file_name(format!("{:016x}.idx", fnv1a(&key)))
 }
 
 /// The platform's cache directory, read from the environment.
@@ -904,5 +934,35 @@ mod tests {
 
         assert_eq!(outcome(&dir, &idx_path, None).unwrap_err(), Miss::BadIndex);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn index_path_with_is_canonical_and_order_independent() {
+        use rgy_discovery::ignore::{ExclusionProfile, WalkOptions};
+        let root = Path::new("/tmp/rgy-opt-key");
+        let default_p = default_index_path(root);
+        assert_eq!(index_path_with(root, &WalkOptions::default()), default_p);
+
+        let opt_a = WalkOptions {
+            gitignore: true,
+            profile: ExclusionProfile::Dev,
+            excludes: alloc::vec![b"*.log".to_vec(), b"dist/".to_vec(), b"*.log".to_vec()],
+            ..Default::default()
+        };
+        let opt_b = WalkOptions {
+            gitignore: true,
+            profile: ExclusionProfile::Dev,
+            excludes: alloc::vec![b"dist/".to_vec(), b"*.log".to_vec()],
+            ..Default::default()
+        };
+        let opt_c = WalkOptions {
+            gitignore: false,
+            profile: ExclusionProfile::Dev,
+            excludes: alloc::vec![b"dist/".to_vec(), b"*.log".to_vec()],
+            ..Default::default()
+        };
+        assert_eq!(index_path_with(root, &opt_a), index_path_with(root, &opt_b));
+        assert_ne!(index_path_with(root, &opt_a), default_p);
+        assert_ne!(index_path_with(root, &opt_a), index_path_with(root, &opt_c));
     }
 }

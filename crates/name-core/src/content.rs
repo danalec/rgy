@@ -41,14 +41,18 @@ use crate::name_query::{GrepMode, Query, Searcher};
 use crate::placeholder;
 use rgx_core::regex::ByteRegex;
 
-/// The largest file the content path will confirm. Four times this is the
-/// cap on bytes read, the same pair the adapter reader uses.
+/// The default largest file the content path will confirm (1 MiB).
 pub const MAX_FILE: u64 = 1 << 20;
+
+/// Default maximum byte width of a displayed line before switching to
+/// match-centered snippets (`[col N] …snippet…`).
+pub const DEFAULT_MAX_COLUMNS: usize = 400;
 
 /// Why a candidate was left out of the answer.
 pub const SKIP_UNOPENABLE: &str = "it could not be opened; it is locked, unreadable, or gone";
 pub const SKIP_NOT_A_FILE: &str = "it is not a regular file; it is a folder, a pipe, or a device";
 pub const SKIP_READ_FAILED: &str = "the read failed; the file could not be read to the end";
+pub const SKIP_TOO_LARGE: &str = "the file exceeds the maximum content search size";
 
 /// How many candidates one result is worth scanning.
 const CANDIDATES_PER_FILE: usize = 16;
@@ -81,12 +85,201 @@ pub fn effective_tv_pattern(pattern: &str, mode: GrepMode, case_insensitive: boo
     if case_insensitive { format!("(?i){body}") } else { body }
 }
 
-/// Format one matched single-line byte slice with the legacy 400-byte preview cap.
+/// Advance `pos` forward past any UTF-8 continuation bytes (`0b10xx_xxxx`).
 #[inline]
-fn format_single_line(bytes: &[u8]) -> String {
+fn snap_utf8_start(b: &[u8], mut pos: usize) -> usize {
+    pos = pos.min(b.len());
+    let mut steps = 0usize;
+    while pos < b.len() && (b[pos] & 0xC0) == 0x80 && steps < 3 {
+        pos += 1;
+        steps += 1;
+    }
+    pos
+}
+
+/// Pull `pos` backward to the start of a UTF-8 codepoint if it splits one.
+#[inline]
+fn snap_utf8_end(b: &[u8], pos: usize) -> usize {
+    let pos = pos.min(b.len());
+    if pos == 0 || pos == b.len() || (b[pos] & 0xC0) != 0x80 {
+        return pos;
+    }
+    let mut p = pos - 1;
+    let mut steps = 0usize;
+    while p > 0 && (b[p] & 0xC0) == 0x80 && steps < 3 {
+        p -= 1;
+        steps += 1;
+    }
+    p
+}
+
+/// Strip trailing `\r`/`\n` from a matched line slice.
+#[inline]
+fn strip_line_end(bytes: &[u8]) -> &[u8] {
     let trimmed = bytes.strip_suffix(b"\n").unwrap_or(bytes);
-    let trimmed = trimmed.strip_suffix(b"\r").unwrap_or(trimmed);
-    String::from_utf8_lossy(&trimmed[..trimmed.len().min(400)]).trim_end().to_string()
+    trimmed.strip_suffix(b"\r").unwrap_or(trimmed)
+}
+
+/// Format one matched single-line byte slice with UTF-8-safe truncation.
+#[inline]
+fn format_single_line(bytes: &[u8], max_columns: usize) -> String {
+    let trimmed = strip_line_end(bytes);
+    if max_columns == 0 || trimmed.len() <= max_columns {
+        return String::from_utf8_lossy(trimmed).trim_end().to_string();
+    }
+    let end = snap_utf8_end(trimmed, max_columns);
+    format!("{}…", String::from_utf8_lossy(&trimmed[..end]).trim_end())
+}
+
+/// Truncate an already-decoded display line at a valid UTF-8 codepoint boundary
+/// up to `max_columns` bytes (`0` = unlimited), appending `…` when cut.
+#[inline]
+pub fn truncate_utf8_display(text: &str, max_columns: usize) -> alloc::borrow::Cow<'_, str> {
+    if max_columns == 0 || text.len() <= max_columns {
+        return alloc::borrow::Cow::Borrowed(text);
+    }
+    let end = snap_utf8_end(text.as_bytes(), max_columns);
+    alloc::borrow::Cow::Owned(format!("{}…", text[..end].trim_end()))
+}
+
+/// Emit match-centered UTF-8-safe snippets for a line wider than `max_cols`.
+///
+/// Nearby matches that fit completely inside the previously emitted snippet
+/// share that window; each later match gets its own `[col N] …snippet…` hit
+/// until `max_per_file` is reached (setting `*truncated = true` when another
+/// match exists beyond the cap). When `count_omitted` is true, remaining
+/// matches beyond `max_per_file` are still counted into `*match_count` without
+/// allocating any snippet strings.
+#[allow(clippy::too_many_arguments)]
+fn emit_long_line_snippets(
+    trimmed: &[u8],
+    line_no: usize,
+    max_cols: usize,
+    max_per_file: usize,
+    count_omitted: bool,
+    out: &mut Vec<(usize, String)>,
+    match_count: &mut usize,
+    truncated: &mut bool,
+    mut next_match: impl FnMut(usize) -> Option<(usize, usize)>,
+) {
+    let mut pos = 0usize;
+    let mut last_win_end = 0usize;
+    let mut emitted_any = false;
+    while pos <= trimmed.len() {
+        let Some((m_start, m_end)) = next_match(pos) else {
+            break;
+        };
+        let advance = m_end.max(m_start.saturating_add(1));
+        if emitted_any && m_end <= last_win_end {
+            if advance <= pos {
+                break;
+            }
+            pos = advance;
+            continue;
+        }
+        let m_len = m_end.saturating_sub(m_start);
+        let (raw_start, raw_end) = if m_len >= max_cols {
+            (m_start, m_start.saturating_add(max_cols).min(trimmed.len()))
+        } else {
+            let ctx = (max_cols - m_len) / 2;
+            let mut ws = m_start.saturating_sub(ctx);
+            let we = ws.saturating_add(max_cols).min(trimmed.len());
+            if we == trimmed.len() {
+                ws = we.saturating_sub(max_cols);
+            }
+            (ws, we)
+        };
+        if out.len() >= max_per_file {
+            *truncated = true;
+            if !count_omitted {
+                return;
+            }
+            *match_count += 1;
+            emitted_any = true;
+            last_win_end = raw_end;
+            if advance <= pos {
+                break;
+            }
+            pos = advance;
+            continue;
+        }
+        let w_start = snap_utf8_start(trimmed, raw_start).min(snap_utf8_end(trimmed, m_start));
+        let mut w_end = snap_utf8_end(trimmed, raw_end);
+        if w_end <= w_start && w_start < trimmed.len() {
+            w_end = snap_utf8_start(trimmed, (w_start + 1).min(trimmed.len()));
+        }
+        let prefix = if w_start > 0 { "…" } else { "" };
+        let suffix = if w_end < trimmed.len() { "…" } else { "" };
+        let slice = String::from_utf8_lossy(&trimmed[w_start..w_end]);
+        let body = if w_end == trimmed.len() { slice.trim_end() } else { slice.as_ref() };
+        out.push((line_no, format!("[col {}] {prefix}{body}{suffix}", m_start + 1)));
+        *match_count += 1;
+        emitted_any = true;
+        last_win_end = w_end;
+        if advance <= pos {
+            break;
+        }
+        pos = advance;
+    }
+    if !emitted_any {
+        if out.len() >= max_per_file {
+            *truncated = true;
+            if count_omitted {
+                *match_count += 1;
+            }
+            return;
+        }
+        out.push((line_no, format_single_line(trimmed, max_cols)));
+        *match_count += 1;
+    }
+}
+
+/// Push hits from one regex-matched single line into `out`, incrementing
+/// `*match_count` and setting `*truncated` when additional matches exist past
+/// `max_per_file`.
+#[allow(clippy::too_many_arguments)]
+fn push_regex_line(
+    g: &Grep,
+    mode: CollectMode,
+    max_per_file: usize,
+    line_no: usize,
+    raw_line: &[u8],
+    out: &mut Vec<(usize, String)>,
+    match_count: &mut usize,
+    truncated: &mut bool,
+) {
+    if mode == CollectMode::CountOnly {
+        *match_count += 1;
+        return;
+    }
+    let trimmed = strip_line_end(raw_line);
+    if mode == CollectMode::LineNumbersOnly {
+        if out.len() >= max_per_file {
+            *truncated = true;
+            if g.count_omitted {
+                *match_count += 1;
+            }
+            return;
+        }
+        out.push((line_no, String::new()));
+        *match_count += 1;
+        return;
+    }
+    if g.max_columns == 0 || trimmed.len() <= g.max_columns {
+        if out.len() >= max_per_file {
+            *truncated = true;
+            if g.count_omitted {
+                *match_count += 1;
+            }
+            return;
+        }
+        out.push((line_no, String::from_utf8_lossy(trimmed).trim_end().to_string()));
+        *match_count += 1;
+        return;
+    }
+    emit_long_line_snippets(trimmed, line_no, g.max_columns, max_per_file, g.count_omitted, out, match_count, truncated, |pos| {
+        g.re.search(trimmed, pos).map(|m| (m.start, m.end))
+    });
 }
 
 fn is_ndjson_path(path: &[u8]) -> bool {
@@ -95,8 +288,12 @@ fn is_ndjson_path(path: &[u8]) -> bool {
 }
 
 struct LineCollectSink<'a> {
+    g: &'a Grep,
+    mode: CollectMode,
     max_per_file: usize,
     out: &'a mut Vec<(usize, String)>,
+    match_count: &'a mut usize,
+    truncated: &'a mut bool,
 }
 
 impl rgx_core::searcher::Sink for LineCollectSink<'_> {
@@ -104,8 +301,8 @@ impl rgx_core::searcher::Sink for LineCollectSink<'_> {
 
     fn matched(&mut self, mat: &rgx_core::searcher::SinkMatch<'_>) -> Result<bool, Self::Error> {
         let line_no = mat.line_number.unwrap_or(1) as usize;
-        self.out.push((line_no, format_single_line(mat.bytes)));
-        Ok(self.out.len() < self.max_per_file)
+        push_regex_line(self.g, self.mode, self.max_per_file, line_no, mat.bytes, self.out, self.match_count, self.truncated);
+        Ok(self.mode == CollectMode::CountOnly || !*self.truncated || self.g.count_omitted)
     }
 
     fn context(&mut self, _ctx: &rgx_core::searcher::SinkContext<'_>) -> Result<bool, Self::Error> {
@@ -117,26 +314,35 @@ impl rgx_core::searcher::Sink for LineCollectSink<'_> {
     }
 }
 
-/// Extract up to `max_per_file` matching lines.
-/// Single-line queries route through `rgx_core::searcher::Searcher` (`BinaryDetection::Quit(0)`,
-/// `line_numbers: true`) with caller-owned reusable `Scratch` + candidate `offsets` (plus
-/// `ndjson_prefilter_each` for case-sensitive literal `.jsonl`/`.ndjson` scans).
+/// Extracted match payload from one buffer (`lines`, total `match_count`, `truncated`).
+struct Collected {
+    lines: Vec<(usize, String)>,
+    match_count: usize,
+    truncated: bool,
+}
+
+/// Extract up to `max_per_file` matching entries (or count only in
+/// [`CollectMode::CountOnly`]) and report total matches and truncation.
 fn collect_lines_with(
     g: &Grep,
+    mode: CollectMode,
+    max_per_file: usize,
     buf: &[u8],
     path: Option<&[u8]>,
     scratch: &mut rgx_core::searcher::Scratch,
     offsets: &mut Vec<usize>,
-) -> Vec<(usize, String)> {
+) -> Collected {
     let mut out = Vec::new();
-    if g.max_per_file == 0 || buf.is_empty() {
-        return out;
+    let mut match_count = 0usize;
+    let mut truncated = false;
+    if buf.is_empty() || (mode != CollectMode::CountOnly && max_per_file == 0 && !g.count_omitted) {
+        return Collected { lines: out, match_count: 0, truncated: false };
     }
     if let Some((ref matcher, ci)) = g.fuzzy {
-        return collect_fuzzy_lines(buf, matcher, ci, g.max_per_file);
+        return collect_fuzzy_lines(buf, matcher, ci, mode, max_per_file, g.max_columns, g.count_omitted);
     }
     if let Some(ref proj) = g.json_proj {
-        return collect_json_path_lines(buf, path, proj, g.json_needle.as_deref(), g.json_ci, g.max_per_file);
+        return collect_json_path_lines(buf, path, proj, g.json_needle.as_deref(), g.json_ci, mode, max_per_file, g.max_columns, g.count_omitted);
     }
     if !g.multiline {
         if g.mode == GrepMode::Literal
@@ -147,21 +353,21 @@ fn collect_lines_with(
             && !buf[..buf.len().min(65_536)].contains(&0)
         {
             rgx_core::json_venturi::ndjson_prefilter_each(buf, g.pattern.as_bytes(), |line_no, line| {
-                out.push((line_no, format_single_line(line)));
-                out.len() < g.max_per_file
+                push_regex_line(g, mode, max_per_file, line_no, line, &mut out, &mut match_count, &mut truncated);
+                mode == CollectMode::CountOnly || !truncated || g.count_omitted
             });
-            return out;
+            return Collected { lines: out, match_count, truncated };
         }
         let cfg = rgx_core::searcher::Config {
             binary: rgx_core::searcher::BinaryDetection::Quit(0),
-            line_numbers: true,
-            quit_after: Some(g.max_per_file as u64),
+            line_numbers: mode != CollectMode::CountOnly,
+            quit_after: None,
             ..rgx_core::searcher::Config::default()
         };
         let searcher = rgx_core::searcher::Searcher::with_candidates(g.re.as_ref(), g.re.as_ref(), cfg);
-        let mut sink = LineCollectSink { max_per_file: g.max_per_file, out: &mut out };
+        let mut sink = LineCollectSink { g, mode, max_per_file, out: &mut out, match_count: &mut match_count, truncated: &mut truncated };
         let _ = searcher.search_slice_with_scratch(buf, &mut sink, scratch, offsets);
-        return out;
+        return Collected { lines: out, match_count, truncated };
     }
 
     let mut last_line_start = usize::MAX;
@@ -170,11 +376,6 @@ fn collect_lines_with(
     let mut at = 0usize;
     while let Some(m) = g.re.search(buf, at) {
         let (start, end) = (m.start, m.end);
-        if start > counted_at {
-            counted_lines += rgx_core::memchr::memchr_iter(b'\n', &buf[counted_at..start]).count();
-            counted_at = start;
-        }
-        let line_no = counted_lines;
         let ls = rgx_core::memchr::memrchr(b'\n', &buf[..start]).map_or(0, |p| p + 1);
         if ls == last_line_start {
             at = if end > start { end } else { start + 1 };
@@ -182,28 +383,60 @@ fn collect_lines_with(
         }
         last_line_start = ls;
         at = if end > start { end } else { start + 1 };
-        let last_byte = if end > start { end - 1 } else { start };
-        let le = rgx_core::memchr::memchr(b'\n', &buf[last_byte..]).map_or(buf.len(), |p| last_byte + p);
-        let text = String::from_utf8_lossy(&buf[ls..le.min(ls + 4000)]).replace("\r\n", "\n").trim_end().to_string();
-        out.push((line_no, text));
-        if out.len() >= g.max_per_file {
+        if mode == CollectMode::CountOnly {
+            match_count += 1;
+            continue;
+        }
+        if out.len() >= max_per_file {
+            truncated = true;
+            if g.count_omitted {
+                match_count += 1;
+                continue;
+            }
             break;
         }
+        if start > counted_at {
+            counted_lines += rgx_core::memchr::memchr_iter(b'\n', &buf[counted_at..start]).count();
+            counted_at = start;
+        }
+        let line_no = counted_lines;
+        if mode == CollectMode::LineNumbersOnly {
+            out.push((line_no, String::new()));
+            match_count += 1;
+        } else {
+            let last_byte = if end > start { end - 1 } else { start };
+            let le = rgx_core::memchr::memchr(b'\n', &buf[last_byte..]).map_or(buf.len(), |p| last_byte + p);
+            let cap_end = snap_utf8_end(buf, le.min(ls + 4000));
+            let text = String::from_utf8_lossy(&buf[ls..cap_end.max(ls)]).replace("\r\n", "\n").trim_end().to_string();
+            out.push((line_no, text));
+            match_count += 1;
+        }
     }
-    out
+    Collected { lines: out, match_count, truncated }
 }
 
 fn collect_lines(g: &Grep, buf: &[u8]) -> Vec<(usize, String)> {
     let mut scratch = rgx_core::searcher::Scratch::new();
     let mut offsets = Vec::new();
-    collect_lines_with(g, buf, None, &mut scratch, &mut offsets)
+    collect_lines_with(g, g.collect_mode, g.max_per_file, buf, None, &mut scratch, &mut offsets).lines
 }
 
-fn collect_fuzzy_lines(buf: &[u8], matcher: &rgx_core::fuzzy::FuzzyMatcher, case_insensitive: bool, max_per_file: usize) -> Vec<(usize, String)> {
+#[allow(clippy::too_many_arguments)]
+fn collect_fuzzy_lines(
+    buf: &[u8],
+    matcher: &rgx_core::fuzzy::FuzzyMatcher,
+    case_insensitive: bool,
+    mode: CollectMode,
+    max_per_file: usize,
+    max_columns: usize,
+    count_omitted: bool,
+) -> Collected {
     if buf[..buf.len().min(65_536)].contains(&0) {
-        return Vec::new();
+        return Collected { lines: Vec::new(), match_count: 0, truncated: false };
     }
     let mut out = Vec::new();
+    let mut match_count = 0usize;
+    let mut truncated = false;
     let mut lower = Vec::new();
     for (idx, raw) in buf.split(|&b| b == b'\n').enumerate() {
         let trimmed = raw.strip_suffix(b"\r").unwrap_or(raw);
@@ -218,44 +451,93 @@ fn collect_fuzzy_lines(buf: &[u8], matcher: &rgx_core::fuzzy::FuzzyMatcher, case
             trimmed
         };
         if matcher.find_from(hay, 0).is_some() {
-            out.push((idx + 1, format_single_line(trimmed)));
-            if out.len() >= max_per_file {
-                break;
+            if mode == CollectMode::CountOnly {
+                match_count += 1;
+            } else if mode == CollectMode::LineNumbersOnly {
+                if out.len() >= max_per_file {
+                    truncated = true;
+                    if count_omitted {
+                        match_count += 1;
+                        continue;
+                    }
+                    break;
+                }
+                out.push((idx + 1, String::new()));
+                match_count += 1;
+            } else if max_columns == 0 || trimmed.len() <= max_columns {
+                if out.len() >= max_per_file {
+                    truncated = true;
+                    if count_omitted {
+                        match_count += 1;
+                        continue;
+                    }
+                    break;
+                }
+                out.push((idx + 1, String::from_utf8_lossy(trimmed).trim_end().to_string()));
+                match_count += 1;
+            } else {
+                emit_long_line_snippets(
+                    trimmed,
+                    idx + 1,
+                    max_columns,
+                    max_per_file,
+                    count_omitted,
+                    &mut out,
+                    &mut match_count,
+                    &mut truncated,
+                    |pos| matcher.find_from(hay, pos).map(|m| (m.start, m.end)),
+                );
+                if truncated && !count_omitted {
+                    break;
+                }
             }
         }
     }
-    out
+    Collected { lines: out, match_count, truncated }
+}
+
+fn find_needle_span(hay: &[u8], needle: &[u8], ci: bool, pos: usize) -> Option<(usize, usize)> {
+    if needle.is_empty() || pos + needle.len() > hay.len() {
+        return None;
+    }
+    if ci {
+        hay[pos..]
+            .windows(needle.len())
+            .position(|w| w.iter().zip(needle.iter()).all(|(a, b)| a.to_ascii_lowercase() == *b))
+            .map(|rel| (pos + rel, pos + rel + needle.len()))
+    } else {
+        rgx_core::memchr::memmem::find(&hay[pos..], needle).map(|rel| (pos + rel, pos + rel + needle.len()))
+    }
 }
 
 fn contains_needle(hay: &[u8], needle: &[u8], ci: bool) -> bool {
     if needle.is_empty() {
         return true;
     }
-    if needle.len() > hay.len() {
-        return false;
-    }
-    if ci {
-        hay.windows(needle.len()).any(|w| w.iter().zip(needle.iter()).all(|(a, b)| a.to_ascii_lowercase() == *b))
-    } else {
-        rgx_core::memchr::memmem::find(hay, needle).is_some()
-    }
+    find_needle_span(hay, needle, ci, 0).is_some()
 }
 
+#[allow(clippy::too_many_arguments)]
 fn collect_json_path_lines(
     buf: &[u8],
     path: Option<&[u8]>,
     proj: &rgx_core::json_venturi::JsonProjection,
     needle: Option<&[u8]>,
     needle_ci: bool,
+    mode: CollectMode,
     max_per_file: usize,
-) -> Vec<(usize, String)> {
+    max_columns: usize,
+    count_omitted: bool,
+) -> Collected {
     let mut out = Vec::new();
+    let mut match_count = 0usize;
+    let mut truncated = false;
     let (is_ndjson, is_jsonc) = match path {
         Some(p) => {
             let s = String::from_utf8_lossy(p);
             let pp = Path::new(s.as_ref());
             if !rgx_core::json_venturi::is_json_or_ndjson_path(pp) && !rgx_core::json_venturi::is_jsonc_path(pp) {
-                return out;
+                return Collected { lines: out, match_count: 0, truncated: false };
             }
             (rgx_core::json_venturi::is_ndjson_path(pp), rgx_core::json_venturi::is_jsonc_path(pp))
         }
@@ -267,15 +549,62 @@ fn collect_json_path_lines(
         {
             return true;
         }
-        out.push((line_no.max(1), format_single_line(projected)));
-        out.len() < max_per_file
+        if mode == CollectMode::CountOnly {
+            match_count += 1;
+            return true;
+        }
+        let ln = line_no.max(1);
+        let trimmed = strip_line_end(projected);
+        if mode == CollectMode::LineNumbersOnly {
+            if out.len() >= max_per_file {
+                truncated = true;
+                if count_omitted {
+                    match_count += 1;
+                    return true;
+                }
+                return false;
+            }
+            out.push((ln, String::new()));
+            match_count += 1;
+            return true;
+        }
+        if max_columns == 0 || trimmed.len() <= max_columns {
+            if out.len() >= max_per_file {
+                truncated = true;
+                if count_omitted {
+                    match_count += 1;
+                    return true;
+                }
+                return false;
+            }
+            out.push((ln, String::from_utf8_lossy(trimmed).trim_end().to_string()));
+            match_count += 1;
+            return true;
+        }
+        if let Some(n) = needle {
+            emit_long_line_snippets(trimmed, ln, max_columns, max_per_file, count_omitted, &mut out, &mut match_count, &mut truncated, |pos| {
+                find_needle_span(trimmed, n, needle_ci, pos)
+            });
+        } else {
+            if out.len() >= max_per_file {
+                truncated = true;
+                if count_omitted {
+                    match_count += 1;
+                    return true;
+                }
+                return false;
+            }
+            out.push((ln, format_single_line(trimmed, max_columns)));
+            match_count += 1;
+        }
+        !truncated || count_omitted
     };
     if is_jsonc {
         let _ = proj.project_jsonc_bytes_each(buf, &mut on_line);
     } else {
         let _ = proj.project_bytes_each(buf, is_ndjson, &mut on_line);
     }
-    out
+    Collected { lines: out, match_count, truncated }
 }
 
 fn parse_fuzzy_spec(pattern: &str) -> (&str, u32) {
@@ -328,7 +657,7 @@ fn parse_fact_spec(pattern: &str) -> Result<(rgx_core::filter::Filter, Option<St
 /// A path is bytes. On unix the OS takes them as they are; on Windows the
 /// lossy UTF-8 spelling is the one the console uses too (see
 /// `rgy_engine::console::spell`).
-fn path_of(bytes: &[u8]) -> Option<PathBuf> {
+pub(crate) fn path_of(bytes: &[u8]) -> Option<PathBuf> {
     #[cfg(unix)]
     {
         use std::os::unix::ffi::OsStrExt;
@@ -362,21 +691,63 @@ pub fn open_regular_sized(path: &[u8]) -> Option<(std::fs::File, usize)> {
     open_regular_unchecked_sized(path)
 }
 
-fn open_regular_unchecked_sized(path: &[u8]) -> Option<(std::fs::File, usize)> {
-    let p = path_of(path)?;
+/// Why [`open_regular_with_limit`] refused a path.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OpenError {
+    /// Missing, locked, unreadable, cloud placeholder, or not a regular file.
+    Unopenable,
+    /// Regular file size exceeds the configured `max_bytes` cap.
+    TooLarge,
+}
+
+/// Like [`open_regular_sized`], enforcing `max_bytes` (`0` = unlimited) before
+/// opening or allocating, and distinguishing size skips from unreadable files.
+pub fn open_regular_with_limit(path: &[u8], max_bytes: u64) -> Result<(std::fs::File, usize), OpenError> {
+    if placeholder::is_placeholder_path(path) {
+        return Err(OpenError::Unopenable);
+    }
+    open_regular_unchecked_with_limit(path, max_bytes)
+}
+
+fn open_regular_unchecked_with_limit(path: &[u8], max_bytes: u64) -> Result<(std::fs::File, usize), OpenError> {
+    let p = path_of(path).ok_or(OpenError::Unopenable)?;
     // Stat BEFORE File::open so a Unix FIFO / named pipe is rejected without
     // blocking the worker thread indefinitely in open(O_RDONLY).
-    let meta = std::fs::metadata(&p).ok()?;
+    let meta = std::fs::metadata(&p).map_err(|_| OpenError::Unopenable)?;
     if !meta.is_file() {
-        return None;
+        return Err(OpenError::Unopenable);
     }
-    let f = std::fs::File::open(p).ok()?;
-    let fmeta = f.metadata().ok()?;
+    if max_bytes > 0 && meta.len() > max_bytes {
+        return Err(OpenError::TooLarge);
+    }
+    let f = std::fs::File::open(p).map_err(|_| OpenError::Unopenable)?;
+    let fmeta = f.metadata().map_err(|_| OpenError::Unopenable)?;
     if !fmeta.is_file() {
-        return None;
+        return Err(OpenError::Unopenable);
     }
-    let hint = usize::try_from(fmeta.len().min(MAX_FILE * 4)).unwrap_or(usize::MAX);
-    Some((f, hint))
+    if max_bytes > 0 && fmeta.len() > max_bytes {
+        return Err(OpenError::TooLarge);
+    }
+    let cap = if max_bytes == 0 { fmeta.len().min(64 << 20) } else { fmeta.len().min(max_bytes) };
+    let hint = usize::try_from(cap).unwrap_or(usize::MAX);
+    Ok((f, hint))
+}
+
+fn open_regular_unchecked_sized(path: &[u8]) -> Option<(std::fs::File, usize)> {
+    open_regular_unchecked_with_limit(path, MAX_FILE * 4).ok()
+}
+
+/// How [`Grep`] collects matches from each file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CollectMode {
+    /// Collect up to `max_per_file` formatted `(line_no, text)` hits.
+    #[default]
+    Full,
+    /// Collect `(line_no, String::new())` without formatting text or snippets
+    /// (used for deduplicating `--count` across `OR` alternatives).
+    LineNumbersOnly,
+    /// Count matching lines without allocating any `lines` entries (fast `--count`).
+    CountOnly,
 }
 
 /// The compiled content pattern.
@@ -388,6 +759,17 @@ pub struct Grep {
     /// Let `.` match `\n` (`--multiline-dotall`; implies `multiline`).
     pub dot_all: bool,
     pub max_per_file: usize,
+    /// Largest file size in bytes to read (default [`MAX_FILE`]; `0` = unlimited).
+    pub max_file_size: u64,
+    /// Max byte width of a displayed line before switching to match snippets (`0` = unlimited).
+    pub max_columns: usize,
+    /// Optional total emitted match cap across all files (stops scanning once reached).
+    pub max_total_matches: Option<usize>,
+    /// Match collection strategy (`Full`, `LineNumbersOnly`, or zero-alloc `CountOnly`).
+    pub collect_mode: CollectMode,
+    /// Continue counting matches past `max_per_file` into `FileMatches::match_count`
+    /// without allocating additional strings (exact omission reporting with bounded RAM).
+    pub count_omitted: bool,
     /// Stop reading candidates after this long (None = read them all).
     pub budget: Option<std::time::Duration>,
     re: Box<ByteRegex>,
@@ -479,6 +861,11 @@ impl Grep {
             multiline: effective_ml,
             dot_all,
             max_per_file: 5,
+            max_file_size: MAX_FILE,
+            max_columns: DEFAULT_MAX_COLUMNS,
+            max_total_matches: None,
+            collect_mode: CollectMode::Full,
+            count_omitted: false,
             budget: Some(std::time::Duration::from_millis(250)),
             re,
             fuzzy,
@@ -503,8 +890,22 @@ pub struct GrepResult {
     pub files: Vec<FileMatches>,
     pub candidates: usize,
     pub read: usize,
+    /// Total match entries collected across [`Self::files`].
+    pub total_matches: usize,
     /// False if the time budget ran out before every candidate was read.
     pub complete: bool,
+    /// True if scanning stopped early due to the file or total-match limit.
+    pub limit_reached: bool,
+    /// Candidates remaining unread when the scan stopped early.
+    pub unread_candidates: usize,
+    /// Matched files that had additional matches omitted by `max_per_file`.
+    pub truncated_files: usize,
+    /// Total matches omitted in listed files due to `max_per_file` (exact when `Grep::count_omitted` is set).
+    pub omitted_in_listed: usize,
+    /// Candidate files skipped because they exceeded `max_file_size`.
+    pub oversized: usize,
+    /// Paths that exceeded `max_file_size` when checked on disk (populated for deduplication).
+    pub oversized_paths: Vec<Vec<u8>>,
     pub skipped: Vec<Skipped>,
     pub error: Option<String>,
 }
@@ -519,6 +920,21 @@ pub struct Skipped {
 pub struct FileMatches {
     pub path: Vec<u8>,
     pub lines: Vec<(usize, String)>,
+    /// Total matches found in this file (`>= lines.len()`).
+    pub match_count: usize,
+    /// True when more matches existed in this file past `max_per_file` or `max_total_matches`.
+    pub truncated: bool,
+}
+
+/// Result of attempting to render a file through an [`AdapterReader`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AdapterOutcome {
+    /// No adapter claimed the file (fall through to plain-byte search).
+    Unclaimed,
+    /// An adapter decoded the file and streamed its rendered documents.
+    Handled,
+    /// An adapter claimed the file, but its size exceeded `max_bytes`.
+    TooLarge,
 }
 
 /// The bytes an adapter rendered for one path.
@@ -547,6 +963,13 @@ pub trait AdapterReader: Send + Sync {
             }
         }
         true
+    }
+
+    /// Stream rendered documents enforcing `max_bytes` (`0` = unlimited) so
+    /// oversized documents/archives are reported as [`AdapterOutcome::TooLarge`]
+    /// instead of silently truncated.
+    fn for_each_rendered_with_limit(&self, path: &[u8], _max_bytes: u64, on_unit: &mut dyn FnMut(Rendered) -> bool) -> AdapterOutcome {
+        if self.for_each_rendered(path, on_unit) { AdapterOutcome::Handled } else { AdapterOutcome::Unclaimed }
     }
 
     /// Return file and adapter metadata facts as `(name, value)` pairs for `fact:` filtering.
@@ -595,15 +1018,16 @@ const PARALLEL_MIN: usize = CHUNK * 2;
 enum Verdict {
     /// The bytes carried matching lines.
     Match(FileMatches),
+    /// The candidate exceeded `max_file_size` and was not read.
+    TooLarge,
     /// The candidate was not read, and why.
     Skip(&'static str),
     /// The bytes were read, and nothing matched.
     NoMatch,
 }
 
-/// Read one candidate the way the walk always has: an adapter's rendering
-/// if one claims the path, otherwise the bytes on disk, capped at
-/// `MAX_FILE * 4`.
+/// Read one candidate: an adapter's rendering if one claims the path,
+/// otherwise the bytes on disk, enforcing `g.max_file_size` (`0` = unlimited).
 ///
 /// `buf` is the caller's scratch. A worker reads one candidate at a time,
 /// so the buffer is reused instead of allocated per file; `lines_in`
@@ -633,7 +1057,8 @@ fn read_candidate(
         }
         if !g.fact_has_inner {
             let summary = fields.iter().take(6).map(|f| format!("{}={}", f.name, f.value)).collect::<Vec<_>>().join(" · ");
-            return Verdict::Match(FileMatches { path: path.to_vec(), lines: alloc::vec![(1, summary)] });
+            let lines = if g.collect_mode == CollectMode::CountOnly { Vec::new() } else { alloc::vec![(1, summary)] };
+            return Verdict::Match(FileMatches { path: path.to_vec(), lines, match_count: 1, truncated: false });
         }
     }
     // `jpath:` operates directly on raw JSON/JSONC/NDJSON bytes (bypassing adapters).
@@ -641,42 +1066,101 @@ fn read_candidate(
         && g.json_proj.is_none()
     {
         let mut lines = Vec::new();
-        let handled = a.for_each_rendered(path, &mut |unit| {
-            for hit in collect_lines_with(g, &unit.bytes, Some(path), scratch, offsets) {
-                lines.push(hit);
-                if lines.len() >= g.max_per_file {
-                    return false;
-                }
+        let mut match_count = 0usize;
+        let mut truncated = false;
+        let outcome = a.for_each_rendered_with_limit(path, g.max_file_size, &mut |unit| {
+            let room = g.max_per_file.saturating_sub(lines.len());
+            let unit_mode = if g.collect_mode == CollectMode::CountOnly || room == 0 { CollectMode::CountOnly } else { g.collect_mode };
+            let collected = collect_lines_with(g, unit_mode, room, &unit.bytes, Some(path), scratch, offsets);
+            match_count += collected.match_count;
+            if collected.truncated || (room == 0 && collected.match_count > 0) {
+                truncated = true;
             }
-            lines.len() < g.max_per_file
+            lines.extend(collected.lines);
+            g.collect_mode == CollectMode::CountOnly || !truncated || g.count_omitted
         });
-        if handled {
-            return if lines.is_empty() { Verdict::NoMatch } else { Verdict::Match(FileMatches { path: path.to_vec(), lines }) };
+        match outcome {
+            AdapterOutcome::TooLarge => return Verdict::TooLarge,
+            AdapterOutcome::Handled => {
+                return if match_count == 0 {
+                    Verdict::NoMatch
+                } else {
+                    Verdict::Match(FileMatches { path: path.to_vec(), lines, match_count, truncated })
+                };
+            }
+            AdapterOutcome::Unclaimed => {}
         }
     }
-    let Some((file, hint)) = open_regular_unchecked_sized(path) else {
-        return Verdict::Skip(SKIP_UNOPENABLE);
+    let (file, hint) = match open_regular_unchecked_with_limit(path, g.max_file_size) {
+        Ok(pair) => pair,
+        Err(OpenError::TooLarge) => return Verdict::TooLarge,
+        Err(OpenError::Unopenable) => return Verdict::Skip(SKIP_UNOPENABLE),
     };
     use std::io::Read;
     buf.clear();
     buf.reserve(hint);
-    if file.take(MAX_FILE * 4).read_to_end(buf).is_err() {
+    let read_res = if g.max_file_size == 0 {
+        let mut f = file;
+        f.read_to_end(buf)
+    } else {
+        file.take(g.max_file_size.saturating_add(1)).read_to_end(buf)
+    };
+    if read_res.is_err() {
         return Verdict::Skip(SKIP_READ_FAILED);
     }
-    let lines = collect_lines_with(g, buf, Some(path), scratch, offsets);
-    if lines.is_empty() { Verdict::NoMatch } else { Verdict::Match(FileMatches { path: path.to_vec(), lines }) }
+    if g.max_file_size > 0 && buf.len() as u64 > g.max_file_size {
+        return Verdict::TooLarge;
+    }
+    let collected = collect_lines_with(g, g.collect_mode, g.max_per_file, buf, Some(path), scratch, offsets);
+    if collected.match_count == 0 {
+        Verdict::NoMatch
+    } else {
+        Verdict::Match(FileMatches {
+            path: path.to_vec(),
+            lines: collected.lines,
+            match_count: collected.match_count,
+            truncated: collected.truncated,
+        })
+    }
 }
 
 /// Take one candidate's verdict into the answer.
 ///
 /// `false` when the answer is full, so the walk stops exactly where the
-/// one-thread loop's `r.files.len() >= limit` check stopped it.
-fn record(r: &mut GrepResult, path: &[u8], v: Verdict, limit: usize) -> bool {
+/// one-thread loop's `limit` / `max_total_matches` check stopped it.
+fn record(r: &mut GrepResult, path: &[u8], v: Verdict, limit: usize, max_total_matches: Option<usize>) -> bool {
     match v {
-        Verdict::Match(f) => {
+        Verdict::Match(mut f) => {
             r.read += 1;
+            let hit_per_file_cap = f.truncated;
+            let per_file_omitted = f.match_count.saturating_sub(f.lines.len());
+            if let Some(cap) = max_total_matches {
+                let room = cap.saturating_sub(r.total_matches);
+                if room == 0 {
+                    r.limit_reached = true;
+                    return false;
+                }
+                if f.lines.len() > room {
+                    f.lines.truncate(room);
+                    f.truncated = true;
+                    r.limit_reached = true;
+                }
+            }
+            if hit_per_file_cap {
+                r.truncated_files += 1;
+                r.omitted_in_listed += per_file_omitted;
+            }
+            let counted = if f.lines.is_empty() { f.match_count } else { f.lines.len() };
+            r.total_matches += counted;
             r.files.push(f);
-            r.files.len() < limit
+            let full_files = r.files.len() >= limit;
+            let full_matches = max_total_matches.is_some_and(|cap| r.total_matches >= cap);
+            !(full_files || full_matches)
+        }
+        Verdict::TooLarge => {
+            r.oversized += 1;
+            r.oversized_paths.push(path.to_vec());
+            true
         }
         Verdict::Skip(reason) => {
             r.skipped.push(Skipped { path: path.to_vec(), reason });
@@ -700,8 +1184,10 @@ fn verify_sequential(g: &Grep, paths: &[impl AsRef<[u8]> + Sync], limit: usize, 
     let mut buf = Vec::new();
     let mut scratch = rgx_core::searcher::Scratch::new();
     let mut offsets = Vec::new();
+    let mut processed = 0usize;
     for p in paths {
-        if r.files.len() >= limit {
+        if r.files.len() >= limit || g.max_total_matches.is_some_and(|cap| r.total_matches >= cap) {
+            r.limit_reached = true;
             break;
         }
         if let Some(b) = g.budget
@@ -712,9 +1198,14 @@ fn verify_sequential(g: &Grep, paths: &[impl AsRef<[u8]> + Sync], limit: usize, 
         }
         let path = p.as_ref();
         let v = read_candidate(g, path, adapter, &mut buf, &mut scratch, &mut offsets);
-        if !record(&mut r, path, v, limit) {
+        processed += 1;
+        if !record(&mut r, path, v, limit, g.max_total_matches) {
             break;
         }
+    }
+    r.unread_candidates = paths.len().saturating_sub(processed);
+    if r.unread_candidates > 0 && r.complete {
+        r.limit_reached = true;
     }
     r
 }
@@ -737,10 +1228,13 @@ fn verify_parallel_at<T: AsRef<[u8]> + Sync>(width: usize, g: &Grep, paths: &[T]
     let width = width.max(1);
     let mut r = GrepResult { candidates: n, complete: true, ..Default::default() };
     let began = std::time::Instant::now();
-    // Enough chunks for every worker to be handed one and steal another,
-    // and few enough that a scan whose answer is in the first files does
-    // not read far past them.
-    let round = width.saturating_mul(CHUNKS_PER_WORKER).saturating_mul(CHUNK).min(n.max(1));
+    // Adaptive round sizing: start small when a low limit/match cap is requested
+    // so common words stop after reading a handful of files instead of a full
+    // multi-core wave, then double each round up to `full_round` so rare words
+    // saturate every worker with deterministic candidate-order parity.
+    let full_round = width.saturating_mul(CHUNKS_PER_WORKER).saturating_mul(CHUNK).min(n.max(1));
+    let effective_cap = g.max_total_matches.map_or(limit, |m| limit.min(m));
+    let mut round = if effective_cap < full_round { effective_cap.saturating_mul(4).clamp(CHUNK, full_round) } else { full_round };
     struct WorkerState {
         buf: Vec<u8>,
         scratch: rgx_core::searcher::Scratch,
@@ -765,6 +1259,7 @@ fn verify_parallel_at<T: AsRef<[u8]> + Sync>(width: usize, g: &Grep, paths: &[T]
     }
     let pool: std::sync::Mutex<Vec<WorkerState>> = std::sync::Mutex::new(Vec::with_capacity(width));
     let mut at = 0;
+    let mut processed = 0usize;
     while at < n {
         let end = (at + round).min(n);
         let chunks = (end - at).div_ceil(CHUNK);
@@ -805,7 +1300,8 @@ fn verify_parallel_at<T: AsRef<[u8]> + Sync>(width: usize, g: &Grep, paths: &[T]
             // answer ends where one reader would have ended it.
             let spent = part.len() < stop - start;
             for (k, v) in part.into_iter().enumerate() {
-                if !record(&mut r, paths[start + k].as_ref(), v, limit) {
+                processed = start + k + 1;
+                if !record(&mut r, paths[start + k].as_ref(), v, limit, g.max_total_matches) {
                     done = true;
                     break;
                 }
@@ -822,6 +1318,11 @@ fn verify_parallel_at<T: AsRef<[u8]> + Sync>(width: usize, g: &Grep, paths: &[T]
             break;
         }
         at = end;
+        round = round.saturating_mul(2).min(full_round);
+    }
+    r.unread_candidates = n.saturating_sub(processed);
+    if r.unread_candidates > 0 && r.complete {
+        r.limit_reached = true;
     }
     r
 }
@@ -878,11 +1379,61 @@ fn join_normalized_root(root_prefix: &[u8], rel: &[u8]) -> Vec<u8> {
     full
 }
 
+/// Candidate paths produced by [`scan_all_paths`], plus how many matching
+/// entries exceeded `max_file_size` and were held back.
+pub struct ScanCandidates {
+    pub paths: Vec<Vec<u8>>,
+    pub oversized: usize,
+    /// Populated only when `collect_oversized` is requested (multi-alternative deduplication).
+    pub oversized_paths: Vec<Vec<u8>>,
+}
+
+/// Every candidate file a content query selects, newest first, with no
+/// `limit × 16` or 200,000 cap. Files larger than `max_file_size` (when non-zero)
+/// are counted in [`ScanCandidates::oversized`] rather than silently dropped.
+pub fn scan_all_paths(root: &[u8], live: &Live, q: Query, max_file_size: u64) -> ScanCandidates {
+    scan_all_paths_ex(root, live, q, max_file_size, false)
+}
+
+/// Like [`scan_all_paths`], optionally recording oversized paths for
+/// cross-alternative deduplication without allocating them on single-alternative queries.
+pub fn scan_all_paths_ex(root: &[u8], live: &Live, mut q: Query, max_file_size: u64, collect_oversized: bool) -> ScanCandidates {
+    q.kind = Some(rgy_discovery::walk::KIND_FILE);
+    q.limit = usize::MAX;
+    let root_prefix: Vec<u8> = root.iter().map(|&b| if b == b'\\' { b'/' } else { b }).collect();
+    let mut p = Vec::new();
+    let mut files: Vec<(Vec<u8>, u32)> = Vec::new();
+    let mut oversized = 0usize;
+    let mut oversized_paths = Vec::new();
+    for h in (Searcher { live }).search(&q) {
+        let (path, size, mtime) = match h.over {
+            Some(path) => {
+                let sz = live.over.get(&path).map_or(0, |e| e.size);
+                (path, sz, h.mtime)
+            }
+            None => {
+                let idx = h.idx as usize;
+                live.base.path(idx, &mut p);
+                (join_normalized_root(&root_prefix, &p), live.base.size_of(idx), live.base.mtime()[idx])
+            }
+        };
+        if max_file_size > 0 && size > max_file_size {
+            oversized += 1;
+            if collect_oversized {
+                oversized_paths.push(path);
+            }
+            continue;
+        }
+        files.push((path, mtime));
+    }
+    files.sort_by_key(|(_, m)| std::cmp::Reverse(*m));
+    ScanCandidates { paths: files.into_iter().map(|(p, _)| p).collect(), oversized, oversized_paths }
+}
+
 /// The candidate files a content query might match, newest first.
 ///
-/// This is a name search with the filters still applied: `grep:` on its own
-/// names every file, and `grep:foo ext:pdf` names only PDFs. The limit is
-/// expanded because most candidates will not carry a match.
+/// Retained for interactive callers (`searchd`) that pass a bounded `q.limit`;
+/// one-shot CLI searches use [`scan_all_paths`] via [`answer_with`].
 pub fn scan_paths(root: &[u8], live: &Live, mut q: Query) -> Vec<Vec<u8>> {
     q.kind = Some(rgy_discovery::walk::KIND_FILE);
     q.limit = q.limit.max(1).saturating_mul(CANDIDATES_PER_FILE).min(MAX_CANDIDATES);
@@ -912,8 +1463,9 @@ pub fn answer(g: &Grep, q: &Query, root: &[u8], live: &Live, home: &[u8], index:
 /// [`answer`] with the full scope, including an adapter reader.
 pub fn answer_with(g: &Grep, q: &Query, scope: Scope<'_>, limit: usize) -> GrepResult {
     let _ = scope.index; // no persisted index: the direct path is the answer
-    let paths = scan_paths(scope.root, scope.live, q.clone_for_scan());
-    let mut r = verify_paths_with(g, &paths, limit, scope.adapter);
+    let scanned = scan_all_paths(scope.root, scope.live, q.clone_for_scan(), g.max_file_size);
+    let mut r = verify_paths_with(g, &scanned.paths, limit, scope.adapter);
+    r.oversized += scanned.oversized;
     if !r.complete {
         r.error = Some("the content search ran out of its time budget".to_string());
     }
@@ -921,13 +1473,12 @@ pub fn answer_with(g: &Grep, q: &Query, scope: Scope<'_>, limit: usize) -> GrepR
 }
 
 /// The plan the daemon asks for: which paths the index can vouch for, and
-/// which must be read directly. With no index, nothing is covered and every
-/// candidate is read — the union is still the exact answer.
+/// which must be read directly. Uses [`scan_all_paths`] so the daemon is not
+/// silently capped at 800 candidates (its wall-clock budget bounds latency).
 pub fn plan(g: &Grep, q: &Query, root: &[u8], live: &Live, _home: &[u8], _index: Option<&Content>) -> (HashSet<Vec<u8>>, Vec<Vec<u8>>, GrepResult) {
-    let _ = g;
-    let bare = scan_paths(root, live, q.clone_for_scan());
-    let r = GrepResult { candidates: bare.len(), complete: true, ..Default::default() };
-    (HashSet::new(), bare, r)
+    let scanned = scan_all_paths(root, live, q.clone_for_scan(), g.max_file_size);
+    let r = GrepResult { candidates: scanned.paths.len(), oversized: scanned.oversized, complete: true, ..Default::default() };
+    (HashSet::new(), scanned.paths, r)
 }
 
 /// The docs a directory (and its tree) would index. With no index there is
@@ -1381,5 +1932,212 @@ mod tests {
         let r2 = verify_paths(&fact_and_text, &[p_json.clone(), p_txt], 10);
         assert_eq!(r2.files.len(), 1);
         assert_eq!(r2.files[0].path, p_json);
+    }
+
+    #[test]
+    fn scan_all_paths_reads_past_800_and_counts_oversized() {
+        use crate::name_index::Index;
+        use rgy_discovery::walk::{KIND_FILE, Listing, NONE, RawEnt};
+
+        let mut names = Vec::new();
+        let mut ents = Vec::new();
+        for i in 0..1200u32 {
+            let name = format!("f{i:04}.txt");
+            let name_off = names.len() as u32;
+            names.extend_from_slice(name.as_bytes());
+            ents.push(RawEnt { name_off, name_len: name.len() as u16, kind: KIND_FILE, size: 64, mtime: i, child: NONE });
+        }
+        for i in 0..3u32 {
+            let name = format!("big{i}.pdf");
+            let name_off = names.len() as u32;
+            names.extend_from_slice(name.as_bytes());
+            ents.push(RawEnt { name_off, name_len: name.len() as u16, kind: KIND_FILE, size: MAX_FILE + 4096, mtime: 2000 + i, child: NONE });
+        }
+        let base = Index::build(vec![Listing { id: 0, names, ents }], 0, 0, &[]);
+        let live = Live::with_root(base, b"/root");
+        let q = Query::default(); // default q.limit == 50 (legacy scan_paths capped at 50 * 16 = 800)
+        let capped = scan_all_paths(b"/root", &live, q.clone(), MAX_FILE);
+        assert_eq!(capped.paths.len(), 1200, "must not cap at 800");
+        assert_eq!(capped.oversized, 3, "must report >1 MiB files instead of dropping them");
+
+        let unlimited = scan_all_paths(b"/root", &live, q, 0);
+        assert_eq!(unlimited.paths.len(), 1203, "max_file_size=0 includes oversized files");
+        assert_eq!(unlimited.oversized, 0);
+    }
+
+    #[test]
+    fn verify_reports_oversized_and_allows_raising_cap() {
+        let d = TempDir::new();
+        let mut big = vec![b'a'; (MAX_FILE as usize) + 64];
+        big.extend_from_slice(b"\nUNIQUE_BIG_NEEDLE\n");
+        let p = d.file("large.txt", &big);
+
+        let mut g = Grep::new("UNIQUE_BIG_NEEDLE", GrepMode::Literal).unwrap();
+        g.budget = None;
+        let r_default = verify_paths_with(&g, core::slice::from_ref(&p), 10, None);
+        assert!(r_default.files.is_empty());
+        assert_eq!(r_default.oversized, 1, "oversized file must be counted");
+
+        g.max_file_size = 2 << 20;
+        let r_raised = verify_paths_with(&g, core::slice::from_ref(&p), 10, None);
+        assert_eq!(r_raised.files.len(), 1);
+        assert_eq!(r_raised.oversized, 0);
+
+        g.max_file_size = 0;
+        let r_unbounded = verify_paths_with(&g, &[p], 10, None);
+        assert_eq!(r_unbounded.files.len(), 1);
+        assert_eq!(r_unbounded.oversized, 0);
+    }
+
+    #[test]
+    fn long_line_centers_match_past_400_and_extracts_all_150_minified_matches() {
+        // 1. Single match past byte 2000 must appear in the snippet.
+        let mut far = vec![b'x'; 2000];
+        far.extend_from_slice(b"DEEP_TOKEN_999");
+        far.extend_from_slice(&vec![b'y'; 2000]);
+        let g_far = Grep::new("DEEP_TOKEN_999", GrepMode::Literal).unwrap();
+        let hits = g_far.lines_in(&far);
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].0, 1);
+        assert!(hits[0].1.contains("[col 2001]"), "got: {}", hits[0].1);
+        assert!(hits[0].1.contains("DEEP_TOKEN_999"), "match text must be visible: {}", hits[0].1);
+
+        // 2. Minified JSON with 150 matches on 1 line.
+        let mut json = String::from("[");
+        for i in 0..150usize {
+            if i > 0 {
+                json.push(',');
+            }
+            json.push_str(&format!(r#"{{"id":{i:03},"pad":"{}","tag":"hit_{i:03}"}}"#, "p".repeat(160)));
+        }
+        json.push(']');
+
+        let mut g = Grep::new("hit_", GrepMode::Literal).unwrap();
+        g.max_per_file = 5;
+        g.max_columns = 120;
+        g.count_omitted = true;
+        let mut scratch = rgx_core::searcher::Scratch::new();
+        let mut offsets = Vec::new();
+        let preview = collect_lines_with(&g, g.collect_mode, g.max_per_file, json.as_bytes(), None, &mut scratch, &mut offsets);
+        assert_eq!(preview.lines.len(), 5);
+        assert!(preview.truncated, "remaining matches past --max-count 5 must set truncated");
+        assert!(preview.match_count >= 100, "exact match_count must count omitted snippets without allocating: {}", preview.match_count);
+        for (_, text) in &preview.lines {
+            assert!(text.contains("[col ") && text.contains("hit_"), "bad snippet: {text}");
+        }
+
+        g.max_per_file = usize::MAX;
+        let all = collect_lines_with(&g, g.collect_mode, g.max_per_file, json.as_bytes(), None, &mut scratch, &mut offsets);
+        assert!(!all.truncated);
+        assert!(all.lines.len() >= 100, "expected many distinct snippets, got {}", all.lines.len());
+        let joined = all.lines.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
+        for i in 0..150usize {
+            let tok = format!("hit_{i:03}");
+            assert!(joined.contains(&tok), "missing {tok} across snippets");
+        }
+
+        // 3. --count mode counts matching lines (1) without snippet expansion or allocation.
+        g.collect_mode = CollectMode::CountOnly;
+        let counted = collect_lines_with(&g, g.collect_mode, g.max_per_file, json.as_bytes(), None, &mut scratch, &mut offsets);
+        assert!(counted.lines.is_empty(), "CountOnly must allocate zero lines");
+        assert_eq!(counted.match_count, 1);
+    }
+
+    #[test]
+    fn long_line_utf8_boundaries_never_panic_or_split_multibyte_chars() {
+        let mut line = String::new();
+        for _ in 0..200 {
+            line.push_str("🦀日本語");
+        }
+        line.push_str("MATCH_HERE");
+        for _ in 0..200 {
+            line.push_str("éçñ🚀");
+        }
+        for cols in [10usize, 11, 12, 13, 25, 64, 200, 400] {
+            let mut g = Grep::new("MATCH_HERE", GrepMode::Literal).unwrap();
+            g.max_columns = cols;
+            let hits = g.lines_in(line.as_bytes());
+            assert_eq!(hits.len(), 1, "cols={cols}");
+            assert!(hits[0].1.contains("MATCH_HERE"), "cols={cols}: {}", hits[0].1);
+            assert!(!hits[0].1.contains('\u{FFFD}'), "split UTF-8 at cols={cols}: {}", hits[0].1);
+        }
+    }
+
+    #[test]
+    fn verify_limit_and_unread_candidates_match_sequential_and_parallel() {
+        let d = TempDir::new();
+        let paths: Vec<Vec<u8>> = (0..40).map(|i| d.file(&format!("u{i:02}.txt"), b"hit\nhit\nhit\n")).collect();
+        for cap in [1usize, 7, 100] {
+            let mut g = Grep::new("hit", GrepMode::Literal).unwrap();
+            g.budget = None;
+            g.max_per_file = 5;
+            g.max_total_matches = Some(cap);
+
+            let seq = verify_sequential(&g, &paths, cap, None);
+            let par = verify_parallel_at(4, &g, &paths, cap, None);
+            assert_eq!(seq.total_matches, par.total_matches, "cap={cap}");
+            assert_eq!(seq.limit_reached, par.limit_reached, "cap={cap}");
+            assert_eq!(seq.unread_candidates, par.unread_candidates, "cap={cap}");
+            assert_eq!(seq.truncated_files, 0, "limit clip must not masquerade as max_per_file truncation (cap={cap})");
+            assert_eq!(par.truncated_files, 0, "cap={cap}");
+            assert_eq!(seq.files.len(), par.files.len(), "cap={cap}");
+        }
+    }
+
+    #[test]
+    fn scan_all_paths_has_no_200k_ceiling() {
+        use crate::name_index::Index;
+        use rgy_discovery::walk::{KIND_FILE, Listing, NONE, RawEnt};
+
+        let n = MAX_CANDIDATES + 5;
+        let mut names = Vec::with_capacity(n * 11);
+        let mut ents = Vec::with_capacity(n);
+        for i in 0..n {
+            let name = format!("f{i}.txt");
+            let name_off = names.len() as u32;
+            names.extend_from_slice(name.as_bytes());
+            ents.push(RawEnt {
+                name_off,
+                name_len: name.len() as u16,
+                kind: KIND_FILE,
+                size: if i < 3 { MAX_FILE + 1 } else { 10 },
+                mtime: 1_700_000_000,
+                child: NONE,
+            });
+        }
+        let live = Live::new(Index::build(vec![Listing { id: 0, names, ents }], 0, 1_700_000_000, b"/"));
+        let scanned = scan_all_paths(b"/", &live, Query::default(), MAX_FILE);
+        assert_eq!(scanned.paths.len(), n - 3, "must exceed MAX_CANDIDATES (200,000)");
+        assert_eq!(scanned.oversized, 3);
+    }
+
+    #[test]
+    fn count_only_and_count_omitted_are_exact_with_bounded_memory() {
+        let d = TempDir::new();
+        let body = "a\n".repeat(50_000);
+        let p = d.file("many.txt", body.as_bytes());
+
+        // CountOnly: zero lines allocated, exact count of 50,000.
+        let mut g_count = Grep::new("a", GrepMode::Literal).unwrap();
+        g_count.budget = None;
+        g_count.max_per_file = usize::MAX;
+        g_count.collect_mode = CollectMode::CountOnly;
+        let rc = verify_paths_with(&g_count, core::slice::from_ref(&p), usize::MAX, None);
+        assert_eq!(rc.files.len(), 1);
+        assert!(rc.files[0].lines.is_empty(), "CountOnly must allocate zero strings");
+        assert_eq!(rc.files[0].match_count, 50_000);
+        assert_eq!(rc.total_matches, 50_000);
+
+        // Full + count_omitted + max_per_file = 5: only 5 Strings allocated, exact 49,995 omitted.
+        let mut g_list = Grep::new("a", GrepMode::Literal).unwrap();
+        g_list.budget = None;
+        g_list.max_per_file = 5;
+        g_list.count_omitted = true;
+        let rl = verify_paths_with(&g_list, &[p], 10, None);
+        assert_eq!(rl.files.len(), 1);
+        assert_eq!(rl.files[0].lines.len(), 5, "must retain only max_per_file strings");
+        assert_eq!(rl.files[0].match_count, 50_000);
+        assert!(rl.files[0].truncated);
+        assert_eq!(rl.omitted_in_listed, 49_995);
     }
 }
