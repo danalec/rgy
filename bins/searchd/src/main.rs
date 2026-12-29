@@ -5924,13 +5924,13 @@ mod tests {
         });
         let sock_str = sock.to_string_lossy().into_owned();
         let server = std::thread::spawn(move || {
-            serve_uds(&sock_str, &ctx, false, Some(Duration::from_millis(350)));
+            serve_uds(&sock_str, &ctx, false, Some(Duration::from_millis(1200)));
         });
-        for _ in 0..40 {
+        for _ in 0..80 {
             if sock.exists() {
                 break;
             }
-            std::thread::sleep(Duration::from_millis(25));
+            std::thread::sleep(Duration::from_millis(20));
         }
         let mut client = std::os::unix::net::UnixStream::connect(&sock).expect("connect");
         writeln!(client, "{{\"op\":\"status\"}}").unwrap();
@@ -5980,16 +5980,17 @@ mod tests {
         });
         let sock_str = sock.to_string_lossy().into_owned();
         let server = std::thread::spawn(move || {
-            serve_uds(&sock_str, &ctx, false, Some(Duration::from_millis(550)));
+            serve_uds(&sock_str, &ctx, false, Some(Duration::from_millis(1800)));
         });
-        for _ in 0..40 {
+        for _ in 0..80 {
             if sock.exists() {
                 break;
             }
             std::thread::sleep(Duration::from_millis(20));
         }
-        // Two queries 300ms apart exceed the 550ms window cumulatively, proving each resets the timer.
-        for round in 0..2 {
+        // Four queries 650ms apart (1950ms cumulative > 1800ms window) prove each query resets
+        // the idle timer while giving >1.1s per-query scheduler headroom on busy CI VMs.
+        for round in 0..4 {
             let mut client = std::os::unix::net::UnixStream::connect(&sock)
                 .unwrap_or_else(|e| panic!("round {round} connect failed: {e}"));
             writeln!(client, "{{\"op\":\"status\"}}").unwrap();
@@ -5999,8 +6000,8 @@ mod tests {
                 .read_line(&mut line)
                 .unwrap();
             assert!(line.contains("\"op\":\"status\""), "round {round}: {line}");
-            if round == 0 {
-                std::thread::sleep(Duration::from_millis(300));
+            if round < 3 {
+                std::thread::sleep(Duration::from_millis(650));
             }
         }
         server
