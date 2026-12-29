@@ -112,7 +112,7 @@ pub fn encode_vector_cjk_terms(vec: &[f32], cfg: CjkEncodingConfig) -> Vec<[u8; 
 
 /// Encode a dense vector into a space-separated UTF-8 string of CJK ideographs
 /// directly indexable by [`crate::lexical::LexicalBuilder`] and searchable with
-/// [`crate::lexical::SegmentLexical`].
+/// [`crate::lexical::LexicalSegment`].
 pub fn encode_vector_cjk_text(vec: &[f32], cfg: CjkEncodingConfig) -> Vec<u8> {
     let terms = encode_vector_cjk_terms(vec, cfg);
     let mut out = Vec::with_capacity(terms.len() * 4);

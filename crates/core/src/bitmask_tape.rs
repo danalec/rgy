@@ -597,8 +597,8 @@ impl BitmaskTape {
     }
 }
 
-/// Deduplicated leaf predicate extracted from a [`QueryAst`], carrying its inherited [`FieldId`]
-/// bitmask (`0xFF` = unrestricted across all 8 posting fields).
+/// Deduplicated leaf predicate extracted from a [`QueryAst`], carrying its inherited
+/// [`crate::ast::FieldId`] bitmask (`0xFF` = unrestricted across all 8 posting fields).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct QueryAtom {
     /// Representative leaf [`NodeId`] in the source [`QueryAst`].
