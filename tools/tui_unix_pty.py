@@ -117,10 +117,15 @@ class Session:
             # master side back here. Measured on the CachyOS box on
             # 2026-12-26: a start that failed left one folder in the temp
             # dir per run, holding only the private home.
+            os.close(slave)
             os.close(self.master)
             shutil.rmtree(self.root, ignore_errors=True)
             raise
-        os.close(slave)
+        # Keep a slave handle open until `end()`: on macOS/XNU, closing the
+        # last slave reference during signal death (`ptsclose` -> `ttyclose`)
+        # flushes unread bytes (`GIVE_BACK`) from `t_outq` before the master
+        # reads them.
+        self.slave = slave
         self.raw = b""
 
     def modes(self) -> dict:
@@ -159,11 +164,18 @@ class Session:
         return LEAVE_ALT_SCREEN in self.raw
 
     def wait(self, timeout: float) -> Optional[int]:
-        """The exit status, or None when the child outlives the timeout."""
-        try:
-            return self.child.wait(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            return None
+        """The exit status, or None when the child outlives the timeout.
+
+        Drains `self.master` while waiting, as a real terminal emulator does,
+        so PTY output written right before exit is read promptly.
+        """
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            code = self.child.poll()
+            if code is not None:
+                return code
+            self.pump(0.05)
+        return self.child.poll()
 
     def end(self) -> None:
         # Signals go only to the handle this script made, never to a process
@@ -175,10 +187,11 @@ class Session:
         except subprocess.TimeoutExpired:
             self.child.send_signal(signal.SIGKILL)
             self.child.wait()
-        try:
-            os.close(self.master)
-        except OSError:
-            pass
+        for fd in (self.slave, self.master):
+            try:
+                os.close(fd)
+            except OSError:
+                pass
         shutil.rmtree(self.root, ignore_errors=True)
 
 

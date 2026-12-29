@@ -53,6 +53,14 @@ closes the 2026-12-26 Linux desktop/installer hardening pass:
   Ctrl-C cancellation across every phase (preserving `interrupt::restore()`),
   and partitions filtered caches canonically via `persist::index_path_with` in
   both `searchctl` and `searchd`.
+- **MCP exact `count_only`, `max_per_file` truncation & line-by-line `fuzzy`.**
+  `rgx_grep`, `rgx_multi_search`, and `rgx_tv` (`action: "search"` / `tv_store`)
+  now count every matching line under `count_only: true` with zero `LineHit`
+  allocations (capping listed files at `max_matches` with `truncated: true`, and
+  honoring `files_only` precedence), mark listings `truncated: true` whenever
+  `max_per_file` drops matches, snap truncated snippets to UTF-8 codepoint
+  boundaries, and evaluate `mode: "fuzzy"` strictly line-by-line without
+  cross-newline bleed or full-file lowercase buffers.
 - **Linux autostart, installer & terminal hardening.** Scopes user-service
   management strictly to entries `rgy-autostart` can observe, records installed
   documentation in `.rgy-installed-docs` with retry-hardened downloads in
