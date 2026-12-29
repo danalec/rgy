@@ -950,26 +950,33 @@ impl McpServer {
                                 is_ndjson_path(Path::new(doc_path)),
                                 proj,
                                 ndjson_prefilter.as_ref(),
-                                max_per_file,
+                                LineCap::listing(max_per_file),
                             )
                         } else if !multiline
                             && context_lines == 0
                             && is_ndjson_path(Path::new(doc_path))
                             && let Some(pf) = ndjson_prefilter.as_ref()
                         {
-                            match_lines_ndjson_prefilter(&matcher, doc_bytes, pf, max_per_file)
+                            match_lines_ndjson_prefilter(
+                                &matcher,
+                                doc_bytes,
+                                pf,
+                                LineCap::listing(max_per_file),
+                            )
                         } else {
                             match_lines_with_context(
                                 &matcher,
                                 doc_bytes,
-                                max_per_file,
+                                LineCap::listing(max_per_file),
                                 context_lines,
                                 multiline,
                             )
                         };
-                        if hits.is_empty() {
+                        if hits.total == 0 {
                             return true;
                         }
+                        pool_truncated |= hits.cut();
+                        let hits = hits.lines;
                         let unit_hits = hits.len();
                         let sections = find_sections(doc_via, doc_bytes);
                         for h in hits {
@@ -1136,12 +1143,14 @@ impl McpServer {
 
         let mut file_entries_json = String::from("[");
         let mut first_file = true;
+        let mut cut = false;
+        let line_budget = if count_only { usize::MAX } else { max_matches };
 
         if !timed_out {
             let max_file_bytes = self.policy.max_file_bytes;
             let batch_size = if candidates.len() >= 16 { 32 } else { 1 };
             for chunk in candidates.chunks(batch_size) {
-                if total_matches >= max_matches {
+                if total_matches >= line_budget {
                     break;
                 }
                 if began.elapsed() >= timeout {
@@ -1190,7 +1199,7 @@ impl McpServer {
                 };
 
                 for (file_path, pre_bytes) in chunk.iter().zip(prefetched) {
-                    if total_matches >= max_matches {
+                    if total_matches >= line_budget {
                         break;
                     }
                     if began.elapsed() >= timeout {
@@ -1202,7 +1211,7 @@ impl McpServer {
                               doc_bytes: &[u8],
                               doc_via: &'static str,
                               adapter_claimed: bool| {
-                            if total_matches >= max_matches {
+                            if total_matches >= line_budget {
                                 return false;
                             }
                             let is_ndjson = is_ndjson_path(Path::new(doc_path));
@@ -1226,12 +1235,16 @@ impl McpServer {
                                             escape_json_string(doc_path),
                                         ));
                                     }
-                                    return total_matches < max_matches;
+                                    return total_matches < line_budget;
                                 }
                                 if count_only && let Some(cnt) = pf.try_count_exact(doc_bytes) {
                                     if cnt > 0 {
                                         files_matched += 1;
                                         total_matches += cnt;
+                                        if files_matched > max_matches {
+                                            cut = true;
+                                            return true;
+                                        }
                                         if !first_file {
                                             file_entries_json.push(',');
                                         }
@@ -1241,12 +1254,15 @@ impl McpServer {
                                             escape_json_string(doc_path),
                                         ));
                                     }
-                                    return total_matches < max_matches;
+                                    return total_matches < line_budget;
                                 }
                             }
 
-                            let remaining = max_matches - total_matches;
-                            let file_cap = max_per_file.min(remaining);
+                            let file_cap = if count_only {
+                                LineCap::count()
+                            } else {
+                                LineCap::listing(max_per_file.min(max_matches - total_matches))
+                            };
                             let hits = if let Some(ref proj) = json_proj
                                 && is_json_or_ndjson_path(Path::new(doc_path))
                             {
@@ -1273,11 +1289,20 @@ impl McpServer {
                                     multiline,
                                 )
                             };
-                            if hits.is_empty() {
+                            if hits.total == 0 {
                                 return true;
                             }
                             files_matched += 1;
-                            total_matches += hits.len();
+                            if count_only {
+                                total_matches += hits.total;
+                                if files_matched > max_matches {
+                                    cut = true;
+                                    return true;
+                                }
+                            } else {
+                                total_matches += hits.lines.len();
+                                cut |= hits.cut();
+                            }
 
                             if !first_file {
                                 file_entries_json.push(',');
@@ -1287,17 +1312,21 @@ impl McpServer {
                             if files_only {
                                 file_entries_json.push_str("{\"path\":");
                                 push_quoted_json(&mut file_entries_json, doc_path);
-                                let _ = write!(file_entries_json, ",\"matches\":{}}}", hits.len());
+                                let _ = write!(
+                                    file_entries_json,
+                                    ",\"matches\":{}}}",
+                                    hits.lines.len()
+                                );
                             } else if count_only {
                                 file_entries_json.push_str("{\"path\":");
                                 push_quoted_json(&mut file_entries_json, doc_path);
-                                let _ = write!(file_entries_json, ",\"count\":{}}}", hits.len());
+                                let _ = write!(file_entries_json, ",\"count\":{}}}", hits.total);
                             } else {
                                 let sections = find_sections(doc_via, doc_bytes);
                                 let mut lines_json =
-                                    String::with_capacity(hits.len().saturating_mul(96) + 2);
+                                    String::with_capacity(hits.lines.len().saturating_mul(96) + 2);
                                 lines_json.push('[');
-                                for (idx, h) in hits.iter().enumerate() {
+                                for (idx, h) in hits.lines.iter().enumerate() {
                                     if idx > 0 {
                                         lines_json.push(',');
                                     }
@@ -1338,7 +1367,7 @@ impl McpServer {
                                     ",\"adapter\":{adapter_claimed},\"matches\":{lines_json}}}"
                                 );
                             }
-                            total_matches < max_matches
+                            total_matches < line_budget
                         };
                     let scanned_one = match pre_bytes {
                         Some(raw) => self.stream_search_raw_bytes(
@@ -1363,7 +1392,7 @@ impl McpServer {
         }
         file_entries_json.push(']');
 
-        let truncated = total_matches >= max_matches || timed_out;
+        let truncated = cut || total_matches >= line_budget || timed_out;
         let ml_json = if multiline { ",\"multiline\":true" } else { "" };
         let mut out =
             String::with_capacity(file_entries_json.len() + pattern.len() + mode.len() + 256);
@@ -1931,6 +1960,7 @@ impl McpServer {
             path: String,
             adapter: bool,
             hits: Vec<(LineHit, Option<String>)>,
+            count: usize,
         }
         struct PatAccum {
             total_matches: usize,
@@ -1944,9 +1974,18 @@ impl McpServer {
             .collect();
 
         let mut files_scanned = 0usize;
+        let mut cut = false;
+        let line_budget = if count_only { usize::MAX } else { max_matches };
+        let cap_after = |taken: usize| {
+            if count_only {
+                LineCap::count()
+            } else {
+                LineCap::listing(max_per_file.min(max_matches - taken))
+            }
+        };
 
         for file_path in candidates {
-            if accums.iter().all(|a| a.total_matches >= max_matches) {
+            if accums.iter().all(|a| a.total_matches >= line_budget) {
                 break;
             }
             if began.elapsed() >= timeout {
@@ -1958,7 +1997,7 @@ impl McpServer {
                 use_adapters,
                 filter_expr.as_ref(),
                 &mut |doc_path, doc_bytes, doc_via, adapter_claimed| {
-                    if accums.iter().all(|a| a.total_matches >= max_matches) {
+                    if accums.iter().all(|a| a.total_matches >= line_budget) {
                         return false;
                     }
                     let mut sections_cache: Option<Vec<rgx_core::semantic::Section>> = None;
@@ -1967,8 +2006,8 @@ impl McpServer {
                         && is_ndjson_path(Path::new(doc_path))
                         && let Some(pf) = multi_ndjson_pf.as_ref()
                     {
-                        let mut per_pat_hits: Vec<Vec<LineHit>> =
-                            (0..compiled.len()).map(|_| Vec::new()).collect();
+                        let mut per_pat_hits: Vec<FileHits> =
+                            (0..compiled.len()).map(|_| FileHits::default()).collect();
                         let base_ptr = doc_bytes.as_ptr() as usize;
                         pf.scan_each(doc_bytes, true, |line_no, slice| {
                             let line = slice.strip_suffix(b"\n").unwrap_or(slice);
@@ -1979,24 +2018,21 @@ impl McpServer {
                                 let GrepMatcher::Regex(re) = matcher else {
                                     continue;
                                 };
-                                if accums[pidx].total_matches >= max_matches {
+                                if accums[pidx].total_matches >= line_budget {
                                     continue;
                                 }
-                                let cap =
-                                    max_per_file.min(max_matches - accums[pidx].total_matches);
-                                if per_pat_hits[pidx].len() >= cap {
+                                let cap = cap_after(accums[pidx].total_matches);
+                                if !cap.wants_more(per_pat_hits[pidx].total) {
                                     continue;
                                 }
                                 any_open = true;
                                 if re.search(line, 0).is_some() {
-                                    let text =
-                                        String::from_utf8_lossy(&line[..line.len().min(400)])
-                                            .to_string();
-                                    per_pat_hits[pidx].push(LineHit {
+                                    per_pat_hits[pidx].push(cap, || LineHit {
                                         line_no,
                                         end_line: line_no,
                                         byte_offset,
-                                        text,
+                                        text: String::from_utf8_lossy(&line[..line.len().min(400)])
+                                            .to_string(),
                                         before: Vec::new(),
                                         after: Vec::new(),
                                     });
@@ -2005,13 +2041,20 @@ impl McpServer {
                             any_open
                         });
                         for (pidx, hits) in per_pat_hits.into_iter().enumerate() {
-                            if hits.is_empty() {
+                            if hits.total == 0 {
                                 continue;
                             }
                             let sections = sections_cache
                                 .get_or_insert_with(|| find_sections(doc_via, doc_bytes));
-                            accums[pidx].total_matches += hits.len();
+                            let count = if count_only {
+                                hits.total
+                            } else {
+                                hits.lines.len()
+                            };
+                            cut |= !count_only && hits.cut();
+                            accums[pidx].total_matches += count;
                             let tagged: Vec<(LineHit, Option<String>)> = hits
+                                .lines
                                 .into_iter()
                                 .map(|h| {
                                     let sec = section_for_offset(sections, h.byte_offset)
@@ -2023,9 +2066,10 @@ impl McpServer {
                                 path: doc_path.to_string(),
                                 adapter: adapter_claimed,
                                 hits: tagged,
+                                count,
                             });
                         }
-                        return !accums.iter().all(|a| a.total_matches >= max_matches);
+                        return !accums.iter().all(|a| a.total_matches >= line_budget);
                     }
 
                     if let Some(ref bank) = rule_bank {
@@ -2034,19 +2078,18 @@ impl McpServer {
                             raw_hits.sort_unstable_by(|a, b| {
                                 a.start.cmp(&b.start).then_with(|| a.rule.cmp(&b.rule))
                             });
-                            let mut per_pat_hits: Vec<Vec<LineHit>> =
-                                (0..patterns.len()).map(|_| Vec::new()).collect();
+                            let mut per_pat_hits: Vec<FileHits> =
+                                (0..patterns.len()).map(|_| FileHits::default()).collect();
                             let mut last_ls = vec![usize::MAX; patterns.len()];
                             let mut prev_ls = 0usize;
                             let mut prev_line_no = 1usize;
                             for rh in raw_hits {
                                 let pidx = rh.rule;
-                                if accums[pidx].total_matches >= max_matches {
+                                if accums[pidx].total_matches >= line_budget {
                                     continue;
                                 }
-                                let cap =
-                                    max_per_file.min(max_matches - accums[pidx].total_matches);
-                                if per_pat_hits[pidx].len() >= cap {
+                                let cap = cap_after(accums[pidx].total_matches);
+                                if !cap.wants_more(per_pat_hits[pidx].total) {
                                     continue;
                                 }
                                 let ls = rgx_core::memchr::memrchr(b'\n', &doc_bytes[..rh.start])
@@ -2062,27 +2105,32 @@ impl McpServer {
                                 prev_line_no = line_no;
                                 let le = rgx_core::memchr::memchr(b'\n', &doc_bytes[rh.start..])
                                     .map_or(doc_bytes.len(), |p| rh.start + p);
-                                let text =
-                                    String::from_utf8_lossy(&doc_bytes[ls..le.min(ls + 500)])
-                                        .trim_end_matches('\r')
-                                        .to_string();
-                                per_pat_hits[pidx].push(LineHit {
+                                per_pat_hits[pidx].push(cap, || LineHit {
                                     line_no,
                                     end_line: line_no,
                                     byte_offset: ls,
-                                    text,
+                                    text: String::from_utf8_lossy(&doc_bytes[ls..le.min(ls + 500)])
+                                        .trim_end_matches('\r')
+                                        .to_string(),
                                     before: Vec::new(),
                                     after: Vec::new(),
                                 });
                             }
                             for (pidx, hits) in per_pat_hits.into_iter().enumerate() {
-                                if hits.is_empty() {
+                                if hits.total == 0 {
                                     continue;
                                 }
                                 let sections = sections_cache
                                     .get_or_insert_with(|| find_sections(doc_via, doc_bytes));
-                                accums[pidx].total_matches += hits.len();
+                                let count = if count_only {
+                                    hits.total
+                                } else {
+                                    hits.lines.len()
+                                };
+                                cut |= !count_only && hits.cut();
+                                accums[pidx].total_matches += count;
                                 let tagged: Vec<(LineHit, Option<String>)> = hits
+                                    .lines
                                     .into_iter()
                                     .map(|h| {
                                         let sec = section_for_offset(sections, h.byte_offset)
@@ -2094,18 +2142,18 @@ impl McpServer {
                                     path: doc_path.to_string(),
                                     adapter: adapter_claimed,
                                     hits: tagged,
+                                    count,
                                 });
                             }
                         }
-                        return !accums.iter().all(|a| a.total_matches >= max_matches);
+                        return !accums.iter().all(|a| a.total_matches >= line_budget);
                     }
 
                     for (pidx, matcher) in compiled.iter().enumerate() {
-                        if accums[pidx].total_matches >= max_matches {
+                        if accums[pidx].total_matches >= line_budget {
                             continue;
                         }
-                        let remaining = max_matches - accums[pidx].total_matches;
-                        let cap = max_per_file.min(remaining);
+                        let cap = cap_after(accums[pidx].total_matches);
                         let hits = match_lines_with_context(
                             matcher,
                             doc_bytes,
@@ -2113,13 +2161,20 @@ impl McpServer {
                             context_lines,
                             multiline,
                         );
-                        if hits.is_empty() {
+                        if hits.total == 0 {
                             continue;
                         }
                         let sections =
                             sections_cache.get_or_insert_with(|| find_sections(doc_via, doc_bytes));
-                        accums[pidx].total_matches += hits.len();
+                        let count = if count_only {
+                            hits.total
+                        } else {
+                            hits.lines.len()
+                        };
+                        cut |= !count_only && hits.cut();
+                        accums[pidx].total_matches += count;
                         let tagged: Vec<(LineHit, Option<String>)> = hits
+                            .lines
                             .into_iter()
                             .map(|h| {
                                 let sec = section_for_offset(sections, h.byte_offset)
@@ -2131,9 +2186,10 @@ impl McpServer {
                             path: doc_path.to_string(),
                             adapter: adapter_claimed,
                             hits: tagged,
+                            count,
                         });
                     }
-                    !accums.iter().all(|a| a.total_matches >= max_matches)
+                    !accums.iter().all(|a| a.total_matches >= line_budget)
                 },
             );
             if scanned_one {
@@ -2143,7 +2199,7 @@ impl McpServer {
 
         let token_budget = max_tokens.unwrap_or(usize::MAX);
         let mut used_tokens = 0usize;
-        let mut budget_truncated = timed_out;
+        let mut budget_truncated = cut || timed_out;
         let mut redacted_count = 0usize;
         let mut results_json = String::from("[");
 
@@ -2154,7 +2210,7 @@ impl McpServer {
             let mut pat_files_json = String::from("[");
             let mut pat_files_emitted = 0usize;
             let mut pat_hits_emitted = 0usize;
-            if accums[pidx].total_matches >= max_matches {
+            if accums[pidx].total_matches >= line_budget {
                 budget_truncated = true;
             }
 
@@ -2182,15 +2238,19 @@ impl McpServer {
                     continue;
                 }
                 if count_only {
-                    if pat_files_emitted > 0 {
+                    pat_files_emitted += 1;
+                    pat_hits_emitted += f.count;
+                    if pat_files_emitted > max_matches {
+                        budget_truncated = true;
+                        continue;
+                    }
+                    if pat_files_emitted > 1 {
                         pat_files_json.push(',');
                     }
-                    pat_files_emitted += 1;
-                    pat_hits_emitted += f.hits.len();
                     pat_files_json.push_str(&format!(
                         "{{\"path\":\"{}\",\"count\":{}}}",
                         escape_json_string(&f.path),
-                        f.hits.len()
+                        f.count
                     ));
                     continue;
                 }
@@ -5297,6 +5357,53 @@ struct LineHit {
     after: Vec<String>,
 }
 
+/// How many matching lines of a file to keep, and whether to count the ones past that.
+#[derive(Clone, Copy)]
+struct LineCap {
+    keep: usize,
+    count_all: bool,
+}
+
+impl LineCap {
+    fn listing(keep: usize) -> Self {
+        Self {
+            keep,
+            count_all: false,
+        }
+    }
+
+    fn count() -> Self {
+        Self {
+            keep: 0,
+            count_all: true,
+        }
+    }
+
+    fn wants_more(self, total: usize) -> bool {
+        self.count_all || total <= self.keep
+    }
+}
+
+#[derive(Default)]
+struct FileHits {
+    lines: Vec<LineHit>,
+    /// Matching lines seen: exact under `LineCap::count`, else at most one past `keep`.
+    total: usize,
+}
+
+impl FileHits {
+    fn cut(&self) -> bool {
+        self.total > self.lines.len()
+    }
+
+    fn push(&mut self, cap: LineCap, hit: impl FnOnce() -> LineHit) {
+        self.total += 1;
+        if self.lines.len() < cap.keep {
+            self.lines.push(hit());
+        }
+    }
+}
+
 fn format_mcp_hit_json(
     line_no: usize,
     end_line: usize,
@@ -5329,9 +5436,9 @@ fn match_lines_projected(
     is_ndjson: bool,
     proj: &JsonProjection,
     prefilter: Option<&NdjsonPrefilter>,
-    max_per_file: usize,
-) -> Vec<LineHit> {
-    let mut hits = Vec::new();
+    cap: LineCap,
+) -> FileHits {
+    let mut hits = FileHits::default();
     let fold_ci = matches!(
         matcher,
         GrepMatcher::Fuzzy {
@@ -5347,7 +5454,7 @@ fn match_lines_projected(
         true,
         false,
         |line_no, line_bytes| {
-            if hits.len() >= max_per_file {
+            if !cap.wants_more(hits.total) {
                 return false;
             }
             let line = line_bytes.strip_suffix(b"\n").unwrap_or(line_bytes);
@@ -5360,17 +5467,16 @@ fn match_lines_projected(
                 None
             };
             if matcher.search_prepared(line, folded, 0).is_some() {
-                let text = String::from_utf8_lossy(&line[..line.len().min(500)]).to_string();
-                hits.push(LineHit {
+                hits.push(cap, || LineHit {
                     line_no,
                     end_line: line_no,
                     byte_offset: 0,
-                    text,
+                    text: String::from_utf8_lossy(&line[..line.len().min(500)]).to_string(),
                     before: Vec::new(),
                     after: Vec::new(),
                 });
             }
-            hits.len() < max_per_file
+            cap.wants_more(hits.total)
         },
     );
     hits
@@ -5380,9 +5486,9 @@ fn match_lines_ndjson_prefilter(
     matcher: &GrepMatcher,
     buf: &[u8],
     prefilter: &NdjsonPrefilter,
-    max_per_file: usize,
-) -> Vec<LineHit> {
-    let mut hits = Vec::new();
+    cap: LineCap,
+) -> FileHits {
+    let mut hits = FileHits::default();
     let base_ptr = buf.as_ptr() as usize;
     let fold_ci = matches!(
         matcher,
@@ -5393,7 +5499,7 @@ fn match_lines_ndjson_prefilter(
     );
     let mut folded_line = Vec::new();
     prefilter.scan_each(buf, true, |line_no, slice| {
-        if hits.len() >= max_per_file {
+        if !cap.wants_more(hits.total) {
             return false;
         }
         let line = slice.strip_suffix(b"\n").unwrap_or(slice);
@@ -5407,17 +5513,16 @@ fn match_lines_ndjson_prefilter(
         };
         if matcher.search_prepared(line, folded, 0).is_some() {
             let byte_offset = (slice.as_ptr() as usize).saturating_sub(base_ptr);
-            let text = String::from_utf8_lossy(&line[..line.len().min(400)]).to_string();
-            hits.push(LineHit {
+            hits.push(cap, || LineHit {
                 line_no,
                 end_line: line_no,
                 byte_offset,
-                text,
+                text: String::from_utf8_lossy(&line[..line.len().min(400)]).to_string(),
                 before: Vec::new(),
                 after: Vec::new(),
             });
         }
-        hits.len() < max_per_file
+        cap.wants_more(hits.total)
     });
     hits
 }
@@ -5425,11 +5530,11 @@ fn match_lines_ndjson_prefilter(
 fn match_lines_with_context(
     matcher: &GrepMatcher,
     buf: &[u8],
-    max_per_file: usize,
+    cap: LineCap,
     context: usize,
     multiline: bool,
-) -> Vec<LineHit> {
-    let mut hits = Vec::new();
+) -> FileHits {
+    let mut hits = FileHits::default();
     let mut last_line_start = usize::MAX;
     let mut prev_ls = 0usize;
     let mut prev_line_no = 1usize;
@@ -5443,13 +5548,18 @@ fn match_lines_with_context(
     )
     .then(|| buf.iter().map(u8::to_ascii_lowercase).collect());
     let folded_ref = folded_buf.as_deref();
-    while at <= buf.len() && hits.len() < max_per_file {
+    while at <= buf.len() && cap.wants_more(hits.total) {
         let Some((m_start, m_end)) = matcher.search_prepared(buf, folded_ref, at) else {
             break;
         };
         let ls = rgx_core::memchr::memrchr(b'\n', &buf[..m_start]).map_or(0, |p| p + 1);
         if ls != last_line_start {
             last_line_start = ls;
+            if hits.lines.len() >= cap.keep {
+                hits.total += 1;
+                at = if m_end > m_start { m_end } else { m_start + 1 };
+                continue;
+            }
             let line_no =
                 prev_line_no + rgx_core::memchr::memchr_iter(b'\n', &buf[prev_ls..ls]).count();
             prev_ls = ls;
@@ -5515,7 +5625,7 @@ fn match_lines_with_context(
                 }
             }
 
-            hits.push(LineHit {
+            hits.push(cap, || LineHit {
                 line_no,
                 end_line,
                 byte_offset: ls,
@@ -5795,7 +5905,7 @@ fn build_tool_specs() -> Vec<ToolSpec> {
                 (
                     "count_only",
                     "boolean",
-                    "Return only per-file match counts.",
+                    "Return only per-file match counts: every match, for up to max_matches files.",
                 ),
                 (
                     "adapters",
@@ -5915,7 +6025,7 @@ fn build_tool_specs() -> Vec<ToolSpec> {
                 (
                     "count_only",
                     "boolean",
-                    "Return only per-file match counts per pattern.",
+                    "Return only per-file match counts per pattern: every match, for up to max_matches files.",
                 ),
                 (
                     "adapters",
