@@ -37,7 +37,7 @@
 # -> "succeeded with warnings" and a non-zero code; distinct -> "succeeded"
 # and 0). Two MSIs of two platforms never share a digest once they are real.
 PackageIdentifier: danalec.rgy-search
-PackageVersion: 0.9.1
+PackageVersion: 0.9.2
 MinimumOSVersion: 10.0.17763.0
 InstallerType: wix
 Scope: machine
@@ -55,14 +55,14 @@ Commands:
 ReleaseDate: 2026-12-29
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/danalec/rgy/releases/download/rgy-v0.9.1/rgy-0.9.1-x86_64.msi
-    InstallerSha256: 01A7BDD5DB4CFDE77664C100837B1FC2177B125B69C29AB2A133F277F036115E
+    InstallerUrl: https://github.com/danalec/rgy/releases/download/rgy-v0.9.2/rgy-0.9.2-x86_64.msi
+    InstallerSha256: 36EA5F4D692DF2BC4F1CC7608EEE1F5AE107F61F02773FC15A15BE0C58BC83B9
     ProductCode: '{267A4092-9C6D-4854-8EA8-60B77508A1CF}'
     AppsAndFeaturesEntries:
       - UpgradeCode: '{B6F1A2C4-7D3E-4A19-9C58-2E0B6D4F8A31}'
   - Architecture: arm64
-    InstallerUrl: https://github.com/danalec/rgy/releases/download/rgy-v0.9.1/rgy-0.9.1-aarch64.msi
-    InstallerSha256: E49437B58ECD0D47AB6EC86CB6F952C5EE41CF2CD696F63602A78AA1634AA2BD
+    InstallerUrl: https://github.com/danalec/rgy/releases/download/rgy-v0.9.2/rgy-0.9.2-aarch64.msi
+    InstallerSha256: 1C02DDFB1E6C6DFB5FFB73E755BB357C547059F22B6ABCD799BD304B91CFB724
     ProductCode: '{FAB4E703-8E05-E657-8DE2-BFEBA3303E09}'
     AppsAndFeaturesEntries:
       - UpgradeCode: '{1D5CC88E-33BE-40A3-B5C1-92144B7EE0A6}'
