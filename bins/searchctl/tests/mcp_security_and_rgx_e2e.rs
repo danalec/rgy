@@ -1284,6 +1284,15 @@ fn mcp_count_only_reports_every_match() {
         assert!(out.contains("\"totalMatches\":120"), "{tool}: {out}");
         assert_eq!(out.matches("\"count\":40").count(), 2, "{tool}: {out}");
         assert!(out.contains("\"truncated\":true"), "{tool}: {out}");
+        assert!(out.contains("\"filesMatched\":3"), "{tool}: {out}");
+
+        let (err, out) = srv.call_tool(
+            tool,
+            &format!("{{{args},\"count_only\":true,\"files_only\":true}}"),
+        );
+        assert!(!err, "{tool}: {out}");
+        assert!(out.contains("\"matches\":10"), "{tool}: {out}");
+        assert!(!out.contains("\"totalMatches\":0"), "{tool}: {out}");
     }
 
     drop(srv);

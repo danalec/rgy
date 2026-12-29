@@ -786,7 +786,7 @@ impl McpServer {
             None
         };
         let files_only = arg_bool(args, "files_only", false);
-        let count_only = arg_bool(args, "count_only", false);
+        let count_only = !files_only && arg_bool(args, "count_only", false);
         let respect_gitignore = arg_bool(args, "respect_gitignore", true);
         let requested_adapters = arg_bool(args, "adapters", self.policy.adapters_enabled);
         let use_adapters = self.policy.adapters_enabled && requested_adapters;
@@ -1916,7 +1916,7 @@ impl McpServer {
             .filter(|s| !s.is_empty());
         let exts = parse_ext_or_type_list(args);
         let files_only = arg_bool(args, "files_only", false);
-        let count_only = arg_bool(args, "count_only", false);
+        let count_only = !files_only && arg_bool(args, "count_only", false);
         let respect_gitignore = arg_bool(args, "respect_gitignore", true);
         let requested_adapters = arg_bool(args, "adapters", self.policy.adapters_enabled);
         let use_adapters = self.policy.adapters_enabled && requested_adapters;
@@ -1964,11 +1964,13 @@ impl McpServer {
         }
         struct PatAccum {
             total_matches: usize,
+            files_matched: usize,
             files: Vec<MultiFileHits>,
         }
         let mut accums: Vec<PatAccum> = (0..patterns.len())
             .map(|_| PatAccum {
                 total_matches: 0,
+                files_matched: 0,
                 files: Vec::new(),
             })
             .collect();
@@ -2053,6 +2055,11 @@ impl McpServer {
                             };
                             cut |= !count_only && hits.cut();
                             accums[pidx].total_matches += count;
+                            accums[pidx].files_matched += 1;
+                            if count_only && accums[pidx].files.len() >= max_matches {
+                                cut = true;
+                                continue;
+                            }
                             let tagged: Vec<(LineHit, Option<String>)> = hits
                                 .lines
                                 .into_iter()
@@ -2129,6 +2136,11 @@ impl McpServer {
                                 };
                                 cut |= !count_only && hits.cut();
                                 accums[pidx].total_matches += count;
+                                accums[pidx].files_matched += 1;
+                                if count_only && accums[pidx].files.len() >= max_matches {
+                                    cut = true;
+                                    continue;
+                                }
                                 let tagged: Vec<(LineHit, Option<String>)> = hits
                                     .lines
                                     .into_iter()
@@ -2173,6 +2185,11 @@ impl McpServer {
                         };
                         cut |= !count_only && hits.cut();
                         accums[pidx].total_matches += count;
+                        accums[pidx].files_matched += 1;
+                        if count_only && accums[pidx].files.len() >= max_matches {
+                            cut = true;
+                            continue;
+                        }
                         let tagged: Vec<(LineHit, Option<String>)> = hits
                             .lines
                             .into_iter()
@@ -2238,15 +2255,10 @@ impl McpServer {
                     continue;
                 }
                 if count_only {
-                    pat_files_emitted += 1;
-                    pat_hits_emitted += f.count;
-                    if pat_files_emitted > max_matches {
-                        budget_truncated = true;
-                        continue;
-                    }
-                    if pat_files_emitted > 1 {
+                    if pat_files_emitted > 0 {
                         pat_files_json.push(',');
                     }
+                    pat_files_emitted += 1;
                     pat_files_json.push_str(&format!(
                         "{{\"path\":\"{}\",\"count\":{}}}",
                         escape_json_string(&f.path),
@@ -2328,6 +2340,10 @@ impl McpServer {
                 }
             }
             pat_files_json.push(']');
+            if count_only {
+                pat_files_emitted = accums[pidx].files_matched;
+                pat_hits_emitted = accums[pidx].total_matches;
+            }
             results_json.push_str(&format!(
                 "{{\"pattern\":\"{}\",\"filesMatched\":{},\"totalMatches\":{},\"files\":{}}}",
                 escape_json_string(pat),
