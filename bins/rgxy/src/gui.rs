@@ -1094,15 +1094,48 @@ pub fn run(
     window.set_anchor(settings.overlay.x, settings.overlay.y);
     let mut refused = None;
     let mut arm = None;
-    // Skip X11 hotkey grab on Wayland: compositor owns keys and both firing with the portal would double-toggle the window (W7).
-    if options.hook && !crate::wayland::is_wayland_session() {
+    #[cfg(target_os = "linux")]
+    let desktop = crate::desktop_env::detect();
+    #[cfg(target_os = "linux")]
+    let cosmic_shortcut_bound =
+        desktop == crate::desktop_env::Desktop::Cosmic && crate::cosmic_shortcut::is_registered();
+    #[cfg(target_os = "linux")]
+    let kde_shortcut_bound =
+        desktop == crate::desktop_env::Desktop::Kde && crate::kde_shortcut::is_registered();
+    #[cfg(target_os = "linux")]
+    let native_de_shortcut_bound = cosmic_shortcut_bound || kde_shortcut_bound;
+    #[cfg(target_os = "linux")]
+    let wayland_portal_supported = desktop.supports_global_shortcuts_portal();
+    #[cfg(not(target_os = "linux"))]
+    let native_de_shortcut_bound = false;
+    #[cfg(not(target_os = "linux"))]
+    let wayland_portal_supported = true;
+
+    // Skip X11 hotkey grab on Wayland (compositor owns keys) and when a native KDE/COSMIC
+    // command shortcut (`rgxy --toggle`) is already registered (avoids false BadAccess / double-toggle).
+    if options.hook && !crate::wayland::is_wayland_session() && !native_de_shortcut_bound {
         match Arm::of(window.hwnd(), &settings.overlay.hotkey) {
             Ok(armed) => arm = Some(armed),
             Err(reason) => {
                 // Surface refusal in the UI as well since GUI launches have no stderr.
-                let message = Text::for_lang(lang)
+                #[allow(unused_mut)]
+                let mut message = Text::for_lang(lang)
                     .hotkey_not_installed
                     .replace("{reason}", &reason.to_string());
+                #[cfg(target_os = "linux")]
+                if desktop == crate::desktop_env::Desktop::Kde
+                    && reason.contains("another program already holds the key")
+                {
+                    let hint = match lang {
+                        Lang::Portuguese => {
+                            " (no KDE o KRunner usa Alt+Space; escolha outra tecla nas Configurações ou execute `rgxy --register-shortcut alt+space`)"
+                        }
+                        _ => {
+                            " (on KDE, KRunner owns Alt+Space; pick another key in Settings or run `rgxy --register-shortcut alt+space`)"
+                        }
+                    };
+                    message.push_str(hint);
+                }
                 eprintln!("rgxy: {message}");
                 refused = Some(message);
             }
@@ -1141,20 +1174,9 @@ pub fn run(
         open_at_startup = true;
     }
     // On Wayland shortcut-launch (no console), show once so the portal verdict is visible (W3).
-    #[cfg(target_os = "linux")]
-    let desktop = crate::desktop_env::detect();
-    #[cfg(target_os = "linux")]
-    let cosmic_shortcut_bound =
-        desktop == crate::desktop_env::Desktop::Cosmic && crate::cosmic_shortcut::is_registered();
-    #[cfg(target_os = "linux")]
-    let wayland_portal_supported = desktop.supports_global_shortcuts_portal();
-    #[cfg(not(target_os = "linux"))]
-    let cosmic_shortcut_bound = false;
-    #[cfg(not(target_os = "linux"))]
-    let wayland_portal_supported = true;
     if options.hook
         && crate::wayland::is_wayland_session()
-        && !cosmic_shortcut_bound
+        && !native_de_shortcut_bound
         && wayland_portal_supported
     {
         open_at_startup = true;
@@ -1216,12 +1238,12 @@ pub fn run(
             }
         });
     }
-    // Only the single-instance owner registers the Wayland portal hotkey; skip when COSMIC binds `rgxy --toggle` or the DE has no portal.
+    // Only the single-instance owner registers the Wayland portal hotkey; skip when KDE/COSMIC binds `rgxy --toggle` directly or the DE has no portal.
     #[cfg(target_os = "linux")]
     let _wayland_guard = if owns_claim
         && options.hook
         && crate::wayland::is_wayland_session()
-        && !cosmic_shortcut_bound
+        && !native_de_shortcut_bound
         && wayland_portal_supported
     {
         let notes = note_tx.clone();
@@ -1229,6 +1251,8 @@ pub fn run(
             || {
                 let _ = crate::platform::backend::sole::ask_the_running_one_to_toggle();
             },
+            settings.overlay.hotkey,
+            desktop,
             notes,
             lang,
         );
@@ -10107,12 +10131,84 @@ fn cycle<T: Copy + PartialEq>(all: &[T], current: T, dir: i32) -> T {
 /// Arm the hotkey the settings now name.
 fn rearm(state: &mut State) {
     drop(state.arm.take());
+    #[cfg(target_os = "linux")]
+    {
+        let desktop = crate::desktop_env::detect();
+        if desktop == crate::desktop_env::Desktop::Kde && crate::kde_shortcut::is_registered() {
+            match crate::kde_shortcut::combo_from_hotkey(state.settings.overlay.hotkey) {
+                Some(combo) => {
+                    let exe = std::env::current_exe()
+                        .unwrap_or_else(|_| std::path::PathBuf::from("rgxy"));
+                    if let Err(reason) = crate::kde_shortcut::register(&exe, Some(&combo.qt_text)) {
+                        let message = Text::for_lang(state.lang)
+                            .hotkey_not_armed
+                            .replace("{reason}", &reason);
+                        let _ = state.note_tx.send(message);
+                    }
+                }
+                None => {
+                    let msg = match state.lang {
+                        Lang::Portuguese => {
+                            "Atalhos de duplo-toque não são suportados pelo KGlobalAccel do KDE; escolha uma combinação (ex.: Alt+Space ou Ctrl+Space)."
+                                .to_string()
+                        }
+                        _ => {
+                            "Double-tap hotkeys are not supported by KDE KGlobalAccel; pick a key chord (e.g. Alt+Space or Ctrl+Space)."
+                                .to_string()
+                        }
+                    };
+                    let _ = state.note_tx.send(msg);
+                }
+            }
+            return;
+        }
+        if desktop == crate::desktop_env::Desktop::Cosmic && crate::cosmic_shortcut::is_registered()
+        {
+            if let Some(combo) = state.settings.overlay.hotkey.spell().strip_prefix("combo ") {
+                let exe =
+                    std::env::current_exe().unwrap_or_else(|_| std::path::PathBuf::from("rgxy"));
+                if let Err(reason) = crate::cosmic_shortcut::register(&exe, Some(combo)) {
+                    let message = Text::for_lang(state.lang)
+                        .hotkey_not_armed
+                        .replace("{reason}", &reason);
+                    let _ = state.note_tx.send(message);
+                }
+            }
+            return;
+        }
+        if crate::wayland::is_wayland_session() {
+            if crate::wayland::is_portal_managed() {
+                crate::wayland::rebind_global_shortcuts(
+                    state.settings.overlay.hotkey,
+                    desktop,
+                    state.note_tx.clone(),
+                    state.lang,
+                );
+            }
+            return;
+        }
+    }
     match Arm::of(state.hwnd, &state.settings.overlay.hotkey) {
         Ok(armed) => state.arm = Some(armed),
         Err(reason) => {
-            let message = Text::for_lang(state.lang)
+            #[allow(unused_mut)]
+            let mut message = Text::for_lang(state.lang)
                 .hotkey_not_armed
                 .replace("{reason}", &reason);
+            #[cfg(target_os = "linux")]
+            if crate::desktop_env::detect() == crate::desktop_env::Desktop::Kde
+                && reason.contains("another program already holds the key")
+            {
+                let hint = match state.lang {
+                    Lang::Portuguese => {
+                        " (no KDE o KRunner usa Alt+Space; escolha outra tecla ou execute `rgxy --register-shortcut alt+space`)"
+                    }
+                    _ => {
+                        " (on KDE, KRunner owns Alt+Space; pick another key or run `rgxy --register-shortcut alt+space`)"
+                    }
+                };
+                message.push_str(hint);
+            }
             let _ = state.note_tx.send(message);
         }
     }

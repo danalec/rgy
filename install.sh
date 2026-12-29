@@ -631,9 +631,6 @@ rgy_report_optional_deps() {
     if [ -n "${WAYLAND_DISPLAY:-}" ]; then
         has_lib "libxkbcommon.so.0" || missing="$missing libxkbcommon(Wayland keyboard)"
         command -v wl-copy > /dev/null 2>&1 && command -v wl-paste > /dev/null 2>&1 || missing="$missing wl-clipboard(Wayland clipboard)"
-        if ! rgy_is_cosmic && ! command -v gdbus > /dev/null 2>&1; then
-            missing="$missing glib2/gdbus(Wayland GlobalShortcuts)"
-        fi
     fi
     command -v zenity > /dev/null 2>&1 || command -v kdialog > /dev/null 2>&1 || missing="$missing zenity/kdialog(CAS file dialogs)"
     command -v xdg-open > /dev/null 2>&1 || missing="$missing xdg-utils(open/reveal)"
@@ -707,12 +704,32 @@ rgy_is_cosmic() {
     return 1
 }
 
-# Register the COSMIC global shortcut for `rgxy --toggle`, when this machine
-# runs COSMIC. It is the same action `rgxy --register-shortcut` takes, so the
-# helper owns the RON syntax and conflict checks. A missing rgxy or a combo
-# another action already owns is said and does not fail the install.
+# Whether this machine is a KDE Plasma desktop: the session names KDE/Plasma,
+# kwin is running, or ~/.config/kglobalshortcutsrc exists (when COSMIC is not active).
+rgy_is_kde() {
+    local desktop
+    desktop=$(printf '%s' "${XDG_CURRENT_DESKTOP:-}:${DESKTOP_SESSION:-}" | tr 'A-Z' 'a-z')
+    case "$desktop" in
+        *kde*|*plasma*) return 0 ;;
+        *cosmic*|*gnome*|*hyprland*|*sway*|*niri*|*xfce*|*cinnamon*|*mate*|*lxqt*) return 1 ;;
+    esac
+    [ -n "${KDE_FULL_SESSION:-}" ] && return 0
+    if command -v pgrep > /dev/null 2>&1; then
+        if pgrep -x kwin_wayland > /dev/null 2>&1 || pgrep -x kwin_x11 > /dev/null 2>&1; then
+            return 0
+        fi
+    fi
+    if ! rgy_is_cosmic && [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/kglobalshortcutsrc" ]; then
+        return 0
+    fi
+    return 1
+}
+
+# Register the global shortcut for `rgxy --toggle` when this machine runs
+# COSMIC or KDE Plasma. Uses `rgxy --register-shortcut`, which owns the
+# COSMIC RON / KDE kglobalshortcutsrc + KGlobalAccel D-Bus updates.
 rgy_register_shortcut() {
-    local launcher
+    local launcher target_name
     if [ "$no_shortcut" -eq 1 ]; then
         return 0
     fi
@@ -720,23 +737,27 @@ rgy_register_shortcut() {
         Linux|FreeBSD) ;;
         *) return 0 ;;
     esac
-    if ! rgy_is_cosmic; then
+    if rgy_is_cosmic; then
+        target_name="COSMIC"
+    elif rgy_is_kde; then
+        target_name="KDE Plasma"
+    else
         return 0
     fi
     launcher=$(rgy_find_launcher)
     if [ -z "$launcher" ]; then
-        echo "rgxy was not found: the COSMIC shortcut $shortcut_combo was not registered." >&2
+        echo "rgxy was not found: the $target_name shortcut $shortcut_combo was not registered." >&2
         return 1
     fi
     if "$launcher" --register-shortcut "$shortcut_combo"; then
-        echo "The COSMIC shortcut $shortcut_combo toggles rgxy. To take it out: rgxy --unregister-shortcut"
+        echo "The $target_name shortcut $shortcut_combo toggles rgxy. To take it out: rgxy --unregister-shortcut"
         return 0
     fi
-    echo "The COSMIC shortcut $shortcut_combo was not registered. To register it: rgxy --register-shortcut $shortcut_combo" >&2
+    echo "The $target_name shortcut $shortcut_combo was not registered. To register it: rgxy --register-shortcut $shortcut_combo" >&2
     return 1
 }
 
-# Remove the rgxy COSMIC shortcut entry, when there is one to remove.
+# Remove the rgxy COSMIC or KDE Plasma shortcut entry, when there is one to remove.
 rgy_unregister_shortcut() {
     local dir launcher
     dir="$1"
@@ -744,7 +765,8 @@ rgy_unregister_shortcut() {
         Linux|FreeBSD) ;;
         *) return 0 ;;
     esac
-    if ! rgy_is_cosmic; then
+    if ! rgy_is_cosmic && ! rgy_is_kde &&
+        [ ! -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/rgxy-toggle.desktop" ]; then
         return 0
     fi
     if [ -x "$dir/rgxy" ]; then
@@ -1465,7 +1487,7 @@ rgy_shortcut_hint() {
         wayfire)       echo "~/.config/wayfire.ini ([command]): binding_rgxy = <alt> <space> / command_rgxy = rgxy --toggle" ;;
         dwl|mangowc)   echo "bind 'rgxy --toggle' in your compositor config (no GlobalShortcuts portal)" ;;
         gamescope)     echo "bind 'rgxy --toggle' in your host compositor config (gamescope has no GlobalShortcuts portal)" ;;
-        kde)           echo "System Settings -> Shortcuts -> Add Command: 'rgxy --toggle' (portal: xdg-desktop-portal-kde)" ;;
+        kde)           echo "rgxy --register-shortcut alt+space (or System Settings -> Shortcuts)" ;;
         gnome)         echo "Settings -> Keyboard -> Custom Shortcuts: 'rgxy --toggle' (portal: xdg-desktop-portal-gnome on GNOME 48+)" ;;
         xfce)          echo "xfconf-query -c xfce4-keyboard-shortcuts -p '/commands/custom/<Alt>space' -n -t string -s 'rgxy --toggle'" ;;
         cinnamon)      echo "System Settings -> Keyboard -> Custom Shortcuts: 'rgxy --toggle'" ;;
@@ -1503,6 +1525,12 @@ rgy_report_wayland_shortcuts() {
             echo "Shortcuts (COSMIC, Wayland): COSMIC has no GlobalShortcuts portal; rgxy uses its COSMIC shortcut entry (portal monitor skipped to prevent double-toggle)."
             return 0
             ;;
+        kde)
+            if [ -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/rgxy-toggle.desktop" ]; then
+                echo "Shortcuts (KDE Plasma): registered native KGlobalAccel shortcut ($shortcut_combo -> rgxy --toggle)."
+                return 0
+            fi
+            ;;
         sway|niri|river|labwc|wayfire|dwl|mangowc|gamescope)
             echo "Shortcuts ($de, Wayland): no GlobalShortcuts portal on $de — $hint"
             return 0
@@ -1519,7 +1547,7 @@ rgy_report_wayland_shortcuts() {
         hyprland) portal_pkg=" + xdg-desktop-portal-hyprland" ;;
     esac
     if ! command -v gdbus > /dev/null 2>&1; then
-        echo "Shortcuts ($de, Wayland): gdbus (glib2) not found; install glib2 + xdg-desktop-portal${portal_pkg} for GlobalShortcuts, or $hint"
+        echo "Shortcuts ($de, Wayland): rgxy speaks the GlobalShortcuts portal natively over D-Bus (ensure xdg-desktop-portal${portal_pkg} is installed). Fallback: $hint"
         return 0
     fi
     local probe=""
@@ -1533,7 +1561,7 @@ rgy_report_wayland_shortcuts() {
             --object-path /org/freedesktop/portal/desktop 2>/dev/null || true)
     fi
     if printf '%s' "$probe" | grep -q 'org\.freedesktop\.portal\.GlobalShortcuts'; then
-        echo "Shortcuts ($de, Wayland): GlobalShortcuts portal ready (gdbus); rgxy registers 'toggle' on launch (tip: if Alt+Space opens the window menu, rebind or use Super+Shift+Space)."
+        echo "Shortcuts ($de, Wayland): GlobalShortcuts portal ready (native D-Bus); rgxy registers 'toggle' on launch."
         echo "  Fallback: $hint"
     else
         echo "Shortcuts ($de, Wayland): no GlobalShortcuts portal detected (install xdg-desktop-portal${portal_pkg}) — $hint"

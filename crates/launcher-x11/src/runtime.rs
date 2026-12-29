@@ -22,6 +22,8 @@ static WAYLAND_ACTIVE: AtomicBool = AtomicBool::new(false);
 static WAYLAND_COPY_PENDING: AtomicBool = AtomicBool::new(false);
 /// One-shot NUL-terminated `XDG_ACTIVATION_TOKEN` minted on Wayland before spawning apps.
 static WAYLAND_ACTIVATION_TOKEN: Spin<Vec<u8>> = Spin::new(Vec::new());
+/// One-shot incoming `XDG_ACTIVATION_TOKEN` received from a portal, tray host, or `--toggle` peer.
+static WAYLAND_INCOMING_ACTIVATION_TOKEN: Spin<Vec<u8>> = Spin::new(Vec::new());
 /// One-shot clipboard payload prefetched natively via `wl_data_offer::RECEIVE` or local ownership.
 static WAYLAND_PASTE_CACHE: Spin<Option<Vec<u8>>> = Spin::new(None);
 
@@ -111,6 +113,25 @@ pub(crate) fn take_wayland_activation_token() -> Option<Vec<u8>> {
     }
 }
 
+pub fn set_wayland_incoming_activation_token(token: &str) {
+    if token.is_empty() || token.bytes().any(|b| b == 0) {
+        return;
+    }
+    let mut bytes = Vec::with_capacity(token.len());
+    bytes.extend_from_slice(token.as_bytes());
+    *WAYLAND_INCOMING_ACTIVATION_TOKEN.lock().get() = bytes;
+}
+
+pub(crate) fn take_wayland_incoming_activation_token() -> Option<alloc::string::String> {
+    let mut guard = WAYLAND_INCOMING_ACTIVATION_TOKEN.lock();
+    let buf = guard.get();
+    if buf.is_empty() {
+        None
+    } else {
+        alloc::string::String::from_utf8(core::mem::take(buf)).ok()
+    }
+}
+
 pub(crate) fn set_wayland_paste_cache(bytes: Option<Vec<u8>>) {
     *WAYLAND_PASTE_CACHE.lock().get() = bytes;
 }
@@ -129,6 +150,7 @@ pub(crate) fn clear() {
     WAYLAND_ACTIVE.store(false, Ordering::Release);
     WAYLAND_COPY_PENDING.store(false, Ordering::Release);
     WAYLAND_ACTIVATION_TOKEN.lock().get().clear();
+    WAYLAND_INCOMING_ACTIVATION_TOKEN.lock().get().clear();
     *WAYLAND_PASTE_CACHE.lock().get() = None;
 }
 

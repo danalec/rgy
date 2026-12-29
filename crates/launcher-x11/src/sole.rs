@@ -230,25 +230,39 @@ fn send_request_bytes(payload: &[u8]) -> bool {
     ok
 }
 
-fn encode_tabfilter_request(path: &str) -> Option<Vec<u8>> {
-    let bytes = path.as_bytes();
-    if bytes.is_empty() || bytes.len() > MAX_IPC_PATH_BYTES {
+fn encode_framed_request(tag: u8, text: &str, limit: usize) -> Option<Vec<u8>> {
+    let bytes = text.as_bytes();
+    if bytes.is_empty() || bytes.len() > limit {
         return None;
     }
     let mut out = Vec::with_capacity(1 + 4 + bytes.len());
-    out.push(b'F');
+    out.push(tag);
     out.extend_from_slice(&(bytes.len() as u32).to_be_bytes());
     out.extend_from_slice(bytes);
     Some(out)
 }
 
-/// Ask the launcher that is already running to show itself.
+fn encode_tabfilter_request(path: &str) -> Option<Vec<u8>> {
+    encode_framed_request(b'F', path, MAX_IPC_PATH_BYTES)
+}
+
+/// Ask the launcher that is already running to show itself (forwarding `XDG_ACTIVATION_TOKEN` if present).
 pub fn ask_the_running_one_to_show() -> bool {
+    if let Some(tok) = read_env(c"XDG_ACTIVATION_TOKEN")
+        && let Some(framed) = encode_framed_request(b's', &tok, 1024)
+    {
+        return send_request_bytes(&framed);
+    }
     send_request_bytes(b"S")
 }
 
-/// Ask the launcher that is already running to toggle open/closed (`--toggle`).
+/// Ask the launcher that is already running to toggle open/closed (`--toggle`, forwarding `XDG_ACTIVATION_TOKEN` if present).
 pub fn ask_the_running_one_to_toggle() -> bool {
+    if let Some(tok) = read_env(c"XDG_ACTIVATION_TOKEN")
+        && let Some(framed) = encode_framed_request(b't', &tok, 1024)
+    {
+        return send_request_bytes(&framed);
+    }
     send_request_bytes(b"T")
 }
 
@@ -269,6 +283,23 @@ fn parse_request_bytes(bytes: &[u8]) -> Option<SoleRequest> {
     match bytes.first().copied() {
         None => None,
         Some(b'T') => Some(SoleRequest::Toggle),
+        Some(tag @ (b't' | b's')) => {
+            if bytes.len() >= 5 {
+                let len = u32::from_be_bytes([bytes[1], bytes[2], bytes[3], bytes[4]]) as usize;
+                if len > 0
+                    && len <= 1024
+                    && bytes.len() >= 5 + len
+                    && let Ok(tok) = core::str::from_utf8(&bytes[5..5 + len])
+                {
+                    runtime::set_wayland_incoming_activation_token(tok);
+                }
+            }
+            Some(if tag == b't' {
+                SoleRequest::Toggle
+            } else {
+                SoleRequest::Show
+            })
+        }
         Some(b'F') if bytes.len() >= 5 => {
             let len = u32::from_be_bytes([bytes[1], bytes[2], bytes[3], bytes[4]]) as usize;
             if len > 0
@@ -388,7 +419,7 @@ pub fn accept_request() -> Option<SoleRequest> {
         if buf.len() >= max_frame {
             break;
         }
-        if buf.first() == Some(&b'F') {
+        if matches!(buf.first(), Some(b'F' | b't' | b's')) {
             if buf.len() >= 5 {
                 let expected = u32::from_be_bytes([buf[1], buf[2], buf[3], buf[4]]) as usize;
                 if expected == 0 || expected > MAX_IPC_PATH_BYTES || buf.len() >= 5 + expected {

@@ -52,6 +52,7 @@ pub mod decode;
 pub mod geometry;
 pub mod keys;
 pub mod mark;
+pub mod portal_trigger;
 pub mod types;
 pub mod wayland_wire;
 
@@ -70,6 +71,8 @@ mod hotkey;
 mod icons;
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
 mod paint;
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+pub mod portal;
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
 mod raster;
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]

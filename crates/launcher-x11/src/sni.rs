@@ -811,7 +811,7 @@ impl SniTray {
                     return;
                 };
                 self.activation_token = token.to_string();
-                crate::runtime::set_wayland_activation_token(token);
+                crate::runtime::set_wayland_incoming_activation_token(token);
                 self.reply(message, "", |_| {});
             }
             "Scroll" => {

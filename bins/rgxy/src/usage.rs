@@ -50,8 +50,8 @@ fn english() -> String {
            --no-gui           run tab import/profile commands headlessly without GUI\n  \
            --register-file-assoc   install rgxy.desktop + icon and associate .tabfilter/.tabpack/rgxy://\n  \
            --unregister-file-assoc remove user .tabfilter/.tabpack/rgxy:// OS associations\n  \
-           --register-shortcut [combo] register a COSMIC global shortcut for `rgxy --toggle` (default: super+shift+space)\n  \
-           --unregister-shortcut   remove the rgxy COSMIC global shortcut\n  \
+           --register-shortcut [combo] register a KDE Plasma or COSMIC global shortcut for `rgxy --toggle` (default: alt+space on KDE, super+shift+space on COSMIC)\n  \
+           --unregister-shortcut   remove the rgxy KDE Plasma / COSMIC global shortcut\n  \
            --doctor           where the stores live, and whether they read\n  \
            --clean-cache [--dry-run] remove (or preview) orphan .idx caches in the user cache dir\n  \
            -h, --help         this text\n  \
@@ -148,8 +148,8 @@ fn portuguese() -> String {
            --no-gui           executa importação/perfil sem abrir a janela\n  \
            --register-file-assoc   instala rgxy.desktop + ícone e associa .tabfilter/.tabpack/rgxy://\n  \
            --unregister-file-assoc remove associações .tabfilter/.tabpack/rgxy:// deste usuário\n  \
-           --register-shortcut [combo] registra um atalho global do COSMIC para `rgxy --toggle` (padrão: super+shift+space)\n  \
-           --unregister-shortcut   remove o atalho global do rgxy no COSMIC\n  \
+           --register-shortcut [combo] registra um atalho global no KDE Plasma ou COSMIC para `rgxy --toggle` (padrão: alt+space no KDE, super+shift+space no COSMIC)\n  \
+           --unregister-shortcut   remove o atalho global do rgxy no KDE Plasma / COSMIC\n  \
            --doctor           onde vive cada ficheiro de estado, e se lê\n  \
            --clean-cache [--dry-run] remove (ou pré-visualiza) caches .idx órfãos da pasta do usuário\n  \
            -h, --help         este texto\n  \

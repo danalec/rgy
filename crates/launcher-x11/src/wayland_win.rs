@@ -879,9 +879,24 @@ impl WlWindow {
         }
     }
 
+    fn consume_incoming_activation(&mut self) {
+        if self.xdg_activation == 0 || self.surface == 0 {
+            return;
+        }
+        if let Some(tok) = runtime::take_wayland_incoming_activation_token() {
+            let _ = self.conn.send(
+                &Msg::new(self.xdg_activation, xdg_activation_v1::ACTIVATE)
+                    .str(&tok)
+                    .u32(self.surface)
+                    .finish(),
+            );
+        }
+    }
+
     pub fn show(&mut self) {
         if self.visible && self.surface != 0 {
             self.repaint();
+            self.consume_incoming_activation();
             return;
         }
         self.destroy_surface();
@@ -1012,6 +1027,7 @@ impl WlWindow {
         self.clock_running = true;
         self.shown_at_ms = x::monotonic_ms();
         self.repaint();
+        self.consume_incoming_activation();
     }
 
     pub fn hide(&mut self) {

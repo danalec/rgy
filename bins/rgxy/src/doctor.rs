@@ -256,8 +256,14 @@ pub fn findings() -> Vec<Finding> {
     {
         let desktop = crate::desktop_env::detect();
         let wayland = crate::wayland::is_wayland_session();
-        let mode = if desktop == crate::desktop_env::Desktop::Cosmic {
+        let kde_bound =
+            desktop == crate::desktop_env::Desktop::Kde && crate::kde_shortcut::is_registered();
+        let cosmic_bound = desktop == crate::desktop_env::Desktop::Cosmic
+            && crate::cosmic_shortcut::is_registered();
+        let mode = if cosmic_bound || desktop == crate::desktop_env::Desktop::Cosmic {
             "COSMIC config"
+        } else if kde_bound {
+            "KDE kglobalaccel"
         } else if !wayland && !desktop.is_wayland_only() {
             "X11"
         } else if desktop.supports_global_shortcuts_portal() {
@@ -285,11 +291,11 @@ pub fn findings() -> Vec<Finding> {
         out.push(Finding {
             store: "wayland",
             path: None,
-            verdict: Verdict::Note(wayland_note_with_portal(
+            verdict: Verdict::Note(wayland_note_for_session(
                 wayland,
-                gdbus_on_path(),
-                desktop == crate::desktop_env::Desktop::Cosmic
-                    && crate::cosmic_shortcut::is_registered(),
+                dbus_session_available() || gdbus_on_path(),
+                cosmic_bound,
+                kde_bound,
                 desktop.supports_global_shortcuts_portal(),
                 on_path("wl-copy").is_some() && on_path("wl-paste").is_some(),
             )),
@@ -342,17 +348,41 @@ pub fn wayland_note_with_portal(
     portal_supported: bool,
     wl_clip: bool,
 ) -> String {
+    wayland_note_for_session(
+        wayland,
+        gdbus,
+        cosmic_bound,
+        false,
+        portal_supported,
+        wl_clip,
+    )
+}
+
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn wayland_note_for_session(
+    wayland: bool,
+    portal_bus: bool,
+    cosmic_bound: bool,
+    kde_bound: bool,
+    portal_supported: bool,
+    wl_clip: bool,
+) -> String {
     if !wayland {
-        return wayland_note(false, gdbus);
+        if kde_bound {
+            return String::from("no; KDE shortcut bound (`rgxy --toggle` via kglobalaccel)");
+        }
+        return wayland_note(false, portal_bus);
     }
     let hotkey = if cosmic_bound {
         "COSMIC shortcut bound (`rgxy --toggle`)"
+    } else if kde_bound {
+        "KDE shortcut bound (`rgxy --toggle` via kglobalaccel)"
     } else if !portal_supported {
         "manual bind: bind `rgxy --toggle` in your compositor config (no GlobalShortcuts portal)"
-    } else if gdbus {
-        "gdbus present — GlobalShortcuts portal attempted at launch"
+    } else if portal_bus {
+        "D-Bus session present — GlobalShortcuts portal attempted at launch"
     } else {
-        "gdbus absent: bind `rgxy --toggle` in the compositor"
+        "D-Bus session absent: bind `rgxy --toggle` in the compositor"
     };
     let clip = if wl_clip {
         "wl-copy/wl-paste present"
@@ -360,6 +390,16 @@ pub fn wayland_note_with_portal(
         "wl-copy/wl-paste absent (plot image copy needs wl-copy)"
     };
     format!("yes; {hotkey}; {clip}")
+}
+
+#[cfg(target_os = "linux")]
+fn dbus_session_available() -> bool {
+    if std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_some_and(|v| !v.is_empty()) {
+        return true;
+    }
+    std::env::var("XDG_RUNTIME_DIR")
+        .ok()
+        .is_some_and(|dir| std::path::Path::new(&dir).join("bus").exists())
 }
 
 #[cfg(target_os = "linux")]

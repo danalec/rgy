@@ -27,8 +27,8 @@ case "$service" in
       '--endpoint[Explicit searchd endpoint]:endpoint:' \
       '--theme[Override session theme]:theme:' \
       '--no-hook[Disable global shortcut hook]' \
-      '--register-shortcut[Register COSMIC global shortcut]:combo:' \
-      '--unregister-shortcut[Remove COSMIC global shortcut]' \
+      '--register-shortcut[Register KDE Plasma or COSMIC global shortcut]:combo:' \
+      '--unregister-shortcut[Remove KDE Plasma or COSMIC global shortcut]' \
       '(-h --help)'{-h,--help}'[Show help]' \
       '(-V --version)'{-V,--version}'[Show version]'
     ;;

@@ -19,11 +19,11 @@ pub const SIGNAL: u8 = 4;
 pub const FLAG_NO_REPLY_EXPECTED: u8 = 0x01;
 
 // Header field codes from the D-Bus specification.
-const FIELD_PATH: u8 = 1;
-const FIELD_INTERFACE: u8 = 2;
-const FIELD_MEMBER: u8 = 3;
+pub(crate) const FIELD_PATH: u8 = 1;
+pub(crate) const FIELD_INTERFACE: u8 = 2;
+pub(crate) const FIELD_MEMBER: u8 = 3;
 const FIELD_ERROR_NAME: u8 = 4;
-const FIELD_REPLY_SERIAL: u8 = 5;
+pub(crate) const FIELD_REPLY_SERIAL: u8 = 5;
 const FIELD_DESTINATION: u8 = 6;
 const FIELD_SENDER: u8 = 7;
 const FIELD_SIGNATURE: u8 = 8;
@@ -731,7 +731,7 @@ pub fn parse_message(buf: &[u8]) -> Result<Option<(Message<'_>, usize)>, Error> 
 }
 
 #[derive(Clone, Copy)]
-enum FieldValue<'a> {
+pub(crate) enum FieldValue<'a> {
     Str(&'a str),
     ObjectPath(&'a str),
     U32(u32),
@@ -739,9 +739,9 @@ enum FieldValue<'a> {
 }
 
 #[derive(Clone, Copy)]
-struct Field<'a> {
-    code: u8,
-    value: FieldValue<'a>,
+pub(crate) struct Field<'a> {
+    pub(crate) code: u8,
+    pub(crate) value: FieldValue<'a>,
 }
 
 fn encode_field(encoder: &mut Encoder, code: u8, value: FieldValue<'_>) {
@@ -767,7 +767,7 @@ fn encode_field(encoder: &mut Encoder, code: u8, value: FieldValue<'_>) {
     }
 }
 
-fn encode_message(
+pub(crate) fn encode_message(
     buf: &mut [u8],
     kind: u8,
     flags: u8,
@@ -1627,21 +1627,44 @@ impl Connection {
 
     /// Subscribe to matching D-Bus signals via `org.freedesktop.DBus.AddMatch`.
     pub fn add_match(&mut self, rule: &str) -> Result<(), Error> {
-        let serial = self.next_serial();
-        let len = encode_method_call(
-            &mut self.tx,
-            serial,
+        let mut scratch = [0u8; 256];
+        let _ = self.call_method(
             "org.freedesktop.DBus",
             "/org/freedesktop/DBus",
             "org.freedesktop.DBus",
             "AddMatch",
             "s",
             |encoder| encoder.string(rule),
+            &mut scratch,
+        )?;
+        Ok(())
+    }
+
+    /// Invoke a D-Bus method synchronously, buffering any interleaved signals in `self.pending`.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn call_method(
+        &mut self,
+        destination: &str,
+        path: &str,
+        interface: &str,
+        member: &str,
+        body_sig: &str,
+        body: impl FnOnce(&mut Encoder),
+        reply_out: &mut [u8],
+    ) -> Result<usize, Error> {
+        let serial = self.next_serial();
+        let len = encode_method_call(
+            &mut self.tx,
+            serial,
+            destination,
+            path,
+            interface,
+            member,
+            body_sig,
+            body,
         )?;
         self.send_encoded(len)?;
-        let mut scratch = [0u8; 256];
-        let _ = self.wait_for_reply(serial, &mut scratch)?;
-        Ok(())
+        self.wait_for_reply(serial, reply_out)
     }
 
     /// Send `RegisterStatusNotifierItem` without blocking for the reply (used on watcher restarts).

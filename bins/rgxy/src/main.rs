@@ -30,6 +30,8 @@ mod daemon;
 mod desktop_env;
 mod doctor;
 mod editor;
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+mod kde_shortcut;
 mod os_theme;
 #[cfg_attr(
     not(any(windows, target_os = "linux", target_os = "freebsd")),
@@ -451,12 +453,12 @@ fn run(argv: &[String], lang: Lang) -> Result<ExitCode, String> {
         Request::RegisterShortcut { combo } => {
             let exe =
                 std::env::current_exe().map_err(|e| format!("cannot locate rgxy binary: {e}"))?;
-            let msg = cosmic_shortcut::register(&exe, combo.as_deref())?;
+            let msg = register_desktop_shortcut(&exe, combo.as_deref())?;
             println!("{msg}");
             return Ok(ExitCode::SUCCESS);
         }
         Request::UnregisterShortcut => {
-            let msg = cosmic_shortcut::unregister()?;
+            let msg = unregister_desktop_shortcut()?;
             println!("{msg}");
             return Ok(ExitCode::SUCCESS);
         }
@@ -530,6 +532,59 @@ fn run(argv: &[String], lang: Lang) -> Result<ExitCode, String> {
     }
     debug_assert!(claims_the_instance(face_of(&options)));
     run_window(endpoint, rgx, fallback, &options, lang)
+}
+
+/// Dispatch `--register-shortcut` to KDE Plasma (`KGlobalAccel`) or COSMIC based on the active desktop.
+fn register_desktop_shortcut(exe: &std::path::Path, combo: Option<&str>) -> Result<String, String> {
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    {
+        match desktop_env::detect() {
+            desktop_env::Desktop::Kde => return kde_shortcut::register(exe, combo),
+            desktop_env::Desktop::Cosmic => return cosmic_shortcut::register(exe, combo),
+            _ => {
+                let cosmic_exists = cosmic_shortcut::custom_path()
+                    .ok()
+                    .and_then(|p| p.parent().map(std::path::Path::is_dir))
+                    .unwrap_or(false);
+                if kde_shortcut::kglobalshortcutsrc_exists() && !cosmic_exists {
+                    return kde_shortcut::register(exe, combo);
+                }
+            }
+        }
+        cosmic_shortcut::register(exe, combo)
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "freebsd")))]
+    {
+        cosmic_shortcut::register(exe, combo)
+    }
+}
+
+/// Dispatch `--unregister-shortcut` to KDE Plasma and/or COSMIC.
+fn unregister_desktop_shortcut() -> Result<String, String> {
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    {
+        let kde_has = kde_shortcut::is_registered();
+        let cosmic_has = cosmic_shortcut::is_registered();
+        if kde_has && cosmic_has {
+            let a = kde_shortcut::unregister()?;
+            let b = cosmic_shortcut::unregister()?;
+            return Ok(format!("{a}; {b}"));
+        }
+        if kde_has || desktop_env::detect() == desktop_env::Desktop::Kde {
+            return kde_shortcut::unregister();
+        }
+        if cosmic_has || desktop_env::detect() == desktop_env::Desktop::Cosmic {
+            return cosmic_shortcut::unregister();
+        }
+        if kde_shortcut::kglobalshortcutsrc_exists() {
+            return kde_shortcut::unregister();
+        }
+        cosmic_shortcut::unregister()
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "freebsd")))]
+    {
+        cosmic_shortcut::unregister()
+    }
 }
 
 /// Use local fallback only when no explicit `--endpoint` was given.

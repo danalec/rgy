@@ -434,7 +434,7 @@ impl Desktop {
                 "bind `rgxy --toggle` in your host compositor config (gamescope has no GlobalShortcuts portal)"
             }
             Desktop::Kde => {
-                "System Settings -> Shortcuts -> Add Command: `rgxy --toggle` (or xdg-desktop-portal-kde)"
+                "rgxy --register-shortcut alt+space (or System Settings -> Shortcuts / xdg-desktop-portal-kde)"
             }
             Desktop::Gnome => {
                 "Settings -> Keyboard -> Custom Shortcuts: `rgxy --toggle` (or xdg-desktop-portal-gnome on GNOME 48+)"
