@@ -47,6 +47,7 @@ extern crate std;
 
 pub mod arena;
 pub mod ast;
+pub mod bitmask_tape;
 pub mod bm25;
 pub mod bundle;
 pub mod calib;

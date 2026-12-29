@@ -259,6 +259,13 @@ impl QueryAst {
         });
         mask
     }
+
+    /// Compile this query AST iteratively into a branchless 64/512-way
+    /// [`crate::bitmask_tape::AstBitmaskTape`] (`fredkin::lower` free-negation register tape).
+    #[must_use]
+    pub fn compile_bitmask_tape(&self) -> crate::bitmask_tape::AstBitmaskTape {
+        crate::bitmask_tape::AstBitmaskTape::from_query_ast(self)
+    }
 }
 
 impl Default for QueryAst {

@@ -2,7 +2,7 @@
 
 ## Overview
 
-The seventeen library modules of `rgy-core`. The crate root declares
+The eighteen library modules of `rgy-core`. The crate root declares
 `#![no_std]`, `extern crate alloc`, and brings in `std` only for the test
 macros (`#[cfg(test)] #[macro_use] extern crate std;`); the `std` feature is
 gated off by default and adds only a `std::error::Error` impl.
@@ -106,7 +106,16 @@ the caller owns.
   exchange bundle.
 - `[sha256.rs:sha256]`, `[sha256.rs:Sha256]` — the digest, in the core now.
 - `[ast.rs:QueryAst]`, `[ast.rs:AstNode]`, `[ast.rs:FieldId]`,
-  `[ast.rs:BoolOp]`, `[ast.rs:walk]` — the parsed query, as an index arena.
+  `[ast.rs:BoolOp]`, `[ast.rs:walk]`, `[ast.rs:QueryAst::compile_bitmask_tape]`
+  — the parsed query, as an index arena, plus iterative lowering to a
+  branchless bitmask register tape.
+- `[bitmask_tape.rs:IteTermId]`, `[bitmask_tape.rs:IteNode]`,
+  `[bitmask_tape.rs:IteDag]`, `[bitmask_tape.rs:BitmaskVal]`,
+  `[bitmask_tape.rs:BitmaskOp]`, `[bitmask_tape.rs:BitmaskTape]`,
+  `[bitmask_tape.rs:QueryAtom]`, `[bitmask_tape.rs:AstBitmaskTape]` —
+  `#![no_std]` hash-consed `ite` DAG and free-negation `And`/`Xor`/`Mux`
+  register-tape compiler (`fredkin::lower`) with dead-code elimination and
+  zero-allocation 64-way (`u64`) and 512-way (`[u64; 8]`) evaluation.
 - `[config.rs:EncodedConfig]`, `[config.rs:encode_config]`,
   `[config.rs:decode_config]`, `[config.rs:ConfigSchema]` — the
   configuration as bytes.
@@ -159,6 +168,11 @@ the caller owns.
   overflow the stack.
 - `[ast.rs:QueryAst::push]` — a full AST refuses the node rather than
   growing without bound: a guard that can be exceeded is not a guard.
+- `[bitmask_tape.rs:AstBitmaskTape::from_query_ast]` — lowering is iterative
+  (never recursive), merges structurally identical leaf atoms under the same
+  inherited `FieldId` mask into a single input register, folds disjoint nested
+  `Field` scopes and Boolean contradictions/tautologies at compile time, and
+  eliminates dead intermediate registers before evaluation.
 - `[lexical.rs:LexicalBuilder::push_doc]` — the builder ASSIGNS the
   document's id, and that id is the document's slot in the record array. A
   posting names a document by its slot, so letting the caller choose the id
