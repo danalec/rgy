@@ -1219,3 +1219,125 @@ fn mcp_e2e_lookaround_rgy_files_multi_root_and_artifact_wildcard() {
 
     let _ = std::fs::remove_dir_all(&base);
 }
+
+fn write_lines(path: &Path, line: &str, count: usize) {
+    std::fs::write(path, format!("{line}\n").repeat(count)).unwrap();
+}
+
+#[test]
+fn mcp_count_only_reports_every_match() {
+    let base = temp_dir("exact-counts");
+    write_lines(&base.join("a.txt"), "needle", 40);
+    write_lines(&base.join("b.txt"), "needle", 40);
+    write_lines(&base.join("c.ndjson"), r#"{"k":"needle"}"#, 40);
+
+    let cli = Command::new(bin())
+        .args(["--root", base.to_str().unwrap(), "--count", "grep:needle"])
+        .env("RGY_INDEX_DIR", base.join(".idx"))
+        .output()
+        .unwrap();
+    assert_eq!(String::from_utf8_lossy(&cli.stdout).trim(), "120");
+
+    let mut srv = McpProc::spawn(&["--root", base.to_str().unwrap(), "--mcp"]);
+    let _ = srv.rpc("initialize", r#"{"protocolVersion":"2025-03-26"}"#);
+
+    for (tool, args) in [
+        ("rgx_grep", r#""pattern":"needle","mode":"literal""#),
+        ("rgx_grep", r#""pattern":"ne+dle""#),
+        ("rgx_grep", r#""pattern":"needle","multiline":true"#),
+        (
+            "rgx_multi_search",
+            r#""patterns":["needle"],"mode":"literal""#,
+        ),
+        ("rgx_multi_search", r#""patterns":["needle","absent"]"#),
+        (
+            "rgx_multi_search",
+            r#""patterns":["needle","absent"],"multiline":true"#,
+        ),
+    ] {
+        let (err, out) = srv.call_tool(tool, &format!("{{{args},\"count_only\":true}}"));
+        assert!(!err, "{tool} {args}: {out}");
+        assert!(out.contains("\"totalMatches\":120"), "{tool} {args}: {out}");
+        assert_eq!(
+            out.matches("\"count\":40").count(),
+            3,
+            "{tool} {args}: {out}"
+        );
+        assert!(out.contains("\"truncated\":false"), "{tool} {args}: {out}");
+    }
+
+    let (err, out) = srv.call_tool(
+        "rgx_grep",
+        r#"{"pattern":"needle","ext":"ndjson","json_paths":["k"],"count_only":true}"#,
+    );
+    assert!(!err && out.contains("\"count\":40"), "json_paths: {out}");
+
+    for (tool, args) in [
+        ("rgx_grep", r#""pattern":"needle""#),
+        ("rgx_multi_search", r#""patterns":["needle"]"#),
+    ] {
+        let (err, out) = srv.call_tool(
+            tool,
+            &format!("{{{args},\"count_only\":true,\"max_matches\":2}}"),
+        );
+        assert!(!err, "{tool}: {out}");
+        assert!(out.contains("\"totalMatches\":120"), "{tool}: {out}");
+        assert_eq!(out.matches("\"count\":40").count(), 2, "{tool}: {out}");
+        assert!(out.contains("\"truncated\":true"), "{tool}: {out}");
+    }
+
+    drop(srv);
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn mcp_listing_cut_by_max_per_file_is_marked_truncated() {
+    let base = temp_dir("per-file-cut");
+    write_lines(&base.join("over.txt"), "over", 11);
+    write_lines(&base.join("exact.txt"), "exact", 10);
+    write_lines(&base.join("over.ndjson"), r#"{"k":"jsonover"}"#, 11);
+    write_lines(&base.join("exact.ndjson"), r#"{"k":"jsonexact"}"#, 10);
+
+    let mut srv = McpProc::spawn(&["--root", base.to_str().unwrap(), "--mcp"]);
+    let _ = srv.rpc("initialize", r#"{"protocolVersion":"2025-03-26"}"#);
+
+    for (word, cut) in [
+        (r"\\bover", true),
+        (r"\\bexact", false),
+        ("jsonover", true),
+        ("jsonexact", false),
+    ] {
+        for (tool, args) in [
+            ("rgx_grep", format!(r#""pattern":"{word}""#)),
+            ("rgx_grep", format!(r#""pattern":"{word}","rank":true"#)),
+            (
+                "rgx_grep",
+                format!(r#""pattern":"{word}","files_only":true"#),
+            ),
+            (
+                "rgx_grep",
+                format!(r#""pattern":"{word}","multiline":true"#),
+            ),
+            ("rgx_multi_search", format!(r#""patterns":["{word}"]"#)),
+            (
+                "rgx_multi_search",
+                format!(r#""patterns":["{word}","absent"]"#),
+            ),
+            (
+                "rgx_multi_search",
+                format!(r#""patterns":["{word}"],"multiline":true"#),
+            ),
+        ] {
+            let (err, out) = srv.call_tool(tool, &format!("{{{args}}}"));
+            assert!(!err, "{tool} {args}: {out}");
+            assert!(out.contains("\"totalMatches\":10"), "{tool} {args}: {out}");
+            assert!(
+                out.contains(&format!("\"truncated\":{cut}")),
+                "{tool} {args}: {out}"
+            );
+        }
+    }
+
+    drop(srv);
+    let _ = std::fs::remove_dir_all(&base);
+}
