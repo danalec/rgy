@@ -406,4 +406,4 @@ The standalone upstream `rgx-tv` binary is also built by `cargo build --release`
 
 - [README.md](README.md) — Architecture, benchmarks, and `rgx` comparison
 - [FORMATS.md](FORMATS.md) — Supported document, media, and archive adapters
-- [docs/release-0.9.0.md](docs/release-0.9.0.md) — 0.9.0 release notes and checksums ([GitHub Releases](https://github.com/danalec/rgy/releases/tag/rgy-v0.9.0), [crates.io](https://crates.io/crates/rgy-search), [docs.rs](https://docs.rs/rgy-name-core))
+- [docs/release-0.9.1.md](docs/release-0.9.1.md) — 0.9.1 release notes and checksums ([GitHub Releases](https://github.com/danalec/rgy/releases/tag/rgy-v0.9.1), [crates.io](https://crates.io/crates/rgy-search), [docs.rs](https://docs.rs/rgy-name-core))

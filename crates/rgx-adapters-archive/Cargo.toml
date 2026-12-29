@@ -1,6 +1,6 @@
 [package]
 name = "rgy-vendored-adapters-archive"
-version = "0.9.0"
+version = "0.9.1"
 edition = "2024"
 authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
 description = "rgx adapters: zip, tar, cpio, 7z, single-file decompressors"
@@ -73,10 +73,10 @@ erofs = []
 squashfs = ["rgx-core/lzma", "rgx-core/deflate", "rgx-core/xz", "rgx-core/zstd", "rgx-core/lz4"]
 
 [dependencies]
-rgx-core = { path = "../rgx-core", version = "0.9.0", default-features = false, features = ["sha256-hw", "lz4"], package = "rgy-vendored-core" }
-rar-codec = { path = "../rar-codec", version = "0.9.0", optional = true, package = "rgy-vendored-rar-codec" }
+rgx-core = { path = "../rgx-core", version = "0.9.1", default-features = false, features = ["sha256-hw", "lz4"], package = "rgy-vendored-core" }
+rar-codec = { path = "../rar-codec", version = "0.9.1", optional = true, package = "rgy-vendored-rar-codec" }
 
 [dev-dependencies]
-rgx-core = { path = "../rgx-core", version = "0.9.0", default-features = false, features = ["std", "encoders"], package = "rgy-vendored-core" }
+rgx-core = { path = "../rgx-core", version = "0.9.1", default-features = false, features = ["std", "encoders"], package = "rgy-vendored-core" }
 
 

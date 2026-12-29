@@ -23,7 +23,7 @@ Two faces, one daemon — plus the built-in offline CAS. Click either top previe
 
 ## Install
 
-Current release: **0.9.0** ([release notes](docs/release-0.9.0.md) · [privacy policy](PRIVACY.md)).
+Current release: **0.9.1** ([release notes](docs/release-0.9.1.md) · [privacy policy](PRIVACY.md)).
 
 ```sh
 # Windows
@@ -45,7 +45,7 @@ to remove everything cleanly.
 | Windows | [Scoop](https://scoop.sh/) | `scoop bucket add danalec_scoop-alts https://github.com/danalec/scoop-alts` · `scoop install danalec_scoop-alts/rgy` |
 | Arch Linux | [AUR](https://aur.archlinux.org/packages/rgy-search-bin) | `yay -S rgy-search-bin` |
 | macOS | [Homebrew](https://github.com/danalec/homebrew-rgy) | `brew tap danalec/rgy` · `brew install rgy-search` |
-| any | crates.io | `cargo install rgy-search --version 0.9.0` |
+| any | crates.io | `cargo install rgy-search --version 0.9.1` |
 
 <details>
 <summary>Windows installers (.exe / .msi), package-manager notes, and standalone archives</summary>
@@ -70,9 +70,9 @@ to remove everything cleanly.
 
 | platform | archive |
 |---|---|
-| Windows x86_64 | `rgy-v0.9.0-x86_64-windows.zip` |
-| Linux x86_64 | `rgy-v0.9.0-x86_64-linux.tar.gz` |
-| FreeBSD x86_64 | `rgy-v0.9.0-x86_64-freebsd.tar.gz` |
+| Windows x86_64 | `rgy-v0.9.1-x86_64-windows.zip` |
+| Linux x86_64 | `rgy-v0.9.1-x86_64-linux.tar.gz` |
+| FreeBSD x86_64 | `rgy-v0.9.1-x86_64-freebsd.tar.gz` |
 
 The x86_64 Windows and Linux archives bundle all three CPU builds (portable,
 `avx2/`, `znver4/`); `rgy --cpu` reports which tier your machine runs. Fourteen

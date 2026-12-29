@@ -1739,7 +1739,8 @@ mod tests {
     /// boundary. MEASURED on the CachyOS box on 2026-12-26: the old
     /// expression, on this name, answered "byte index 2 is not a char
     /// boundary" — inside the replacement character the name was read as.
-    #[cfg(unix)]
+    // APFS on macOS rejects non-UTF-8 filenames at the kernel boundary with EILSEQ (errno 92).
+    #[cfg(all(unix, not(target_os = "macos")))]
     #[test]
     fn a_link_whose_name_is_not_text_is_nobodys() {
         use std::os::unix::ffi::OsStrExt as _;

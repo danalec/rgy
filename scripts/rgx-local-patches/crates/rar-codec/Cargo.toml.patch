@@ -1,15 +1,16 @@
 --- a/crates/rar-codec/Cargo.toml
 +++ b/crates/rar-codec/Cargo.toml
-@@ -1,6 +1,6 @@
+@@ -1,22 +1,26 @@
  [package]
 -name = "rar-codec"
 -version = "0.7.0"
 +name = "rgy-vendored-rar-codec"
-+version = "0.6.0"
++version = "0.9.1"
  edition = "2024"
  authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
  description = "Pure-Rust, no_std RAR codec: RAR4/RAR5 parsing, LZ+Huffman and PPMd decode (solid, multivolume, VM filters), RAR5 store encode. Zero dependencies."
-@@ -8,7 +8,7 @@
+-license = "Apache-2.0"
++license = "AGPL-3.0-only"
  readme = "README.md"
  keywords = ["rar", "codec", "archive", "compression"]
  categories = ["encoding", "compression"]
@@ -18,7 +19,11 @@
  include = [
      "/src/**",
      "!/src/**/EGM.md",
-@@ -18,5 +18,8 @@
+     "/Cargo.toml",
+     "/README.md",
+-    "/LICENSE-APACHE",
++    "/LICENSE",
++    "/LICENSE-COMMERCIAL",
      "/NOTICE",
  ]
  

@@ -1,6 +1,6 @@
 [package]
 name = "rgy-vendored-adapters-inspect"
-version = "0.9.0"
+version = "0.9.1"
 edition = "2024"
 authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
 description = "rgx adapter: forensic binary inspection — magic identification, embedded-structure carving, strings, entropy"
@@ -20,10 +20,10 @@ include = [
 ]
 
 [dependencies]
-rgx-core = { path = "../rgx-core", version = "0.9.0", default-features = false, features = ["sha256-hw"], package = "rgy-vendored-core" }
+rgx-core = { path = "../rgx-core", version = "0.9.1", default-features = false, features = ["sha256-hw"], package = "rgy-vendored-core" }
 
 [dev-dependencies]
-rgx-core = { path = "../rgx-core", version = "0.9.0", default-features = false, features = ["encoders"], package = "rgy-vendored-core" }
+rgx-core = { path = "../rgx-core", version = "0.9.1", default-features = false, features = ["encoders"], package = "rgy-vendored-core" }
 
 [lib]
 name = "rgx_adapters_inspect"
