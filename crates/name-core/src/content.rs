@@ -777,7 +777,7 @@ pub struct Grep {
     json_proj: Option<rgx_core::json_venturi::JsonProjection>,
     json_needle: Option<Vec<u8>>,
     json_ci: bool,
-    fact_filter: Option<rgx_core::filter::Filter>,
+    fact_tape: Option<rgx_core::CompiledFilterTape>,
     fact_has_inner: bool,
 }
 
@@ -801,7 +801,7 @@ impl Grep {
         let mut json_proj = None;
         let mut json_needle = None;
         let mut json_ci = false;
-        let mut fact_filter = None;
+        let mut fact_tape = None;
         let mut fact_has_inner = false;
         let (re, effective_ml) = match mode {
             GrepMode::Fuzzy => {
@@ -829,7 +829,7 @@ impl Grep {
             }
             GrepMode::Fact => {
                 let (filter, inner_opt) = parse_fact_spec(pattern)?;
-                fact_filter = Some(filter);
+                fact_tape = Some(filter.compile_bitmask_tape());
                 let re = if let Some(inner) = inner_opt {
                     fact_has_inner = true;
                     let inner_ci = !inner.chars().any(char::is_uppercase);
@@ -872,7 +872,7 @@ impl Grep {
             json_proj,
             json_needle,
             json_ci,
-            fact_filter,
+            fact_tape,
             fact_has_inner,
         })
     }
@@ -1043,7 +1043,10 @@ fn read_candidate(
     if placeholder::is_placeholder_path(path) {
         return Verdict::Skip(placeholder::PLACEHOLDER_REASON);
     }
-    if let Some(ref filter) = g.fact_filter {
+    if let Some(ref tape) = g.fact_tape {
+        if tape.tape.out.is_const() == Some(false) {
+            return Verdict::NoMatch;
+        }
         let path_str = String::from_utf8_lossy(path);
         let fmt = rgx_core::filter::ext_of(&path_str).unwrap_or("unknown");
         let mut fields = rgx_core::filter::file_facts(&path_str, fmt);
@@ -1052,7 +1055,7 @@ fn read_candidate(
                 fields.push(rgx_core::filter::Field::new(&k, &v));
             }
         }
-        if !filter.matches(&fields) {
+        if !tape.matches(&fields) {
             return Verdict::NoMatch;
         }
         if !g.fact_has_inner {

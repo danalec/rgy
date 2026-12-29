@@ -425,7 +425,7 @@ mod tests {
                         })
                         .collect();
 
-                    let current = LiteralSet::inexact(lits.clone());
+                    let current = LiteralSet::inexact(lits);
                     let cm = prefilter_for(&current).unwrap();
                     let cur_hits = Prefilter::new(&cm).unwrap().candidates(hay);
 

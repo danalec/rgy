@@ -518,7 +518,7 @@ fn squashfs_extract_with(
         };
         for (name, child_off, ty) in entries {
             let full = if prefix.is_empty() {
-                name.clone()
+                name
             } else {
                 format!("{prefix}/{name}")
             };
@@ -985,21 +985,23 @@ mod tests {
 
     #[test]
     fn squashfs_reads_a_file_and_its_listing() {
-        let (img, payloads) = read_inode_image();
-        let m = members(Squashfs.extract(&img, "root.squashfs").expect("squashfs"));
-        let one = m.iter().find(|(n, _)| n == "one.txt").expect("one.txt");
-        assert_eq!(one.1, payloads[0]);
-        let two = m.iter().find(|(n, _)| n == "two.txt").expect("two.txt");
-        assert_eq!(two.1, payloads[1]);
-        let listing = m
-            .iter()
-            .find(|(n, _)| n == "squashfs-listing.txt")
-            .expect("listing");
-        let text = String::from_utf8_lossy(&listing.1);
-        assert!(text.contains("one.txt"), "{text}");
-        assert!(text.contains("two.txt"), "{text}");
-        assert!(text.contains("-644"), "{text}");
-        assert!(text.contains("inode 1 uid"), "{text}");
+        crate::budget::testing::locked(|| {
+            let (img, payloads) = read_inode_image();
+            let m = members(Squashfs.extract(&img, "root.squashfs").expect("squashfs"));
+            let one = m.iter().find(|(n, _)| n == "one.txt").expect("one.txt");
+            assert_eq!(one.1, payloads[0]);
+            let two = m.iter().find(|(n, _)| n == "two.txt").expect("two.txt");
+            assert_eq!(two.1, payloads[1]);
+            let listing = m
+                .iter()
+                .find(|(n, _)| n == "squashfs-listing.txt")
+                .expect("listing");
+            let text = String::from_utf8_lossy(&listing.1);
+            assert!(text.contains("one.txt"), "{text}");
+            assert!(text.contains("two.txt"), "{text}");
+            assert!(text.contains("-644"), "{text}");
+            assert!(text.contains("inode 1 uid"), "{text}");
+        })
     }
 
     #[test]
@@ -1010,14 +1012,16 @@ mod tests {
 
     #[test]
     fn every_metadata_and_data_block_is_inflated_when_the_image_is_compressed() {
-        let (img, payloads) = read_inode_image_with(true);
-        let sup = parse_super(&img).expect("super");
-        assert_eq!(sup.flags & FLAG_UNCOMPRESSED_INODES, 0);
-        let m = members(Squashfs.extract(&img, "root.squashfs").expect("squashfs"));
-        let one = m.iter().find(|(n, _)| n == "one.txt").expect("one.txt");
-        assert_eq!(one.1, payloads[0]);
-        let two = m.iter().find(|(n, _)| n == "two.txt").expect("two.txt");
-        assert_eq!(two.1, payloads[1]);
+        crate::budget::testing::locked(|| {
+            let (img, payloads) = read_inode_image_with(true);
+            let sup = parse_super(&img).expect("super");
+            assert_eq!(sup.flags & FLAG_UNCOMPRESSED_INODES, 0);
+            let m = members(Squashfs.extract(&img, "root.squashfs").expect("squashfs"));
+            let one = m.iter().find(|(n, _)| n == "one.txt").expect("one.txt");
+            assert_eq!(one.1, payloads[0]);
+            let two = m.iter().find(|(n, _)| n == "two.txt").expect("two.txt");
+            assert_eq!(two.1, payloads[1]);
+        })
     }
 
     fn push_compressed_block(img: &mut Vec<u8>, at: u64, payload: &[u8]) {

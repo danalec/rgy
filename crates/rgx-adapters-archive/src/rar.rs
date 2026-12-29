@@ -229,184 +229,200 @@ mod tests {
 
     #[test]
     fn a_size_unknown_compressed_member_is_refused_with_a_note() {
-        let alone = rar5(&[("stream_ZIRCALOY.bin", 0x08, 1, &[0u8; 32])]);
-        let Outcome::Members(m) = Rar.extract(&alone, "s.rar").unwrap() else {
-            panic!("expected members")
-        };
-        assert_eq!(m.len(), 1);
-        assert_eq!(m[0].0, TRUNCATION_MEMBER);
-        assert!(String::from_utf8_lossy(&m[0].1).contains("1 entries declared"));
+        crate::budget::testing::locked(|| {
+            let alone = rar5(&[("stream_ZIRCALOY.bin", 0x08, 1, &[0u8; 32])]);
+            let Outcome::Members(m) = Rar.extract(&alone, "s.rar").unwrap() else {
+                panic!("expected members")
+            };
+            assert_eq!(m.len(), 1);
+            assert_eq!(m[0].0, TRUNCATION_MEMBER);
+            assert!(String::from_utf8_lossy(&m[0].1).contains("1 entries declared"));
 
-        // Beside a member that does extract, the rest still comes out.
-        let both = rar5(&[
-            ("ok_ZIRCALORY.txt", 0x04, 0, b"plain stored bytes"),
-            ("stream_ZIRCALOY.bin", 0x08, 1, &[0u8; 32]),
-        ]);
-        let Outcome::Members(m) = Rar.extract(&both, "s.rar").unwrap() else {
-            panic!("expected members")
-        };
-        assert_eq!(m[0].0, TRUNCATION_MEMBER, "a refusal has to be visible");
-        let note = String::from_utf8_lossy(&m[0].1);
-        assert!(note.contains("truncated"), "{note}");
-        assert!(note.contains("2 entries declared"), "{note}");
-        assert!(note.contains("1 extracted"), "{note}");
-        assert_eq!(m[1].0, "ok_ZIRCALORY.txt");
-        assert_eq!(m[1].1, b"plain stored bytes");
+            // Beside a member that does extract, the rest still comes out.
+            let both = rar5(&[
+                ("ok_ZIRCALORY.txt", 0x04, 0, b"plain stored bytes"),
+                ("stream_ZIRCALOY.bin", 0x08, 1, &[0u8; 32]),
+            ]);
+            let Outcome::Members(m) = Rar.extract(&both, "s.rar").unwrap() else {
+                panic!("expected members")
+            };
+            assert_eq!(m[0].0, TRUNCATION_MEMBER, "a refusal has to be visible");
+            let note = String::from_utf8_lossy(&m[0].1);
+            assert!(note.contains("truncated"), "{note}");
+            assert!(note.contains("2 entries declared"), "{note}");
+            assert!(note.contains("1 extracted"), "{note}");
+            assert_eq!(m[1].0, "ok_ZIRCALORY.txt");
+            assert_eq!(m[1].1, b"plain stored bytes");
+        })
     }
 
     #[test]
     fn a_size_unknown_stored_member_still_extracts() {
-        let bytes = rar5(&[("flat_ZIRCALOY.bin", 0x08, 0, b"twelve bytes")]);
-        let out = Rar.extract(&bytes, "t.rar").unwrap();
-        let Outcome::Members(m) = out else {
-            panic!("expected members")
-        };
-        assert_eq!(m.len(), 1);
-        assert_eq!(m[0].0, "flat_ZIRCALOY.bin");
-        assert_eq!(m[0].1, b"twelve bytes");
+        crate::budget::testing::locked(|| {
+            let bytes = rar5(&[("flat_ZIRCALOY.bin", 0x08, 0, b"twelve bytes")]);
+            let out = Rar.extract(&bytes, "t.rar").unwrap();
+            let Outcome::Members(m) = out else {
+                panic!("expected members")
+            };
+            assert_eq!(m.len(), 1);
+            assert_eq!(m[0].0, "flat_ZIRCALOY.bin");
+            assert_eq!(m[0].1, b"twelve bytes");
+        })
     }
 
     #[test]
     fn rar5_stored_members_are_extracted() {
-        let mut w = ArchiveBuilder::new();
-        w.add_stored("inner/memo_ZIRCALOY.txt", b"rar5 stored content")
-            .unwrap();
-        w.add_stored("photo ZIRCALOY.png", &[0x89, 0x50, 0x4E, 0x47])
-            .unwrap();
-        let bytes = w.finish();
+        crate::budget::testing::locked(|| {
+            let mut w = ArchiveBuilder::new();
+            w.add_stored("inner/memo_ZIRCALOY.txt", b"rar5 stored content")
+                .unwrap();
+            w.add_stored("photo ZIRCALOY.png", &[0x89, 0x50, 0x4E, 0x47])
+                .unwrap();
+            let bytes = w.finish();
 
-        let out = Rar.extract(&bytes, "a.rar").unwrap();
-        let Outcome::Members(m) = out else {
-            panic!("expected members")
-        };
-        assert_eq!(m.len(), 2);
-        assert_eq!(m[0].0, "inner/memo_ZIRCALOY.txt");
-        assert_eq!(m[0].1, b"rar5 stored content");
-        assert_eq!(m[1].0, "photo ZIRCALOY.png");
+            let out = Rar.extract(&bytes, "a.rar").unwrap();
+            let Outcome::Members(m) = out else {
+                panic!("expected members")
+            };
+            assert_eq!(m.len(), 2);
+            assert_eq!(m[0].0, "inner/memo_ZIRCALOY.txt");
+            assert_eq!(m[0].1, b"rar5 stored content");
+            assert_eq!(m[1].0, "photo ZIRCALOY.png");
+        })
     }
 
     #[test]
     fn rar4_lists_file_names() {
-        // marker (7 bytes) + one file header + end block
-        let mut d = b"Rar!\x1a\x07\x00".to_vec();
-        let name = b"inner/memo_ZIRCALOY.txt";
-        let hsize = 32 + name.len();
-        d.extend_from_slice(&[0; 2]); // HEAD_CRC (2 bytes in RAR4)
-        d.push(0x74);
-        d.extend_from_slice(&0x8000u16.to_le_bytes());
-        d.extend_from_slice(&(hsize as u16).to_le_bytes());
-        d.extend_from_slice(&128u32.to_le_bytes()); // pack size
-        d.extend_from_slice(&256u32.to_le_bytes()); // unpacked size
-        d.extend_from_slice(&[0; 9]); // host os, crc, ftime
-        d.extend_from_slice(&0u16.to_le_bytes()); // version
-        d.extend_from_slice(&(name.len() as u16).to_le_bytes());
-        d.extend_from_slice(&[0; 4]); // attrs
-        d.extend_from_slice(name);
-        d.extend_from_slice(&[0x39, 0x38, 0xAD, 0x12]); // data
-        d.extend_from_slice(&[0x45, 0x39, 0x7B, 0x00, 0x00, 0x07, 0x00]); // end
-        let out = Rar.extract(&d, "a.rar").unwrap();
-        let Outcome::Text(t) = out else {
-            panic!("text")
-        };
-        let s = String::from_utf8(t).unwrap();
-        assert!(s.contains("inner/memo_ZIRCALOY.txt (256 bytes"), "{s}");
-        assert!(s.contains("not decoded:"), "{s}");
+        crate::budget::testing::locked(|| {
+            // marker (7 bytes) + one file header + end block
+            let mut d = b"Rar!\x1a\x07\x00".to_vec();
+            let name = b"inner/memo_ZIRCALOY.txt";
+            let hsize = 32 + name.len();
+            d.extend_from_slice(&[0; 2]); // HEAD_CRC (2 bytes in RAR4)
+            d.push(0x74);
+            d.extend_from_slice(&0x8000u16.to_le_bytes());
+            d.extend_from_slice(&(hsize as u16).to_le_bytes());
+            d.extend_from_slice(&128u32.to_le_bytes()); // pack size
+            d.extend_from_slice(&256u32.to_le_bytes()); // unpacked size
+            d.extend_from_slice(&[0; 9]); // host os, crc, ftime
+            d.extend_from_slice(&0u16.to_le_bytes()); // version
+            d.extend_from_slice(&(name.len() as u16).to_le_bytes());
+            d.extend_from_slice(&[0; 4]); // attrs
+            d.extend_from_slice(name);
+            d.extend_from_slice(&[0x39, 0x38, 0xAD, 0x12]); // data
+            d.extend_from_slice(&[0x45, 0x39, 0x7B, 0x00, 0x00, 0x07, 0x00]); // end
+            let out = Rar.extract(&d, "a.rar").unwrap();
+            let Outcome::Text(t) = out else {
+                panic!("text")
+            };
+            let s = String::from_utf8(t).unwrap();
+            assert!(s.contains("inner/memo_ZIRCALOY.txt (256 bytes"), "{s}");
+            assert!(s.contains("not decoded:"), "{s}");
+        })
     }
 
     #[test]
     fn rar5_with_bad_header_crc_still_extracts() {
-        // Corrupt the main header CRC (bytes 8..12): strict open rejects,
-        // lenient fallback recovers the members.
-        let mut w = ArchiveBuilder::new();
-        w.add_stored("photo ZIRCALOY.png", &[1, 2, 3]).unwrap();
-        let mut d = w.finish();
-        d[8..12].fill(0xAA);
-        let out = Rar.extract(&d, "b.rar").unwrap();
-        let Outcome::Members(m) = out else {
-            panic!("expected members")
-        };
-        assert_eq!(m[0].0, "photo ZIRCALOY.png");
+        crate::budget::testing::locked(|| {
+            // Corrupt the main header CRC (bytes 8..12): strict open rejects,
+            // lenient fallback recovers the members.
+            let mut w = ArchiveBuilder::new();
+            w.add_stored("photo ZIRCALOY.png", &[1, 2, 3]).unwrap();
+            let mut d = w.finish();
+            d[8..12].fill(0xAA);
+            let out = Rar.extract(&d, "b.rar").unwrap();
+            let Outcome::Members(m) = out else {
+                panic!("expected members")
+            };
+            assert_eq!(m[0].0, "photo ZIRCALOY.png");
+        })
     }
 
     #[test]
     fn compressed_payload_falls_back_to_listing() {
-        // A RAR4 member with a compressed method byte: extraction is
-        // unsupported, so the adapter falls back to listing names + sizes.
-        let mut d = b"Rar!\x1a\x07\x00".to_vec();
-        let name = b"only_ZIRCALOY.bin";
-        let hsize = 32 + name.len();
-        d.extend_from_slice(&[0; 2]); // HEAD_CRC
-        d.push(0x74);
-        d.extend_from_slice(&0x8000u16.to_le_bytes());
-        d.extend_from_slice(&(hsize as u16).to_le_bytes());
-        d.extend_from_slice(&4u32.to_le_bytes()); // pack size
-        d.extend_from_slice(&64u32.to_le_bytes()); // unpacked size
-        d.extend_from_slice(&[0; 9]); // host os, crc, ftime
-        d.extend_from_slice(&[0u8, 0x35]); // version, method (compressed)
-        d.extend_from_slice(&(name.len() as u16).to_le_bytes());
-        d.extend_from_slice(&[0; 4]); // attrs
-        d.extend_from_slice(name);
-        d.extend_from_slice(&[0x39, 0x38, 0xAD, 0x12]); // data
-        d.extend_from_slice(&[0x45, 0x39, 0x7B, 0x00, 0x00, 0x07, 0x00]); // end
-        let out = Rar.extract(&d, "c.rar").unwrap();
-        let Outcome::Text(t) = out else {
-            panic!("text")
-        };
-        let s = String::from_utf8(t).unwrap();
-        assert!(s.contains("only_ZIRCALOY.bin (64 bytes"), "{s}");
-        assert!(s.contains("not decoded:"), "{s}");
+        crate::budget::testing::locked(|| {
+            // A RAR4 member with a compressed method byte: extraction is
+            // unsupported, so the adapter falls back to listing names + sizes.
+            let mut d = b"Rar!\x1a\x07\x00".to_vec();
+            let name = b"only_ZIRCALOY.bin";
+            let hsize = 32 + name.len();
+            d.extend_from_slice(&[0; 2]); // HEAD_CRC
+            d.push(0x74);
+            d.extend_from_slice(&0x8000u16.to_le_bytes());
+            d.extend_from_slice(&(hsize as u16).to_le_bytes());
+            d.extend_from_slice(&4u32.to_le_bytes()); // pack size
+            d.extend_from_slice(&64u32.to_le_bytes()); // unpacked size
+            d.extend_from_slice(&[0; 9]); // host os, crc, ftime
+            d.extend_from_slice(&[0u8, 0x35]); // version, method (compressed)
+            d.extend_from_slice(&(name.len() as u16).to_le_bytes());
+            d.extend_from_slice(&[0; 4]); // attrs
+            d.extend_from_slice(name);
+            d.extend_from_slice(&[0x39, 0x38, 0xAD, 0x12]); // data
+            d.extend_from_slice(&[0x45, 0x39, 0x7B, 0x00, 0x00, 0x07, 0x00]); // end
+            let out = Rar.extract(&d, "c.rar").unwrap();
+            let Outcome::Text(t) = out else {
+                panic!("text")
+            };
+            let s = String::from_utf8(t).unwrap();
+            assert!(s.contains("only_ZIRCALOY.bin (64 bytes"), "{s}");
+            assert!(s.contains("not decoded:"), "{s}");
+        })
     }
 
     #[test]
     fn a_member_the_codec_refuses_is_named_rather_than_dropped() {
-        let stored = rar5(&[("plain_ZIRCALOY.txt", 0x04, 0, b"readable bytes")]);
-        let refused = rar5(&[
-            ("ok_ZIRCALOY.txt", 0x04, 0, b"readable bytes"),
-            ("bad_ZIRCALOY.bin", 0x04, 0x35, &[0u8; 16]),
-        ]);
+        crate::budget::testing::locked(|| {
+            let stored = rar5(&[("plain_ZIRCALOY.txt", 0x04, 0, b"readable bytes")]);
+            let refused = rar5(&[
+                ("ok_ZIRCALOY.txt", 0x04, 0, b"readable bytes"),
+                ("bad_ZIRCALOY.bin", 0x04, 0x35, &[0u8; 16]),
+            ]);
 
-        // Baseline: the readable archive yields its one member, no note.
-        let Outcome::Members(ok_only) = Rar.extract(&stored, "a.rar").unwrap() else {
-            panic!("expected members")
-        };
-        assert_eq!(ok_only.len(), 1);
-        assert!(
-            !ok_only.iter().any(|(n, _)| n == UNSUPPORTED_MEMBER),
-            "nothing was refused, so nothing should be announced"
-        );
+            // Baseline: the readable archive yields its one member, no note.
+            let Outcome::Members(ok_only) = Rar.extract(&stored, "a.rar").unwrap() else {
+                panic!("expected members")
+            };
+            assert_eq!(ok_only.len(), 1);
+            assert!(
+                !ok_only.iter().any(|(n, _)| n == UNSUPPORTED_MEMBER),
+                "nothing was refused, so nothing should be announced"
+            );
 
-        // The refusal must appear as a member, first, naming the entry.
-        let Outcome::Members(both) = Rar.extract(&refused, "b.rar").unwrap() else {
-            panic!("expected members")
-        };
-        assert_eq!(both[0].0, UNSUPPORTED_MEMBER, "the note has to lead");
-        let note = String::from_utf8_lossy(&both[0].1);
-        assert!(
-            note.contains("bad_ZIRCALOY.bin"),
-            "note must name it: {note}"
-        );
-        assert!(note.contains("could not be decoded"), "{note}");
-        assert!(note.contains("absent from the search, not empty"), "{note}");
-        // And the readable member is still there, after the note.
-        assert!(
-            both.iter().any(|(n, _)| n == "ok_ZIRCALOY.txt"),
-            "a refusal must not cost a readable member: {both:?}"
-        );
+            // The refusal must appear as a member, first, naming the entry.
+            let Outcome::Members(both) = Rar.extract(&refused, "b.rar").unwrap() else {
+                panic!("expected members")
+            };
+            assert_eq!(both[0].0, UNSUPPORTED_MEMBER, "the note has to lead");
+            let note = String::from_utf8_lossy(&both[0].1);
+            assert!(
+                note.contains("bad_ZIRCALOY.bin"),
+                "note must name it: {note}"
+            );
+            assert!(note.contains("could not be decoded"), "{note}");
+            assert!(note.contains("absent from the search, not empty"), "{note}");
+            // And the readable member is still there, after the note.
+            assert!(
+                both.iter().any(|(n, _)| n == "ok_ZIRCALOY.txt"),
+                "a refusal must not cost a readable member: {both:?}"
+            );
+        })
     }
 
     #[test]
     fn a_fully_refused_archive_annotates_its_listing() {
-        let bytes = rar5(&[("bad_ZIRCALOY.bin", 0x04, 0x35, &[0u8; 16])]);
-        let out = Rar.extract(&bytes, "c.rar").unwrap();
-        let Outcome::Text(t) = out else {
-            panic!("expected the listing fallback, not members")
-        };
-        let s = String::from_utf8(t).unwrap();
-        assert!(s.contains("bad_ZIRCALOY.bin"), "{s}");
-        assert!(
-            s.contains("not decoded:"),
-            "the reason must be visible: {s}"
-        );
+        crate::budget::testing::locked(|| {
+            let bytes = rar5(&[("bad_ZIRCALOY.bin", 0x04, 0x35, &[0u8; 16])]);
+            let out = Rar.extract(&bytes, "c.rar").unwrap();
+            let Outcome::Text(t) = out else {
+                panic!("expected the listing fallback, not members")
+            };
+            let s = String::from_utf8(t).unwrap();
+            assert!(s.contains("bad_ZIRCALOY.bin"), "{s}");
+            assert!(
+                s.contains("not decoded:"),
+                "the reason must be visible: {s}"
+            );
+        })
     }
 
     #[test]
@@ -423,72 +439,84 @@ mod tests {
 
     #[test]
     fn rar4_stored_member_is_extracted_byte_for_byte() {
-        let m = members_of(include_bytes!("../testdata/rar/rar4-store.rar"));
-        assert_eq!(m.len(), 1);
-        assert_eq!(m[0].0, "tiny.bin");
-        assert_eq!(
-            m[0].1,
-            include_bytes!("../testdata/rar/rar4-store.expected")
-        );
+        crate::budget::testing::locked(|| {
+            let m = members_of(include_bytes!("../testdata/rar/rar4-store.rar"));
+            assert_eq!(m.len(), 1);
+            assert_eq!(m[0].0, "tiny.bin");
+            assert_eq!(
+                m[0].1,
+                include_bytes!("../testdata/rar/rar4-store.expected")
+            );
+        })
     }
 
     #[test]
     fn rar4_lz29_compressed_member_is_extracted_byte_for_byte() {
-        let m = members_of(include_bytes!("../testdata/rar/rar4-lz29.rar"));
-        assert_eq!(m.len(), 1);
-        assert_eq!(m[0].0, "small.bin");
-        assert_eq!(m[0].1, include_bytes!("../testdata/rar/rar4-lz29.expected"));
+        crate::budget::testing::locked(|| {
+            let m = members_of(include_bytes!("../testdata/rar/rar4-lz29.rar"));
+            assert_eq!(m.len(), 1);
+            assert_eq!(m[0].0, "small.bin");
+            assert_eq!(m[0].1, include_bytes!("../testdata/rar/rar4-lz29.expected"));
+        })
     }
 
     #[test]
     fn rar4_lz29_with_the_e8e9_filter_is_extracted() {
-        let m = members_of(include_bytes!("../testdata/rar/rar4-lz29-e8e9.rar"));
-        assert_eq!(m.len(), 1);
-        assert_eq!(m[0].0, "app.log");
-        assert_eq!(m[0].1.len(), 491_258);
-        assert_eq!(crc32(&m[0].1), 0xA6F3_5521);
+        crate::budget::testing::locked(|| {
+            let m = members_of(include_bytes!("../testdata/rar/rar4-lz29-e8e9.rar"));
+            assert_eq!(m.len(), 1);
+            assert_eq!(m[0].0, "app.log");
+            assert_eq!(m[0].1.len(), 491_258);
+            assert_eq!(crc32(&m[0].1), 0xA6F3_5521);
+        })
     }
 
     #[test]
     fn rar5_store_from_rarlab_is_extracted_byte_for_byte() {
-        let m = members_of(include_bytes!("../testdata/rar/rar5-store.rar"));
-        assert_eq!(m.len(), 2);
-        assert_eq!(m[0].0, "note.txt");
-        assert_eq!(m[0].1, include_bytes!("../testdata/rar/rar5-note.expected"));
-        assert_eq!(m[1].0, "body.txt");
-        assert_eq!(m[1].1, include_bytes!("../testdata/rar/rar5-body.expected"));
+        crate::budget::testing::locked(|| {
+            let m = members_of(include_bytes!("../testdata/rar/rar5-store.rar"));
+            assert_eq!(m.len(), 2);
+            assert_eq!(m[0].0, "note.txt");
+            assert_eq!(m[0].1, include_bytes!("../testdata/rar/rar5-note.expected"));
+            assert_eq!(m[1].0, "body.txt");
+            assert_eq!(m[1].1, include_bytes!("../testdata/rar/rar5-body.expected"));
+        })
     }
 
     #[test]
     fn rar5_lz_members_are_extracted_byte_for_byte() {
-        let m = members_of(include_bytes!("../testdata/rar/rar5-lz.rar"));
-        assert_eq!(m.len(), 2);
-        assert_eq!(m[0].1, include_bytes!("../testdata/rar/rar5-note.expected"));
-        assert_eq!(m[1].1, include_bytes!("../testdata/rar/rar5-body.expected"));
+        crate::budget::testing::locked(|| {
+            let m = members_of(include_bytes!("../testdata/rar/rar5-lz.rar"));
+            assert_eq!(m.len(), 2);
+            assert_eq!(m[0].1, include_bytes!("../testdata/rar/rar5-note.expected"));
+            assert_eq!(m[1].1, include_bytes!("../testdata/rar/rar5-body.expected"));
+        })
     }
 
     #[test]
     fn rar5_solid_members_decode_against_the_shared_dictionary() {
-        let solid = members_of(include_bytes!("../testdata/rar/rar5-solid.rar"));
-        let plain = members_of(include_bytes!("../testdata/rar/rar5-lz.rar"));
-        assert_eq!(solid.len(), 3, "three members: {solid:?}");
-        assert_eq!(solid[0].0, "body.txt");
-        assert_eq!(
-            solid[0].1,
-            include_bytes!("../testdata/rar/rar5-body.expected")
-        );
-        assert_eq!(solid[1].0, "note.txt");
-        assert_eq!(
-            solid[1].1,
-            include_bytes!("../testdata/rar/rar5-note.expected")
-        );
-        assert_eq!(solid[2].0, "second.txt");
-        assert_eq!(
-            solid[2].1,
-            include_bytes!("../testdata/rar/rar5-solid-second.expected")
-        );
-        let plain_body = plain.iter().find(|(n, _)| n == "body.txt").unwrap();
-        assert_eq!(&solid[0].1, &plain_body.1);
+        crate::budget::testing::locked(|| {
+            let solid = members_of(include_bytes!("../testdata/rar/rar5-solid.rar"));
+            let plain = members_of(include_bytes!("../testdata/rar/rar5-lz.rar"));
+            assert_eq!(solid.len(), 3, "three members: {solid:?}");
+            assert_eq!(solid[0].0, "body.txt");
+            assert_eq!(
+                solid[0].1,
+                include_bytes!("../testdata/rar/rar5-body.expected")
+            );
+            assert_eq!(solid[1].0, "note.txt");
+            assert_eq!(
+                solid[1].1,
+                include_bytes!("../testdata/rar/rar5-note.expected")
+            );
+            assert_eq!(solid[2].0, "second.txt");
+            assert_eq!(
+                solid[2].1,
+                include_bytes!("../testdata/rar/rar5-solid-second.expected")
+            );
+            let plain_body = plain.iter().find(|(n, _)| n == "body.txt").unwrap();
+            assert_eq!(&solid[0].1, &plain_body.1);
+        })
     }
 
     mod fuzz {
@@ -529,7 +557,10 @@ mod tests {
                 1500,
                 "rar",
                 |data| {
-                    let _ = Rar.extract(data, "fuzz.rar");
+                    // The closure runs on fuzzkit's worker thread, so the lock is taken here.
+                    crate::budget::testing::locked(|| {
+                        let _ = Rar.extract(data, "fuzz.rar");
+                    });
                 },
             );
         }

@@ -3257,16 +3257,33 @@ impl McpServer {
                         .map_err(|e| format!("cannot read '{}': {e}", index_path.display()))?;
                     let idx = FactsIndex::from_jsonl(&text)?;
                     let total_rows = idx.records.len();
-                    let matched: Vec<FactsHeader> = idx
-                        .records
-                        .into_iter()
-                        .filter(|r| parsed_filter.as_ref().is_none_or(|f| f.matches(&r.facts)))
-                        .map(|r| FactsHeader {
-                            path: r.path,
-                            size: r.size,
-                            mtime: r.mtime,
-                        })
-                        .collect();
+                    let matched: Vec<FactsHeader> = match parsed_filter.as_ref() {
+                        None => idx
+                            .records
+                            .into_iter()
+                            .map(|r| FactsHeader {
+                                path: r.path,
+                                size: r.size,
+                                mtime: r.mtime,
+                            })
+                            .collect(),
+                        Some(f) => {
+                            let tape = f.compile_bitmask_tape();
+                            let mut mask = Vec::new();
+                            let hits = idx.filter_mask_tape(&tape, &mut mask);
+                            let mut out = Vec::with_capacity(hits);
+                            for (i, r) in idx.records.into_iter().enumerate() {
+                                if ((mask[i >> 6] >> (i & 63)) & 1) != 0 {
+                                    out.push(FactsHeader {
+                                        path: r.path,
+                                        size: r.size,
+                                        mtime: r.mtime,
+                                    });
+                                }
+                            }
+                            out
+                        }
+                    };
                     let stats = VenturiFactsStats {
                         total_rows,
                         candidate_rows: matched.len(),
@@ -3328,14 +3345,21 @@ impl McpServer {
                         .map_err(|e| format!("cannot read '{}': {e}", index_path.display()))?;
                     let idx = FactsIndex::from_jsonl(&text)?;
                     let total_rows = idx.records.len();
-                    let matched: Vec<FactsRecord> = idx
-                        .records
-                        .into_iter()
-                        .filter(|r| match parsed_filter.as_ref() {
-                            Some(f) => f.matches(&r.facts),
-                            None => true,
-                        })
-                        .collect();
+                    let matched: Vec<FactsRecord> = match parsed_filter.as_ref() {
+                        None => idx.records,
+                        Some(f) => {
+                            let tape = f.compile_bitmask_tape();
+                            let mut mask = Vec::new();
+                            let hits = idx.filter_mask_tape(&tape, &mut mask);
+                            let mut out = Vec::with_capacity(hits);
+                            for (i, r) in idx.records.into_iter().enumerate() {
+                                if ((mask[i >> 6] >> (i & 63)) & 1) != 0 {
+                                    out.push(r);
+                                }
+                            }
+                            out
+                        }
+                    };
                     let stats = VenturiFactsStats {
                         total_rows,
                         candidate_rows: matched.len(),

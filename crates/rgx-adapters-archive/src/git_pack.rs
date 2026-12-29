@@ -199,54 +199,16 @@ mod tests {
 
     #[test]
     fn extracts_blob_from_pack() {
-        let content = b"hello git blob content\n";
-        let compressed = ZlibEncoder::new().encode(content);
+        crate::budget::testing::locked(|| {
+            let content = b"hello git blob content\n";
+            let compressed = ZlibEncoder::new().encode(content);
 
-        let mut pack = Vec::new();
-        pack.extend_from_slice(b"PACK");
-        pack.extend_from_slice(&2u32.to_be_bytes()); // version 2
-        pack.extend_from_slice(&1u32.to_be_bytes()); // 1 object
+            let mut pack = Vec::new();
+            pack.extend_from_slice(b"PACK");
+            pack.extend_from_slice(&2u32.to_be_bytes()); // version 2
+            pack.extend_from_slice(&1u32.to_be_bytes()); // 1 object
 
-        // OBJ_BLOB = 3
-        let size = content.len();
-        let hdr_byte = (3 << 4) | ((size as u8) & 0x0F);
-        if size > 15 {
-            pack.push(hdr_byte | 0x80);
-            pack.push((size >> 4) as u8);
-        } else {
-            pack.push(hdr_byte);
-        }
-        pack.extend_from_slice(&compressed);
-        // 20-byte dummy trailer
-        pack.extend_from_slice(&[0u8; 20]);
-
-        let outcome = GitPack.extract(&pack, "test.pack").unwrap();
-        match outcome {
-            Outcome::Members(m) => {
-                assert_eq!(m.len(), 1);
-                assert_eq!(m[0].0, "blob_00000");
-                assert_eq!(m[0].1, content);
-            }
-            _ => panic!("expected Members outcome"),
-        }
-    }
-
-    #[test]
-    fn rejects_non_pack() {
-        assert!(GitPack.extract(b"not a pack", "test.pack").is_err());
-    }
-
-    #[test]
-    fn extract_stream_halts_after_first_object() {
-        let content1 = b"first blob payload\n";
-        let content2 = b"second blob payload\n";
-        let c1 = ZlibEncoder::new().encode(content1);
-        let c2 = ZlibEncoder::new().encode(content2);
-        let mut pack = Vec::new();
-        pack.extend_from_slice(b"PACK");
-        pack.extend_from_slice(&2u32.to_be_bytes());
-        pack.extend_from_slice(&2u32.to_be_bytes());
-        for (content, comp) in [(content1.as_slice(), &c1), (content2.as_slice(), &c2)] {
+            // OBJ_BLOB = 3
             let size = content.len();
             let hdr_byte = (3 << 4) | ((size as u8) & 0x0F);
             if size > 15 {
@@ -255,19 +217,63 @@ mod tests {
             } else {
                 pack.push(hdr_byte);
             }
-            pack.extend_from_slice(comp);
-        }
-        pack.extend_from_slice(&[0u8; 20]);
+            pack.extend_from_slice(&compressed);
+            // 20-byte dummy trailer
+            pack.extend_from_slice(&[0u8; 20]);
 
-        let mut seen = Vec::new();
-        GitPack
-            .extract_stream(&pack, "test.pack", &mut |outcome| {
-                if let Outcome::Members(m) = outcome {
-                    seen.extend(m.into_iter().map(|(n, _)| n));
+            let outcome = GitPack.extract(&pack, "test.pack").unwrap();
+            match outcome {
+                Outcome::Members(m) => {
+                    assert_eq!(m.len(), 1);
+                    assert_eq!(m[0].0, "blob_00000");
+                    assert_eq!(m[0].1, content);
                 }
-                false
-            })
-            .expect("git pack stream");
-        assert_eq!(seen, vec!["blob_00000"]);
+                _ => panic!("expected Members outcome"),
+            }
+        })
+    }
+
+    #[test]
+    fn rejects_non_pack() {
+        crate::budget::testing::locked(|| {
+            assert!(GitPack.extract(b"not a pack", "test.pack").is_err());
+        })
+    }
+
+    #[test]
+    fn extract_stream_halts_after_first_object() {
+        crate::budget::testing::locked(|| {
+            let content1 = b"first blob payload\n";
+            let content2 = b"second blob payload\n";
+            let c1 = ZlibEncoder::new().encode(content1);
+            let c2 = ZlibEncoder::new().encode(content2);
+            let mut pack = Vec::new();
+            pack.extend_from_slice(b"PACK");
+            pack.extend_from_slice(&2u32.to_be_bytes());
+            pack.extend_from_slice(&2u32.to_be_bytes());
+            for (content, comp) in [(content1.as_slice(), &c1), (content2.as_slice(), &c2)] {
+                let size = content.len();
+                let hdr_byte = (3 << 4) | ((size as u8) & 0x0F);
+                if size > 15 {
+                    pack.push(hdr_byte | 0x80);
+                    pack.push((size >> 4) as u8);
+                } else {
+                    pack.push(hdr_byte);
+                }
+                pack.extend_from_slice(comp);
+            }
+            pack.extend_from_slice(&[0u8; 20]);
+
+            let mut seen = Vec::new();
+            GitPack
+                .extract_stream(&pack, "test.pack", &mut |outcome| {
+                    if let Outcome::Members(m) = outcome {
+                        seen.extend(m.into_iter().map(|(n, _)| n));
+                    }
+                    false
+                })
+                .expect("git pack stream");
+            assert_eq!(seen, vec!["blob_00000"]);
+        })
     }
 }

@@ -733,13 +733,15 @@ mod tests {
 
     #[test]
     fn a_hand_made_archive_is_walked() {
-        let d = hand_made(&[("clientes", "")], b"1\tAna\n2\tBruno\n");
-        let out = text_of(PgDump.extract(&d, "x.dump").expect("dump"));
-        assert!(out.contains("pgdump custom archive 1.15"), "{out}");
-        assert!(out.contains("database: db"), "{out}");
-        assert!(out.contains("1\tAna"), "{out}");
-        assert!(out.contains("tables: 1"), "{out}");
-        assert!(out.contains("rows: 2"), "{out}");
+        crate::budget::testing::locked(|| {
+            let d = hand_made(&[("clientes", "")], b"1\tAna\n2\tBruno\n");
+            let out = text_of(PgDump.extract(&d, "x.dump").expect("dump"));
+            assert!(out.contains("pgdump custom archive 1.15"), "{out}");
+            assert!(out.contains("database: db"), "{out}");
+            assert!(out.contains("1\tAna"), "{out}");
+            assert!(out.contains("tables: 1"), "{out}");
+            assert!(out.contains("rows: 2"), "{out}");
+        })
     }
 
     const FIXTURES: &[(&str, &[u8])] = &[
@@ -767,38 +769,42 @@ mod tests {
 
     #[test]
     fn every_compression_algorithm_decodes_to_the_rows_pg_restore_prints() {
-        let expected = include_bytes!("../testdata/pgdump_expected.txt");
-        // The expected file is two COPY blocks separated by a blank line.
-        let expected = String::from_utf8_lossy(expected);
-        let blocks: Vec<&str> = expected
-            .split("\n\n")
-            .map(|b| b.trim_end_matches('\n'))
-            .filter(|b| !b.is_empty())
-            .collect();
-        assert_eq!(blocks.len(), 2, "the oracle holds two COPY blocks");
+        crate::budget::testing::locked(|| {
+            let expected = include_bytes!("../testdata/pgdump_expected.txt");
+            // The expected file is two COPY blocks separated by a blank line.
+            let expected = String::from_utf8_lossy(expected);
+            let blocks: Vec<&str> = expected
+                .split("\n\n")
+                .map(|b| b.trim_end_matches('\n'))
+                .filter(|b| !b.is_empty())
+                .collect();
+            assert_eq!(blocks.len(), 2, "the oracle holds two COPY blocks");
 
-        for (name, dump) in FIXTURES {
-            let out = text_of(PgDump.extract(dump, name).expect("dump"));
-            for block in &blocks {
-                assert!(
-                    out.contains(block),
-                    "{name} did not carry the rows pg_restore prints:\n{out}"
-                );
+            for (name, dump) in FIXTURES {
+                let out = text_of(PgDump.extract(dump, name).expect("dump"));
+                for block in &blocks {
+                    assert!(
+                        out.contains(block),
+                        "{name} did not carry the rows pg_restore prints:\n{out}"
+                    );
+                }
+                assert!(out.contains("tables: 2"), "{name}: {out}");
+                assert!(out.contains("rows: 5"), "{name}: {out}");
+                assert!(out.contains("database: rgxtest"), "{name}: {out}");
+                assert!(out.contains("server: 16.15"), "{name}: {out}");
             }
-            assert!(out.contains("tables: 2"), "{name}: {out}");
-            assert!(out.contains("rows: 5"), "{name}: {out}");
-            assert!(out.contains("database: rgxtest"), "{name}: {out}");
-            assert!(out.contains("server: 16.15"), "{name}: {out}");
-        }
+        })
     }
 
     #[test]
     fn the_schema_of_the_archive_comes_through() {
-        let dump = include_bytes!("../testdata/pgdump_gzip.dump");
-        let out = text_of(PgDump.extract(dump, "x.dump").expect("dump"));
-        assert!(out.contains("CREATE TABLE public.clientes"), "{out}");
-        assert!(out.contains("CREATE INDEX clientes_nome"), "{out}");
-        assert!(out.contains("ALTER TABLE ONLY public.clientes"), "{out}");
+        crate::budget::testing::locked(|| {
+            let dump = include_bytes!("../testdata/pgdump_gzip.dump");
+            let out = text_of(PgDump.extract(dump, "x.dump").expect("dump"));
+            assert!(out.contains("CREATE TABLE public.clientes"), "{out}");
+            assert!(out.contains("CREATE INDEX clientes_nome"), "{out}");
+            assert!(out.contains("ALTER TABLE ONLY public.clientes"), "{out}");
+        })
     }
 
     #[test]
@@ -830,30 +836,35 @@ mod tests {
             200,
             "pgdump",
             |d| {
-                let _ = PgDump.extract(d, "x.dump");
+                // The closure runs on fuzzkit's worker thread, so the lock is taken here.
+                crate::budget::testing::locked(|| {
+                    let _ = PgDump.extract(d, "x.dump");
+                });
             },
         );
     }
 
     #[test]
     fn extract_stream_halts_after_first_chunk() {
-        let dump = include_bytes!("../testdata/pgdump_gzip.dump");
-        let mut all_chunks = 0usize;
-        PgDump
-            .extract_stream(dump, "x.dump", &mut |_| {
-                all_chunks += 1;
-                true
-            })
-            .expect("full stream");
-        assert!(all_chunks > 1);
+        crate::budget::testing::locked(|| {
+            let dump = include_bytes!("../testdata/pgdump_gzip.dump");
+            let mut all_chunks = 0usize;
+            PgDump
+                .extract_stream(dump, "x.dump", &mut |_| {
+                    all_chunks += 1;
+                    true
+                })
+                .expect("full stream");
+            assert!(all_chunks > 1);
 
-        let mut early_chunks = 0usize;
-        PgDump
-            .extract_stream(dump, "x.dump", &mut |_| {
-                early_chunks += 1;
-                false
-            })
-            .expect("early stream");
-        assert_eq!(early_chunks, 1);
+            let mut early_chunks = 0usize;
+            PgDump
+                .extract_stream(dump, "x.dump", &mut |_| {
+                    early_chunks += 1;
+                    false
+                })
+                .expect("early stream");
+            assert_eq!(early_chunks, 1);
+        })
     }
 }

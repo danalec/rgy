@@ -3851,7 +3851,7 @@ mod tests {
     fn the_reader_never_panics_on_a_mutated_compact_fixture() {
         let data = compact_fixture();
         rgx_core::fuzzkit::assert_never_panics(
-            vec![("compact-links", data.clone())],
+            vec![("compact-links", data)],
             200,
             "hdf5-compact-links",
             |d| {
@@ -3969,7 +3969,7 @@ mod tests {
     fn the_reader_never_panics_on_a_mutated_fixture() {
         let data = fixture();
         rgx_core::fuzzkit::assert_never_panics(
-            vec![("fractal-heap", data.clone())],
+            vec![("fractal-heap", data)],
             200,
             "hdf5-fractal-heap",
             |d| {
@@ -3986,7 +3986,7 @@ mod tests {
         ))
         .expect("the latest-format fixture is in the tree");
         rgx_core::fuzzkit::assert_never_panics(
-            vec![("latest-format", data.clone())],
+            vec![("latest-format", data)],
             200,
             "hdf5-latest-format",
             |d| {

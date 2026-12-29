@@ -815,9 +815,9 @@ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 
 [[package]]
 name = "tanukijson"
-version = "0.9.0"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "38106f9a38f8ca342cad74edc8292d7c59a67f0fc5a648570fd0b15a4589e286"
+checksum = "fa21d1dc08c3b4109cc939b43c430c5bdd2fb7ba77dfca4914fd38a0bd1cd080"
 dependencies = [
  "bpath",
  "bpath-simd",

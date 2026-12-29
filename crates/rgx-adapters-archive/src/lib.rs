@@ -1511,15 +1511,17 @@ mod tests {
     #[cfg(feature = "decompress")]
     #[test]
     fn gz_becomes_inner_name() {
-        let gz = rgx_core::compress::gzip::GzipWriter::new().encode(b"payload");
-        let out = Decompress.extract(&gz, "logs.tar.gz").unwrap();
-        match out {
-            Outcome::Members(m) => {
-                assert_eq!(m[0].0, "logs.tar");
-                assert_eq!(m[0].1, b"payload");
+        crate::budget::testing::locked(|| {
+            let gz = rgx_core::compress::gzip::GzipWriter::new().encode(b"payload");
+            let out = Decompress.extract(&gz, "logs.tar.gz").unwrap();
+            match out {
+                Outcome::Members(m) => {
+                    assert_eq!(m[0].0, "logs.tar");
+                    assert_eq!(m[0].1, b"payload");
+                }
+                _ => panic!("expected members"),
             }
-            _ => panic!("expected members"),
-        }
+        })
     }
 
     #[cfg(feature = "decompress")]
@@ -2342,27 +2344,29 @@ mod tests {
         #[cfg(feature = "zip")]
         #[test]
         fn zip_member_bomb_is_capped_in_the_producer() {
-            let zip = stored_zip(65_537);
-            let out = locked(|| members(Zip.extract(&zip, "bomb.zip").unwrap()));
-            let budget = crate::budget::budget();
-            assert_eq!(
-                out.len(),
-                budget.members,
-                "the producer returned every entry of a 65537-member bomb"
-            );
-            assert_eq!(out[0].0, TRUNCATION_MEMBER);
-            assert_eq!(out[1].0, "f00000.txt");
-            assert_eq!(
-                out[out.len() - 1].0,
-                format!("f{:05}.txt", budget.members - 2),
-                "the last member kept is not the last one the budget allows"
-            );
-            let note = String::from_utf8(out[0].1.clone()).unwrap();
-            assert!(note.contains("65537 entries declared"), "{note}");
-            assert!(
-                note.contains(&format!("{} extracted", budget.members - 1)),
-                "{note}"
-            );
+            crate::budget::testing::locked(|| {
+                let zip = stored_zip(65_537);
+                let out = locked(|| members(Zip.extract(&zip, "bomb.zip").unwrap()));
+                let budget = crate::budget::budget();
+                assert_eq!(
+                    out.len(),
+                    budget.members,
+                    "the producer returned every entry of a 65537-member bomb"
+                );
+                assert_eq!(out[0].0, TRUNCATION_MEMBER);
+                assert_eq!(out[1].0, "f00000.txt");
+                assert_eq!(
+                    out[out.len() - 1].0,
+                    format!("f{:05}.txt", budget.members - 2),
+                    "the last member kept is not the last one the budget allows"
+                );
+                let note = String::from_utf8(out[0].1.clone()).unwrap();
+                assert!(note.contains("65537 entries declared"), "{note}");
+                assert!(
+                    note.contains(&format!("{} extracted", budget.members - 1)),
+                    "{note}"
+                );
+            })
         }
 
         #[cfg(all(feature = "zip", feature = "tar"))]
@@ -2577,116 +2581,130 @@ mod tests {
         #[cfg(all(feature = "zip", feature = "tar"))]
         #[test]
         fn zip_and_tar_extract_stream_halt_after_first_member() {
-            let zip_bytes = stored_zip(6);
-            let mut zip_seen = Vec::new();
-            Zip.extract_stream(&zip_bytes, "a.zip", &mut |outcome| {
-                if let Outcome::Members(m) = outcome {
-                    zip_seen.extend(m.into_iter().map(|(n, _)| n));
-                }
-                false
-            })
-            .expect("zip stream");
-            assert_eq!(zip_seen, vec!["f00000.txt"]);
+            crate::budget::testing::locked(|| {
+                let zip_bytes = stored_zip(6);
+                let mut zip_seen = Vec::new();
+                Zip.extract_stream(&zip_bytes, "a.zip", &mut |outcome| {
+                    if let Outcome::Members(m) = outcome {
+                        zip_seen.extend(m.into_iter().map(|(n, _)| n));
+                    }
+                    false
+                })
+                .expect("zip stream");
+                assert_eq!(zip_seen, vec!["f00000.txt"]);
 
-            let tar_bytes = tar_of(6);
-            let mut tar_seen = Vec::new();
-            Tar.extract_stream(&tar_bytes, "a.tar", &mut |outcome| {
-                if let Outcome::Members(m) = outcome {
-                    tar_seen.extend(m.into_iter().map(|(n, _)| n));
-                }
-                false
+                let tar_bytes = tar_of(6);
+                let mut tar_seen = Vec::new();
+                Tar.extract_stream(&tar_bytes, "a.tar", &mut |outcome| {
+                    if let Outcome::Members(m) = outcome {
+                        tar_seen.extend(m.into_iter().map(|(n, _)| n));
+                    }
+                    false
+                })
+                .expect("tar stream");
+                assert_eq!(tar_seen, vec!["f00000.txt"]);
             })
-            .expect("tar stream");
-            assert_eq!(tar_seen, vec!["f00000.txt"]);
         }
 
         #[cfg(all(feature = "cpio", feature = "rar", feature = "sevenz"))]
         #[test]
         fn cpio_rar_and_sevenz_extract_stream_halt_after_first_member() {
-            let cpio_bytes = cpio_of(6);
-            let mut cpio_seen = Vec::new();
-            Cpio.extract_stream(&cpio_bytes, "a.cpio", &mut |outcome| {
-                if let Outcome::Members(m) = outcome {
-                    cpio_seen.extend(m.into_iter().map(|(n, _)| n));
-                }
-                false
+            crate::budget::testing::locked(|| {
+                let cpio_bytes = cpio_of(6);
+                let mut cpio_seen = Vec::new();
+                Cpio.extract_stream(&cpio_bytes, "a.cpio", &mut |outcome| {
+                    if let Outcome::Members(m) = outcome {
+                        cpio_seen.extend(m.into_iter().map(|(n, _)| n));
+                    }
+                    false
+                })
+                .expect("cpio stream");
+                assert_eq!(cpio_seen, vec!["f00000.txt"]);
+
+                let rar_bytes = rar_of(6);
+                let mut rar_seen = Vec::new();
+                rar::Rar
+                    .extract_stream(&rar_bytes, "a.rar", &mut |outcome| {
+                        if let Outcome::Members(m) = outcome {
+                            rar_seen.extend(m.into_iter().map(|(n, _)| n));
+                        }
+                        false
+                    })
+                    .expect("rar stream");
+                assert_eq!(rar_seen, vec!["f00000.txt"]);
+
+                let seven_bytes = MULTIFOLDER;
+                // The budget is process-global: a sibling test setting `members = 2`
+                // while this one extracts would leave one slot after the notice.
+                let (full_members, full_decodes, seen, stream_decodes) =
+                    under_budget(64, 1 << 30, || {
+                        let mut full_members = 0usize;
+                        sevenz::take_folder_decodes();
+                        if let Outcome::Members(m) =
+                            SevenZ.extract(seven_bytes, "a.7z").expect("7z extract")
+                        {
+                            full_members = m.len();
+                        }
+                        let full_decodes = sevenz::take_folder_decodes();
+
+                        let mut seen = Vec::new();
+                        sevenz::take_folder_decodes();
+                        SevenZ
+                            .extract_stream(seven_bytes, "a.7z", &mut |outcome| {
+                                if let Outcome::Members(m) = outcome {
+                                    seen.extend(m.into_iter().map(|(n, _)| n));
+                                }
+                                false
+                            })
+                            .expect("7z stream");
+                        let stream_decodes = sevenz::take_folder_decodes();
+                        (full_members, full_decodes, seen, stream_decodes)
+                    });
+                assert!(full_members > 1);
+                assert_eq!(seen.len(), 1);
+                assert!(
+                    stream_decodes < full_decodes,
+                    "stream_decodes={stream_decodes} full_decodes={full_decodes}"
+                );
             })
-            .expect("cpio stream");
-            assert_eq!(cpio_seen, vec!["f00000.txt"]);
-
-            let rar_bytes = rar_of(6);
-            let mut rar_seen = Vec::new();
-            rar::Rar
-                .extract_stream(&rar_bytes, "a.rar", &mut |outcome| {
-                    if let Outcome::Members(m) = outcome {
-                        rar_seen.extend(m.into_iter().map(|(n, _)| n));
-                    }
-                    false
-                })
-                .expect("rar stream");
-            assert_eq!(rar_seen, vec!["f00000.txt"]);
-
-            let seven_bytes = MULTIFOLDER;
-            let mut full_members = 0usize;
-            sevenz::take_folder_decodes();
-            if let Outcome::Members(m) = SevenZ.extract(seven_bytes, "a.7z").expect("7z extract") {
-                full_members = m.len();
-            }
-            let full_decodes = sevenz::take_folder_decodes();
-
-            let mut seen = Vec::new();
-            sevenz::take_folder_decodes();
-            SevenZ
-                .extract_stream(seven_bytes, "a.7z", &mut |outcome| {
-                    if let Outcome::Members(m) = outcome {
-                        seen.extend(m.into_iter().map(|(n, _)| n));
-                    }
-                    false
-                })
-                .expect("7z stream");
-            let stream_decodes = sevenz::take_folder_decodes();
-            assert!(full_members > 1);
-            assert_eq!(seen.len(), 1);
-            assert!(
-                stream_decodes < full_decodes,
-                "stream_decodes={stream_decodes} full_decodes={full_decodes}"
-            );
         }
 
         #[cfg(all(feature = "decompress", feature = "tar"))]
         #[test]
         fn decompress_tar_gz_extract_stream_parity_and_early_halt() {
-            let mut tw = tar::TarWriter::new();
-            tw.add_entry("a.txt".to_string(), b"alpha line\n".to_vec(), 0o644);
-            tw.add_entry("b.txt".to_string(), vec![b'z'; 4096], 0o644);
-            tw.add_entry("c.txt".to_string(), b"omega line\n".to_vec(), 0o644);
-            let tar_bytes = tw.finish();
-            let gz_bytes = rgx_core::compress::gzip::GzipWriter::new().encode(&tar_bytes);
+            crate::budget::testing::locked(|| {
+                let mut tw = tar::TarWriter::new();
+                tw.add_entry("a.txt".to_string(), b"alpha line\n".to_vec(), 0o644);
+                tw.add_entry("b.txt".to_string(), vec![b'z'; 4096], 0o644);
+                tw.add_entry("c.txt".to_string(), b"omega line\n".to_vec(), 0o644);
+                let tar_bytes = tw.finish();
+                let gz_bytes = rgx_core::compress::gzip::GzipWriter::new().encode(&tar_bytes);
 
-            let mut full_members = Vec::new();
-            Decompress
-                .extract_stream(&gz_bytes, "demo.tar.gz", &mut |outcome| {
-                    if let Outcome::Members(m) = outcome {
-                        full_members.extend(m);
-                    }
-                    true
-                })
-                .expect("full tar.gz stream");
-            assert_eq!(full_members.len(), 3);
-            assert_eq!(full_members[0].0, "demo.tar!a.txt");
-            assert_eq!(full_members[1].0, "demo.tar!b.txt");
-            assert_eq!(full_members[2].0, "demo.tar!c.txt");
+                let mut full_members = Vec::new();
+                Decompress
+                    .extract_stream(&gz_bytes, "demo.tar.gz", &mut |outcome| {
+                        if let Outcome::Members(m) = outcome {
+                            full_members.extend(m);
+                        }
+                        true
+                    })
+                    .expect("full tar.gz stream");
+                assert_eq!(full_members.len(), 3);
+                assert_eq!(full_members[0].0, "demo.tar!a.txt");
+                assert_eq!(full_members[1].0, "demo.tar!b.txt");
+                assert_eq!(full_members[2].0, "demo.tar!c.txt");
 
-            let mut early_seen = Vec::new();
-            Decompress
-                .extract_stream(&gz_bytes, "demo.tar.gz", &mut |outcome| {
-                    if let Outcome::Members(m) = outcome {
-                        early_seen.extend(m.into_iter().map(|(n, _)| n));
-                    }
-                    false
-                })
-                .expect("early tar.gz stream");
-            assert_eq!(early_seen, vec!["demo.tar!a.txt"]);
+                let mut early_seen = Vec::new();
+                Decompress
+                    .extract_stream(&gz_bytes, "demo.tar.gz", &mut |outcome| {
+                        if let Outcome::Members(m) = outcome {
+                            early_seen.extend(m.into_iter().map(|(n, _)| n));
+                        }
+                        false
+                    })
+                    .expect("early tar.gz stream");
+                assert_eq!(early_seen, vec!["demo.tar!a.txt"]);
+            })
         }
     }
 
@@ -2836,7 +2854,10 @@ mod tests {
                 1200,
                 "zip",
                 |data| {
-                    let _ = Zip.extract(data, "fuzz.zip");
+                    // The closure runs on fuzzkit's worker thread, so the lock is taken here.
+                    crate::budget::testing::locked(|| {
+                        let _ = Zip.extract(data, "fuzz.zip");
+                    });
                 },
             );
         }
@@ -2853,7 +2874,10 @@ mod tests {
                 1200,
                 "tar",
                 |data| {
-                    let _ = Tar.extract(data, "fuzz.tar");
+                    // The closure runs on fuzzkit's worker thread, so the lock is taken here.
+                    crate::budget::testing::locked(|| {
+                        let _ = Tar.extract(data, "fuzz.tar");
+                    });
                 },
             );
         }
@@ -2870,11 +2894,15 @@ mod tests {
                 1500,
                 "cpio",
                 |data| {
-                    let _ = Cpio.extract(data, "fuzz.cpio");
+                    // The closure runs on fuzzkit's worker thread, so the lock is taken here.
+                    crate::budget::testing::locked(|| {
+                        let _ = Cpio.extract(data, "fuzz.cpio");
+                    });
                 },
             );
         }
 
+        #[cfg(feature = "cpio")]
         const THE_CPIO_FILE: &[u8] = &[
             0x30, 0x37, 0x30, 0x37, 0x30, 0x32, 0x17, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C,
             0x3C, 0x28, 0x3C, 0x3C, 0xFA, 0x49, 0x49, 0x2A, 0x00, 0x69, 0x00, 0x00, 0x00, 0x03,
@@ -2947,7 +2975,10 @@ mod tests {
                 800,
                 "decompress",
                 |data| {
-                    let _ = Decompress.extract(data, "fuzz.gz");
+                    // The closure runs on fuzzkit's worker thread, so the lock is taken here.
+                    crate::budget::testing::locked(|| {
+                        let _ = Decompress.extract(data, "fuzz.gz");
+                    });
                 },
             );
         }
@@ -2986,42 +3017,44 @@ mod tests {
     #[cfg(feature = "cpio")]
     #[test]
     fn cpio_newc_ignores_nonzero_devmajor() {
-        fn push_entry(out: &mut Vec<u8>, name: &str, devmajor: u32, body: &[u8]) {
-            let namesize = name.len() + 1;
-            let hdr = format!(
-                "070701{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}",
-                1u32,
-                0o100644u32,
-                0u32,
-                0u32,
-                1u32,
-                0u32,
-                body.len() as u32,
-                devmajor,
-                1u32,
-                0u32,
-                0u32,
-                namesize as u32,
-                0u32
-            );
-            assert_eq!(hdr.len(), 110);
-            out.extend_from_slice(hdr.as_bytes());
-            out.extend_from_slice(name.as_bytes());
-            out.push(0);
-            out.resize((out.len() + 3) & !3, 0);
-            out.extend_from_slice(body);
-            out.resize((out.len() + 3) & !3, 0);
-        }
-        let mut archive = Vec::new();
-        push_entry(&mut archive, "hello.txt", 8, b"world\n");
-        push_entry(&mut archive, "TRAILER!!!", 0, b"");
-        match Cpio.extract(&archive, "test.cpio").unwrap() {
-            Outcome::Members(m) => {
-                assert_eq!(m.len(), 1);
-                assert_eq!(m[0].0, "hello.txt");
-                assert_eq!(m[0].1, b"world\n");
+        crate::budget::testing::locked(|| {
+            fn push_entry(out: &mut Vec<u8>, name: &str, devmajor: u32, body: &[u8]) {
+                let namesize = name.len() + 1;
+                let hdr = format!(
+                    "070701{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}",
+                    1u32,
+                    0o100644u32,
+                    0u32,
+                    0u32,
+                    1u32,
+                    0u32,
+                    body.len() as u32,
+                    devmajor,
+                    1u32,
+                    0u32,
+                    0u32,
+                    namesize as u32,
+                    0u32
+                );
+                assert_eq!(hdr.len(), 110);
+                out.extend_from_slice(hdr.as_bytes());
+                out.extend_from_slice(name.as_bytes());
+                out.push(0);
+                out.resize((out.len() + 3) & !3, 0);
+                out.extend_from_slice(body);
+                out.resize((out.len() + 3) & !3, 0);
             }
-            _ => panic!("expected members"),
-        }
+            let mut archive = Vec::new();
+            push_entry(&mut archive, "hello.txt", 8, b"world\n");
+            push_entry(&mut archive, "TRAILER!!!", 0, b"");
+            match Cpio.extract(&archive, "test.cpio").unwrap() {
+                Outcome::Members(m) => {
+                    assert_eq!(m.len(), 1);
+                    assert_eq!(m[0].0, "hello.txt");
+                    assert_eq!(m[0].1, b"world\n");
+                }
+                _ => panic!("expected members"),
+            }
+        })
     }
 }

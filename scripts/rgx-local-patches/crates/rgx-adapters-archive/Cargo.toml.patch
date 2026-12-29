@@ -1,16 +1,15 @@
 --- a/crates/rgx-adapters-archive/Cargo.toml
 +++ b/crates/rgx-adapters-archive/Cargo.toml
-@@ -1,22 +1,26 @@
+@@ -1,6 +1,6 @@
  [package]
 -name = "rgx-adapters-archive"
--version = "0.7.0"
+-version = "0.9.0"
 +name = "rgy-vendored-adapters-archive"
 +version = "0.9.1"
  edition = "2024"
  authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
  description = "rgx adapters: zip, tar, cpio, 7z, single-file decompressors"
--license = "Apache-2.0"
-+license = "AGPL-3.0-only"
+@@ -8,7 +8,7 @@
  readme = "README.md"
  keywords = ["archive", "zip", "tar", "7z", "rar"]
  categories = ["encoding", "filesystem"]
@@ -19,11 +18,8 @@
  include = [
      "/src/**",
      "!/src/**/EGM.md",
-     "/Cargo.toml",
-     "/README.md",
--    "/LICENSE-APACHE",
-+    "/LICENSE",
-+    "/LICENSE-COMMERCIAL",
+@@ -18,6 +18,9 @@
+     "/LICENSE-COMMERCIAL.md",
      "/NOTICE",
  ]
 +
@@ -32,17 +28,17 @@
  
  [features]
  default = [
-@@ -69,16 +73,10 @@
+@@ -70,19 +73,10 @@
  squashfs = ["rgx-core/lzma", "rgx-core/deflate", "rgx-core/xz", "rgx-core/zstd", "rgx-core/lz4"]
  
  [dependencies]
--rgx-core = { path = "../rgx-core", version = "0.7.0", default-features = false, features = ["sha256-hw", "lz4"] }
--rar-codec = { path = "../rar-codec", version = "0.7.0", optional = true }
+-rgx-core = { path = "../rgx-core", version = "0.9.0", default-features = false, features = ["sha256-hw", "lz4"] }
+-rar-codec = { path = "../rar-codec", version = "0.9.0", optional = true }
 +rgx-core = { path = "../rgx-core", version = "0.9.1", default-features = false, features = ["sha256-hw", "lz4"], package = "rgy-vendored-core" }
 +rar-codec = { path = "../rar-codec", version = "0.9.1", optional = true, package = "rgy-vendored-rar-codec" }
  
  [dev-dependencies]
--rgx-core = { path = "../rgx-core", version = "0.7.0", default-features = false, features = ["std", "encoders"] }
+-rgx-core = { path = "../rgx-core", version = "0.9.0", default-features = false, features = ["std", "encoders"] }
 +rgx-core = { path = "../rgx-core", version = "0.9.1", default-features = false, features = ["std", "encoders"], package = "rgy-vendored-core" }
  
 -[[example]]
@@ -52,3 +48,6 @@
 -[[example]]
 -name = "decomp_bench"
 -required-features = ["decompress", "sevenz"]
+-
+-[lints]
+-workspace = true

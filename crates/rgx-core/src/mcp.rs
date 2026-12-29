@@ -3245,7 +3245,7 @@ mod tests {
         std::fs::write(&ext, "outside needle\n").unwrap();
 
         let policy = McpSecurityPolicy {
-            path_policy: PathPolicy::ConfineTo(vec![inside.clone()]),
+            path_policy: PathPolicy::ConfineTo(vec![inside]),
             ..Default::default()
         };
         let srv =

@@ -39,7 +39,7 @@ with zero dependencies and no `std` feature flag.
 
 ## Licence
 
-AGPL-3.0-only only. Every file carries the SPDX header saying so, and
+AGPL-3.0-only (commercial license available — see `LICENSE-COMMERCIAL.md`). Every file carries the SPDX header saying so, and
 `../../scripts/vendored-sources.tsv` records the module each was written
 from. The crate was born as a port of libarchive's RAR support
 (BSD-2-Clause); every module has since been rewritten, and the terms that

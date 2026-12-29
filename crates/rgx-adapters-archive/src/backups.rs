@@ -275,23 +275,25 @@ mod tests {
     #[cfg(feature = "git-bundle")]
     #[test]
     fn a_bundle_yields_its_objects_and_its_refs() {
-        let mut b = b"# v2 git bundle\n@aaaaaaa comment\n".to_vec();
-        b.extend_from_slice(b"-bbbbbbb refs/heads/main\n");
-        b.push(b'\n');
-        b.extend_from_slice(&pack_with_blob(b"invoice total 42\n"));
-        let m = members(GitBundle.extract(&b, "history.bundle").expect("bundle"));
-        let blob = m
-            .iter()
-            .find(|(n, _)| n.starts_with("blob_"))
-            .expect("blob");
-        assert_eq!(blob.1, b"invoice total 42\n");
-        let head = m
-            .iter()
-            .find(|(n, _)| n == "bundle-header.txt")
-            .expect("header");
-        let head = String::from_utf8_lossy(&head.1);
-        assert!(head.contains("refs/heads/main"), "{head}");
-        assert!(head.contains("comment"), "{head}");
+        crate::budget::testing::locked(|| {
+            let mut b = b"# v2 git bundle\n@aaaaaaa comment\n".to_vec();
+            b.extend_from_slice(b"-bbbbbbb refs/heads/main\n");
+            b.push(b'\n');
+            b.extend_from_slice(&pack_with_blob(b"invoice total 42\n"));
+            let m = members(GitBundle.extract(&b, "history.bundle").expect("bundle"));
+            let blob = m
+                .iter()
+                .find(|(n, _)| n.starts_with("blob_"))
+                .expect("blob");
+            assert_eq!(blob.1, b"invoice total 42\n");
+            let head = m
+                .iter()
+                .find(|(n, _)| n == "bundle-header.txt")
+                .expect("header");
+            let head = String::from_utf8_lossy(&head.1);
+            assert!(head.contains("refs/heads/main"), "{head}");
+            assert!(head.contains("comment"), "{head}");
+        })
     }
 
     #[cfg(feature = "git-bundle")]

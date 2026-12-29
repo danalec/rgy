@@ -1719,7 +1719,7 @@ mod tests {
         assert!(cyc.has_cycle);
         assert_eq!(cyc.components, 1);
 
-        // Verify `#![no_std]` re-exported `bpath-simd` 0.2.1 crate works directly.
+        // Verify `#![no_std]` re-exported `bpath-simd` 0.3.0 crate works directly.
         assert!(crate::bpath_simd::detected_kernel().is_supported());
         let g = crate::bpath_simd::CsrGraph::from_directed(
             4,

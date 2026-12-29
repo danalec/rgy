@@ -1,16 +1,15 @@
 --- a/crates/rgx-core/Cargo.toml
 +++ b/crates/rgx-core/Cargo.toml
-@@ -1,22 +1,26 @@
+@@ -1,6 +1,6 @@
  [package]
 -name = "rgx-core"
--version = "0.7.0"
+-version = "0.9.0"
 +name = "rgy-vendored-core"
 +version = "0.9.1"
  edition = "2024"
  authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
  description = "rgx's engine: the adapter contract, the byte-search kernels, the JSON arena and the pack store -- no_std + alloc, with an opt-in std feature"
--license = "Apache-2.0"
-+license = "AGPL-3.0-only"
+@@ -8,7 +8,7 @@
  readme = "README.md"
  keywords = ["search", "regex", "engine", "ripgrep"]
  categories = ["text-processing", "command-line-utilities"]
@@ -19,11 +18,8 @@
  include = [
      "/src/**",
      "!/src/**/EGM.md",
-     "/Cargo.toml",
-     "/README.md",
--    "/LICENSE-APACHE",
-+    "/LICENSE",
-+    "/LICENSE-COMMERCIAL",
+@@ -18,6 +18,9 @@
+     "/LICENSE-COMMERCIAL.md",
      "/NOTICE",
  ]
 +
@@ -32,14 +28,10 @@
  
  [features]
  default = ["std", "sha256-hw", "charset", "gzip", "zlib", "deflate", "bzip2", "lzma", "xz", "zstd", "snappy", "lz4", "blosc", "zip"]
-@@ -43,8 +47,8 @@
- encoders = []
- 
- [dependencies]
--tanukijson = { version = "0.8.0", default-features = false, features = ["dom", "query"] }
--bpath-simd = { version = "0.2.1", default-features = false }
-+tanukijson = { version = "0.9.0", default-features = false, features = ["dom", "query"] }
-+bpath-simd = { version = "0.3.0", default-features = false }
- 
- [dev-dependencies]
- # `default-features = false` avoids pulling `regex/std` -> `memchr/std` into `no_std` test builds.
+@@ -55,6 +58,3 @@
+ name = "rgx-tv"
+ path = "src/bin/rgx-tv.rs"
+ required-features = ["tv-runtime"]
+-
+-[lints]
+-workspace = true

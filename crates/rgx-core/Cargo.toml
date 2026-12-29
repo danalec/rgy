@@ -14,8 +14,8 @@ include = [
     "!/src/**/EGM.md",
     "/Cargo.toml",
     "/README.md",
-    "/LICENSE",
-    "/LICENSE-COMMERCIAL",
+    "/LICENSE-AGPL-3.0",
+    "/LICENSE-COMMERCIAL.md",
     "/NOTICE",
 ]
 
@@ -47,7 +47,7 @@ sha256-hw = []
 encoders = []
 
 [dependencies]
-tanukijson = { version = "0.9.0", default-features = false, features = ["dom", "query"] }
+tanukijson = { version = "0.10.0", default-features = false, features = ["dom", "query"] }
 bpath-simd = { version = "0.3.0", default-features = false }
 
 [dev-dependencies]

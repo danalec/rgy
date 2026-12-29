@@ -56,6 +56,6 @@ walked rather than treated as opaque bytes.
 
 ## Licence
 
-AGPL-3.0-only only. See [LICENSE](https://github.com/danalec/rgx/blob/main/crates/rgx-adapters-llm/LICENSE), and the
+AGPL-3.0-only (commercial license available — see `LICENSE-COMMERCIAL.md`). See [LICENSE-AGPL-3.0](https://github.com/danalec/rgx/blob/main/crates/rgx-adapters-llm/LICENSE-AGPL-3.0), and the
 repository's [COPYING](https://github.com/danalec/rgx/blob/main/COPYING) for what the licence covers and what
 it does not.

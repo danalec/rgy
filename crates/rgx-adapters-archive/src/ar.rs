@@ -183,44 +183,50 @@ mod tests {
 
     #[test]
     fn extracts_members() {
-        let ar = build_simple_ar(&[
-            ("debian-binary", b"2.0\n"),
-            ("control.tar.gz", b"fake_control_bytes"),
-            ("data.tar.xz", b"fake_data_bytes"),
-        ]);
-        let outcome = Ar.extract(&ar, "test.deb").unwrap();
-        match outcome {
-            Outcome::Members(m) => {
-                assert_eq!(m.len(), 3);
-                assert_eq!(m[0].0, "debian-binary");
-                assert_eq!(m[0].1, b"2.0\n");
-                assert_eq!(m[1].0, "control.tar.gz");
-                assert_eq!(m[2].0, "data.tar.xz");
+        crate::budget::testing::locked(|| {
+            let ar = build_simple_ar(&[
+                ("debian-binary", b"2.0\n"),
+                ("control.tar.gz", b"fake_control_bytes"),
+                ("data.tar.xz", b"fake_data_bytes"),
+            ]);
+            let outcome = Ar.extract(&ar, "test.deb").unwrap();
+            match outcome {
+                Outcome::Members(m) => {
+                    assert_eq!(m.len(), 3);
+                    assert_eq!(m[0].0, "debian-binary");
+                    assert_eq!(m[0].1, b"2.0\n");
+                    assert_eq!(m[1].0, "control.tar.gz");
+                    assert_eq!(m[2].0, "data.tar.xz");
+                }
+                _ => panic!("expected Members outcome"),
             }
-            _ => panic!("expected Members outcome"),
-        }
+        })
     }
 
     #[test]
     fn rejects_non_ar() {
-        assert!(Ar.extract(b"not an ar", "test.a").is_err());
+        crate::budget::testing::locked(|| {
+            assert!(Ar.extract(b"not an ar", "test.a").is_err());
+        })
     }
 
     #[test]
     fn extract_stream_halts_after_first_member() {
-        let ar = build_simple_ar(&[
-            ("first.txt", b"first body"),
-            ("second.txt", b"second body"),
-            ("third.txt", b"third body"),
-        ]);
-        let mut seen = Vec::new();
-        Ar.extract_stream(&ar, "test.ar", &mut |outcome| {
-            if let Outcome::Members(m) = outcome {
-                seen.extend(m.into_iter().map(|(n, _)| n));
-            }
-            false
+        crate::budget::testing::locked(|| {
+            let ar = build_simple_ar(&[
+                ("first.txt", b"first body"),
+                ("second.txt", b"second body"),
+                ("third.txt", b"third body"),
+            ]);
+            let mut seen = Vec::new();
+            Ar.extract_stream(&ar, "test.ar", &mut |outcome| {
+                if let Outcome::Members(m) = outcome {
+                    seen.extend(m.into_iter().map(|(n, _)| n));
+                }
+                false
+            })
+            .expect("ar stream");
+            assert_eq!(seen, vec!["first.txt"]);
         })
-        .expect("ar stream");
-        assert_eq!(seen, vec!["first.txt"]);
     }
 }

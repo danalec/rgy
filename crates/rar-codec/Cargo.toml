@@ -14,8 +14,8 @@ include = [
     "!/src/**/EGM.md",
     "/Cargo.toml",
     "/README.md",
-    "/LICENSE",
-    "/LICENSE-COMMERCIAL",
+    "/LICENSE-AGPL-3.0",
+    "/LICENSE-COMMERCIAL.md",
     "/NOTICE",
 ]
 

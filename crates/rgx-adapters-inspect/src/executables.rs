@@ -2227,7 +2227,7 @@ mod tests {
             ElfProvenance.extract(&f[..40], "cut.so").is_err(),
             "no section table at all must bail"
         );
-        let mut g = f.clone();
+        let mut g = f;
         w64(&mut g, 40, 0xffff_0000);
         assert!(ElfProvenance.extract(&g, "far.so").is_err());
     }
@@ -2253,7 +2253,7 @@ mod tests {
     #[cfg(feature = "elf")]
     fn elf_with_no_comment_or_note_section_bails() {
         let f = elf64(b"", &[]);
-        let mut f2 = f.clone();
+        let mut f2 = f;
         f2.truncate(f2.len());
         let Outcome::Text(t) = ElfProvenance.extract(&f2, "empty.so").unwrap() else {
             panic!("an empty .comment still yields the header line");

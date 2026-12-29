@@ -36,6 +36,7 @@ use alloc::vec::Vec;
 extern crate std;
 
 pub mod base64;
+pub mod bitmask_tape;
 pub mod bpath_prim;
 pub mod byteclass;
 pub mod cfb;
@@ -108,6 +109,10 @@ pub mod walk_policy;
 #[cfg(feature = "zip")]
 pub mod zip;
 
+pub use bitmask_tape::{
+    BitmaskOp, BitmaskVal, CompiledFilterTape, FactBitmaskTape, FactBoolExpr, FilterAtom, IteDag,
+    IteNode, TermId,
+};
 pub use error::{Context, Error, Result};
 
 /// Structured metadata fact about a file, consumed by `--filter` predicates.

@@ -1780,15 +1780,17 @@ mod tests {
     #[cfg(feature = "iso9660")]
     #[test]
     fn iso_lists_and_extracts_a_file() {
-        let img = iso_image();
-        let out = Iso9660.extract(&img, "disc.iso").expect("iso");
-        let m = members_of(out);
-        let names: Vec<&str> = m.iter().map(|(n, _)| n.as_str()).collect();
-        assert!(names.contains(&"README.TXT"), "{names:?}");
-        let readme = m.iter().find(|(n, _)| n == "README.TXT").expect("README");
-        assert_eq!(readme.1, b"invoice total is 42\n");
-        let label = m.iter().find(|(n, _)| n == "volume-label").expect("label");
-        assert!(String::from_utf8_lossy(&label.1).contains("RGX_TEST_VOL"));
+        crate::budget::testing::locked(|| {
+            let img = iso_image();
+            let out = Iso9660.extract(&img, "disc.iso").expect("iso");
+            let m = members_of(out);
+            let names: Vec<&str> = m.iter().map(|(n, _)| n.as_str()).collect();
+            assert!(names.contains(&"README.TXT"), "{names:?}");
+            let readme = m.iter().find(|(n, _)| n == "README.TXT").expect("README");
+            assert_eq!(readme.1, b"invoice total is 42\n");
+            let label = m.iter().find(|(n, _)| n == "volume-label").expect("label");
+            assert!(String::from_utf8_lossy(&label.1).contains("RGX_TEST_VOL"));
+        })
     }
 
     #[cfg(feature = "iso9660")]
@@ -1835,10 +1837,12 @@ mod tests {
     #[cfg(feature = "raw-image")]
     #[test]
     fn img_dispatches_to_iso_when_the_descriptor_says_so() {
-        let out = RawImage.extract(&iso_image(), "dump.img").expect("img");
-        let m = members_of(out);
-        let names: Vec<&str> = m.iter().map(|(n, _)| n.as_str()).collect();
-        assert!(names.contains(&"README.TXT"), "{names:?}");
+        crate::budget::testing::locked(|| {
+            let out = RawImage.extract(&iso_image(), "dump.img").expect("img");
+            let m = members_of(out);
+            let names: Vec<&str> = m.iter().map(|(n, _)| n.as_str()).collect();
+            assert!(names.contains(&"README.TXT"), "{names:?}");
+        })
     }
 
     #[cfg(feature = "raw-image")]

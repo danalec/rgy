@@ -96,7 +96,7 @@ else is read as Latin-1.
 
 ## Licence
 
-AGPL-3.0-only only. Every file in the crate carries the SPDX header saying
+AGPL-3.0-only (commercial license available — see `LICENSE-COMMERCIAL.md`). Every file in the crate carries the SPDX header saying
 so — the pack store under `src/tv/` and `src/tv_runtime/`, the codec, hash
 and ZIP modules under `src/compress/` and `src/{base64,sha256,zip}.rs`, the
 cryptographic primitives under `src/crypt/` (MD5, RC4, AES, SHA-384/512 —

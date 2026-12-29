@@ -17,13 +17,6 @@ const EXAMINED_PER_MEMBER: usize = 4;
 static MEMBERS: AtomicU64 = AtomicU64::new(UNSET);
 static BYTES: AtomicU64 = AtomicU64::new(UNSET);
 
-// On the thread that put the process-wide override there, for as long as it
-// stands: that thread's own reads of the budget have to see it.
-#[cfg(test)]
-std::thread_local! {
-    static OVERRIDING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Budget {
     pub members: usize,
@@ -32,51 +25,20 @@ pub struct Budget {
 
 /// The effective budget: process override via [`set_budget`], else `Ctx::default()`.
 pub fn budget() -> Budget {
-    let (members, bytes) = read_override();
+    #[cfg(test)]
+    assert!(
+        test_lock::held_by_current_thread(),
+        "budget() reads process-global state: run the test under `testing::locked`"
+    );
     Budget {
-        members: resolve(members, rgx_core::Ctx::default().max_members as u64) as usize,
-        bytes: resolve(bytes, rgx_core::Ctx::default().max_file_size as u64),
-    }
-}
-
-/// The process-wide override, as it stands.
-#[cfg(not(test))]
-fn read_override() -> (u64, u64) {
-    (
-        MEMBERS.load(Ordering::Relaxed),
-        BYTES.load(Ordering::Relaxed),
-    )
-}
-
-/// The process-wide override, as it stands, with one exception made for the suite.
-///
-/// The override is the process's, and the suite runs every test of this crate on
-/// its own thread of one process. A test that puts a temporary budget in force
-/// reads its own budget; a test that only extracts used to read whatever budget
-/// another thread's test had in force at that moment. Measured in rgy on
-/// 2026-12-20: three runs of this crate's suite in ten failed, each in a
-/// different test. So a read on a thread that put no override there waits for
-/// there to be none. The pair it returns is a pair nobody set, because two loads
-/// that disagree with each other are not returned at all. The wait has an end:
-/// an override in force for longer than any test of this crate holds one is not
-/// another test's, and a test that reads past it fails where it used to fail
-/// instead of waiting for good.
-#[cfg(test)]
-fn read_override() -> (u64, u64) {
-    const PATIENCE: std::time::Duration = std::time::Duration::from_secs(30);
-    let started = std::time::Instant::now();
-    loop {
-        let pair = (
+        members: resolve(
             MEMBERS.load(Ordering::Relaxed),
+            rgx_core::Ctx::default().max_members as u64,
+        ) as usize,
+        bytes: resolve(
             BYTES.load(Ordering::Relaxed),
-        );
-        if pair == (UNSET, UNSET) || OVERRIDING.with(|mine| mine.get()) {
-            return pair;
-        }
-        if started.elapsed() >= PATIENCE {
-            return pair;
-        }
-        std::thread::sleep(std::time::Duration::from_micros(250));
+            rgx_core::Ctx::default().max_file_size as u64,
+        ),
     }
 }
 
@@ -85,8 +47,6 @@ fn read_override() -> (u64, u64) {
 pub fn set_budget(b: Budget) {
     assert!(b.members >= 2, "member budget below 2 cannot hold a notice");
     assert!(b.bytes >= 1);
-    #[cfg(test)]
-    OVERRIDING.with(|mine| mine.set(true));
     MEMBERS.store(b.members as u64, Ordering::Relaxed);
     BYTES.store(b.bytes, Ordering::Relaxed);
 }
@@ -95,8 +55,6 @@ pub fn set_budget(b: Budget) {
 pub fn reset_budget() {
     MEMBERS.store(UNSET, Ordering::Relaxed);
     BYTES.store(UNSET, Ordering::Relaxed);
-    #[cfg(test)]
-    OVERRIDING.with(|mine| mine.set(false));
 }
 
 /// Budget at nesting `depth` (halved per level so total nested expansion stays `< 2x` depth 0).
@@ -305,28 +263,50 @@ impl Default for MemberSink {
     }
 }
 
-#[cfg(all(
-    test,
-    any(
-        feature = "cpio",
-        feature = "decompress",
-        feature = "sevenz",
-        feature = "zip"
-    )
-))]
+#[cfg(test)]
+pub(crate) mod test_lock {
+    use core::cell::Cell;
+
+    std::thread_local! {
+        static DEPTH: Cell<usize> = const { Cell::new(0) };
+    }
+
+    /// Whether the calling thread holds the budget lock.
+    pub(crate) fn held_by_current_thread() -> bool {
+        DEPTH.with(|d| d.get() > 0)
+    }
+
+    /// Run `f` with the budget lock held by this thread. Reentrant: a test
+    /// wrapped in `locked` may call `under_budget` inside it.
+    pub(crate) fn enter<R>(f: impl FnOnce() -> R) -> R {
+        static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        if held_by_current_thread() {
+            return f();
+        }
+        struct Depth;
+        impl Drop for Depth {
+            fn drop(&mut self) {
+                DEPTH.with(|d| d.set(d.get() - 1));
+            }
+        }
+        let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        DEPTH.with(|d| d.set(d.get() + 1));
+        let _depth = Depth;
+        f()
+    }
+}
+
+#[cfg(test)]
 pub(crate) mod testing {
+    #[cfg(any(feature = "sevenz", feature = "zip"))]
     use super::{Budget, reset_budget, set_budget};
-    use std::sync::Mutex;
-
-    static LOCK: Mutex<()> = Mutex::new(());
-
     /// Run `f` holding the test budget lock.
     pub(crate) fn locked<R>(f: impl FnOnce() -> R) -> R {
-        let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        f()
+        super::test_lock::enter(f)
     }
 
     /// Run `f` under a temporary `(members, bytes)` budget, restoring on unwind.
+    #[cfg(any(feature = "sevenz", feature = "zip"))]
     pub(crate) fn under_budget<R>(members: usize, bytes: u64, f: impl FnOnce() -> R) -> R {
         struct Reset;
         impl Drop for Reset {
@@ -346,18 +326,13 @@ pub(crate) mod testing {
 mod depth_scaling {
     use super::{Budget, budget, budget_for_depth, reset_budget, set_budget};
 
-    /// Put a budget in force for `f`, and take it off however `f` ends: a budget
-    /// left in force by a test that failed is every other test's budget.
     fn under<R>(members: usize, bytes: u64, f: impl FnOnce() -> R) -> R {
-        struct Reset;
-        impl Drop for Reset {
-            fn drop(&mut self) {
-                reset_budget();
-            }
-        }
-        set_budget(Budget { members, bytes });
-        let _reset = Reset;
-        f()
+        super::testing::locked(|| {
+            set_budget(Budget { members, bytes });
+            let r = f();
+            reset_budget();
+            r
+        })
     }
 
     #[test]

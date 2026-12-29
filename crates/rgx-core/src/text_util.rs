@@ -964,7 +964,7 @@ mod tests {
         let all_bytes: Vec<u8> = (0..=255u8).collect();
         let cases: Vec<Vec<u8>> = alloc::vec![
             Vec::new(),
-            all_bytes.clone(),
+            all_bytes,
             alloc::vec![0x00; 520],
             alloc::vec![b'A'; 520],
             alloc::vec![b'\t'; 520],

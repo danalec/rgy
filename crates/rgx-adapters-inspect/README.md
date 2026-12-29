@@ -102,8 +102,8 @@ working directory.
 
 ## Licence
 
-AGPL-3.0-only only. The layout of `src/cad_sat.rs` was learned from ezdxf,
+AGPL-3.0-only (commercial license available — see `LICENSE-COMMERCIAL.md`). The layout of `src/cad_sat.rs` was learned from ezdxf,
 which is the description of that format that exists; the code in the file is
-the crate's own. See [LICENSE](https://github.com/danalec/rgx/blob/main/crates/rgx-adapters-inspect/LICENSE), and the
+the crate's own. See [LICENSE-AGPL-3.0](https://github.com/danalec/rgx/blob/main/crates/rgx-adapters-inspect/LICENSE-AGPL-3.0), and the
 repository's [COPYING](https://github.com/danalec/rgx/blob/main/COPYING) for what the licence covers and what
 it does not.

@@ -50,5 +50,5 @@ data.
 
 ## Licence
 
-AGPL-3.0-only only. Every file in the crate carries the SPDX header saying
+AGPL-3.0-only (commercial license available — see `LICENSE-COMMERCIAL.md`). Every file in the crate carries the SPDX header saying
 so — the EXIF/TIFF reader under `src/exif/` included.

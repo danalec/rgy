@@ -14,6 +14,7 @@ use std::time::UNIX_EPOCH;
 
 use crate::filter::{Expr, Field, Filter, Op};
 use crate::tanukijson;
+use crate::tanukijson::bitmask_tape::{BitmaskPredicateTape, IteDag, KleeneBool, TermId};
 use crate::tanukijson::tesla::{JsonMask, build_query512};
 use crate::tanukijson::venturi::{
     ShredConfig, VenturiQuery, VenturiQueryStats, VenturiStore, ZoneMap,
@@ -114,6 +115,90 @@ impl FactsIndex {
             records.push(rec);
         }
         Ok(FactsIndex { records })
+    }
+
+    /// Evaluate a compiled [`crate::bitmask_tape::CompiledFilterTape`] across `self.records` in
+    /// 512-record `[u64; 8]` passes, writing the packed `u64` result bitmask into `out_words`
+    /// and returning the number of matching records.
+    pub fn filter_mask_tape(
+        &self,
+        tape: &crate::bitmask_tape::CompiledFilterTape,
+        out_words: &mut Vec<u64>,
+    ) -> usize {
+        tape.filter_with_into(&self.records, |r: &Record| r.facts.as_slice(), out_words)
+    }
+
+    /// Return all records satisfying `filter` using 512-way [`crate::bitmask_tape::CompiledFilterTape`] evaluation.
+    #[must_use]
+    pub fn matching_records_tape<'a>(&'a self, filter: &Filter) -> Vec<&'a Record> {
+        let tape = filter.compile_bitmask_tape();
+        let mut mask = Vec::new();
+        let hits = self.filter_mask_tape(&tape, &mut mask);
+        let mut out = Vec::with_capacity(hits);
+        for (w_idx, &word) in mask.iter().enumerate() {
+            let mut m = word;
+            while m != 0 {
+                let b = m.trailing_zeros() as usize;
+                m &= m - 1;
+                out.push(&self.records[w_idx * 64 + b]);
+            }
+        }
+        out
+    }
+
+    /// Evaluate a compiled [`crate::filter::FilterTape`] across all records in 512-record
+    /// (`[u64; 8]`) and 64-record (`u64`) branchless register-tape passes, returning a packed
+    /// `u64` selection bitmask (`1` bit per record in `self.records`).
+    #[must_use]
+    pub fn eval_filter_tape_mask(&self, tape: &crate::filter::FilterTape) -> Vec<u64> {
+        let n = self.records.len();
+        let n_words = n.div_ceil(64);
+        let mut out = alloc::vec![0u64; n_words];
+        if n == 0 {
+            return out;
+        }
+        let mut slice_buf: Vec<&[Field]> = Vec::with_capacity(512.min(n));
+        let mut rec_idx = 0usize;
+        while rec_idx + 512 <= n {
+            slice_buf.clear();
+            for r in &self.records[rec_idx..rec_idx + 512] {
+                slice_buf.push(&r.facts);
+            }
+            let words = tape.eval_facts_512(&slice_buf);
+            let w_base = rec_idx >> 6;
+            out[w_base..w_base + 8].copy_from_slice(&words);
+            rec_idx += 512;
+        }
+        while rec_idx < n {
+            let end = (rec_idx + 64).min(n);
+            slice_buf.clear();
+            for r in &self.records[rec_idx..end] {
+                slice_buf.push(&r.facts);
+            }
+            out[rec_idx >> 6] = tape.eval_facts_64(&slice_buf);
+            rec_idx = end;
+        }
+        out
+    }
+
+    /// Filter `self.records` using a compiled [`crate::filter::FilterTape`] evaluated in
+    /// 512-record and 64-record bit-sliced batches.
+    #[must_use]
+    pub fn filter_records_with_tape<'a>(
+        &'a self,
+        tape: &crate::filter::FilterTape,
+    ) -> Vec<&'a Record> {
+        let mask = self.eval_filter_tape_mask(tape);
+        let mut hits = Vec::new();
+        for (w_idx, &word) in mask.iter().enumerate() {
+            let mut m = word;
+            while m != 0 {
+                let b = m.trailing_zeros() as usize;
+                m &= m - 1;
+                hits.push(&self.records[w_idx * 64 + b]);
+            }
+        }
+        hits
     }
 }
 
@@ -555,6 +640,170 @@ fn catalog_has_namespace_child(store: &VenturiStore, path: &str) -> bool {
         .any(|s| s.columns.iter().any(|c| c.pointer.starts_with(&prefix)))
 }
 
+struct KleeneAtom {
+    op: Op,
+    value: String,
+    num_u64: Option<u64>,
+    lc_sig: Option<crate::tanukijson::tesla::JsonSig512>,
+    has_ns_child: bool,
+    fact_ptr: String,
+    lc_ptr: Option<&'static str>,
+    num_ptr: Option<&'static str>,
+}
+
+impl KleeneAtom {
+    fn new(store: &VenturiStore, path: String, op: Op, value: String) -> Self {
+        let num_u64 = value.trim().parse::<u64>().ok();
+        let lc_sig = (op == Op::Contains && value.is_ascii() && value.len() >= 4)
+            .then(|| build_query512(&value.to_ascii_lowercase()))
+            .flatten();
+        let has_ns_child = catalog_has_namespace_child(store, &path);
+        let fact_ptr = alloc::format!("/facts/{path}");
+        let lc_ptr = lc_col_pointer(path.as_str());
+        let num_ptr = numeric_u64_pointer(path.as_str());
+        Self {
+            op,
+            value,
+            num_u64,
+            lc_sig,
+            has_ns_child,
+            fact_ptr,
+            lc_ptr,
+            num_ptr,
+        }
+    }
+
+    fn eval_stripe(&self, entry: &crate::tanukijson::venturi::StripeCatalogEntry) -> KleeneBool {
+        // Namespace child columns (`path.*`) can satisfy `Contains`/`Equals`/`NotEquals`
+        // independently of `/facts/{path}`, so fall back conservatively when any exists.
+        if self.has_ns_child {
+            return KleeneBool::UNKNOWN;
+        }
+        let rc = entry.row_count;
+        // Exact string `=` / `!=` matches `filter::Op::compare` directly on `/facts/{path}`
+        // (avoids `"042"` vs `"42"` integer-normalization mismatches).
+        if matches!(self.op, Op::Equals | Op::NotEquals)
+            && let Some(desc) = entry.columns.iter().find(|c| c.pointer == self.fact_ptr)
+            && matches!(desc.zone_map, ZoneMap::DictStr { .. })
+        {
+            let eq = desc.zone_map.kleene_dict_eq(&self.value, rc);
+            return match self.op {
+                Op::Equals => eq,
+                Op::NotEquals => eq.inv(),
+                _ => unreachable!(),
+            };
+        }
+        // Only trust `/_n_*` U64 order comparisons when `null_count == 0`, because non-u64 values
+        // (e.g., floats `"999.5"` or signed strings) are encoded as nulls in `/_n_*`.
+        if matches!(self.op, Op::Greater | Op::GreaterEq | Op::Less | Op::LessEq)
+            && let (Some(col), Some(t)) = (self.num_ptr, self.num_u64)
+            && let Some(desc) = entry.columns.iter().find(|c| c.pointer == col)
+            && matches!(desc.zone_map, ZoneMap::U64 { null_count: 0, .. })
+        {
+            let zm = &desc.zone_map;
+            return match self.op {
+                Op::Greater => zm.kleene_u64_gt(t, rc),
+                Op::GreaterEq => zm.kleene_u64_between(t, u64::MAX, rc),
+                Op::LessEq => zm.kleene_u64_between(0, t, rc),
+                Op::Less if t > 0 => zm.kleene_u64_between(0, t - 1, rc),
+                Op::Less => KleeneBool::ALWAYS_FALSE,
+                _ => unreachable!(),
+            };
+        }
+        if self.op == Op::Contains
+            && let (Some(lc), Some(sig)) = (self.lc_ptr, self.lc_sig.as_ref())
+            && let Some(desc) = entry.columns.iter().find(|c| c.pointer == lc)
+        {
+            return desc
+                .zone_map
+                .kleene_raw_sigs(core::slice::from_ref(sig), rc);
+        }
+        KleeneBool::UNKNOWN
+    }
+}
+
+/// Evaluates `filter` against every stripe's `ZoneMap` using `tanukijson 0.10.0`'s 3-valued
+/// Kleene dual-rail `BitmaskPredicateTape` (`(may_true, may_false)`).
+///
+/// Returns `true` iff it is **soundly proved** that zero records in `store` can satisfy `filter`
+/// (either via structural `PROVEN UNSAT` or because zero sealed stripes remain and no hot tail
+/// exists), allowing callers to short-circuit with `0` bytes read.
+fn sidecar_kleene_pruned_all(store: &VenturiStore, filter: &Filter) -> bool {
+    let mut dag = IteDag::new();
+    let mut atom_idx: alloc::collections::BTreeMap<(String, Op, String), u32> =
+        alloc::collections::BTreeMap::new();
+    let mut atoms: Vec<KleeneAtom> = Vec::new();
+
+    fn lower(
+        store: &VenturiStore,
+        e: &Expr,
+        dag: &mut IteDag,
+        atom_idx: &mut alloc::collections::BTreeMap<(String, Op, String), u32>,
+        atoms: &mut Vec<KleeneAtom>,
+    ) -> TermId {
+        match e {
+            Expr::And(a, b) => {
+                let la = lower(store, a, dag, atom_idx, atoms);
+                let lb = lower(store, b, dag, atom_idx, atoms);
+                dag.and(la, lb)
+            }
+            Expr::Or(a, b) => {
+                let la = lower(store, a, dag, atom_idx, atoms);
+                let lb = lower(store, b, dag, atom_idx, atoms);
+                dag.or(la, lb)
+            }
+            Expr::Xor(a, b) => {
+                let la = lower(store, a, dag, atom_idx, atoms);
+                let lb = lower(store, b, dag, atom_idx, atoms);
+                dag.xor(la, lb)
+            }
+            Expr::Not(inner) => {
+                let li = lower(store, inner, dag, atom_idx, atoms);
+                dag.not(li)
+            }
+            Expr::Ite(c, t, f) => {
+                let lc = lower(store, c, dag, atom_idx, atoms);
+                let lt = lower(store, t, dag, atom_idx, atoms);
+                let lf = lower(store, f, dag, atom_idx, atoms);
+                dag.ite(lc, lt, lf)
+            }
+            Expr::Predicate { path, op, value } => {
+                let key = (path.clone(), *op, value.clone());
+                let slot = if let Some(&idx) = atom_idx.get(&key) {
+                    idx
+                } else {
+                    let idx = atoms.len() as u32;
+                    atoms.push(KleeneAtom::new(store, path.clone(), *op, value.clone()));
+                    atom_idx.insert(key, idx);
+                    idx
+                };
+                dag.var(slot)
+            }
+        }
+    }
+
+    let root = lower(store, &filter.expr, &mut dag, &mut atom_idx, &mut atoms);
+    let tape = BitmaskPredicateTape::from_ite_dag(&dag, root, atoms.len() as u32);
+    if tape.is_unsatisfiable() {
+        return true;
+    }
+    let sealed_rows: u64 = store
+        .catalog()
+        .stripes
+        .iter()
+        .map(|s| u64::from(s.row_count))
+        .sum();
+    if store.total_rows() > sealed_rows {
+        return false;
+    }
+    let mask = store
+        .catalog()
+        .eval_zone_map_kleene_tape(&tape, None, |slot, entry| {
+            atoms[slot as usize].eval_stripe(entry)
+        });
+    mask.iter().all(|&w| w == 0)
+}
+
 fn numeric_u64_pointer(path: &str) -> Option<&'static str> {
     match path {
         "lines" => Some("/_n_lines"),
@@ -784,6 +1033,21 @@ fn reconstruct_sidecar_records(
     exact_pushdown: bool,
 ) -> Result<(Vec<Record>, VenturiFactsStats), String> {
     let total_rows = store.total_rows() as usize;
+    let total_stripes = store.catalog().stripes.len();
+    if filter.is_some_and(|f| sidecar_kleene_pruned_all(store, f)) {
+        return Ok((
+            Vec::new(),
+            VenturiFactsStats {
+                total_rows,
+                candidate_rows: 0,
+                total_stripes,
+                pruned_stripes: total_stripes,
+                bytes_read: 0,
+                used_venturi: true,
+            },
+        ));
+    }
+    let compiled_tape = filter.map(Filter::compile_bitmask_tape);
     let query = store.query();
     let (query, _) = match filter {
         Some(f) => push_filter_predicates(store, query, &f.expr),
@@ -797,16 +1061,12 @@ fn reconstruct_sidecar_records(
     let mut key_buf = Vec::new();
     let mut val_buf = Vec::new();
     let mut out = Vec::with_capacity(rows_json.len());
+    let verify_tape = (!exact_pushdown)
+        .then_some(compiled_tape.as_ref())
+        .flatten();
     for line in &rows_json {
         let rec = parse_reconstructed_record(line, &mut scratch, &mut key_buf, &mut val_buf)?;
-        let keep = if exact_pushdown {
-            true
-        } else {
-            match filter {
-                Some(f) => f.matches(&rec.facts),
-                None => true,
-            }
-        };
+        let keep = verify_tape.is_none_or(|t| t.matches(&rec.facts));
         if keep {
             out.push(rec);
         }
@@ -1312,6 +1572,111 @@ mod tests {
                 .unwrap()
                 .unwrap();
         assert_eq!(top4_sizes, vec![19_900, 19_800, 19_700, 19_600]);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn facts_index_filter_tape_512_and_64_batches_match_ast_evaluation() {
+        let mut idx = FactsIndex::new();
+        for i in 0..610usize {
+            let ext = ["pdf", "rs", "txt", "md"][i % 4];
+            let lines = ((i * 17) % 300).to_string();
+            let tag = if i % 3 == 0 { "alpha" } else { "beta" };
+            let mut r = Record::new(
+                &format!("doc_{i}.{ext}"),
+                vec![
+                    Field::new("ext", ext),
+                    Field::new("lines", &lines),
+                    Field::new("tag", tag),
+                ],
+            );
+            r.size = (i as u64) * 64;
+            r.mtime = 1_700_000_000;
+            idx.records.push(r);
+        }
+        let filter = Filter::parse(
+            "ITE(ext:=pdf OR ext:=rs, lines:>=100 XOR tag:=alpha, NOT (tag:=beta AND lines:<50))",
+        )
+        .unwrap();
+        let tape = filter.compile_tape();
+        let got_paths: Vec<&str> = idx
+            .filter_records_with_tape(&tape)
+            .into_iter()
+            .map(|r| r.path.as_str())
+            .collect();
+        let want_paths: Vec<&str> = idx
+            .records
+            .iter()
+            .filter(|r| filter.matches(&r.facts))
+            .map(|r| r.path.as_str())
+            .collect();
+        assert_eq!(got_paths, want_paths);
+
+        let bitmask_paths: Vec<&str> = idx
+            .matching_records_tape(&filter)
+            .into_iter()
+            .map(|r| r.path.as_str())
+            .collect();
+        assert_eq!(bitmask_paths, want_paths);
+    }
+
+    #[test]
+    fn venturi_sidecar_short_circuits_unsatisfiable_filter_zero_bytes() {
+        let dir = std::env::temp_dir().join(format!(
+            "rgx_venturi_unsat_test_{}_{}",
+            std::process::id(),
+            line!()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let jsonl = dir.join("facts.jsonl");
+        let mut idx = FactsIndex::new();
+        for i in 0..8usize {
+            let mut r = Record::new(
+                &format!("f{i}.pdf"),
+                vec![Field::new("ext", "pdf"), Field::new("lines", "42")],
+            );
+            r.size = 100;
+            r.mtime = 1_700_000_000;
+            idx.records.push(r);
+        }
+        fs::write(&jsonl, idx.to_jsonl().unwrap()).unwrap();
+        build_venturi_sidecar(&jsonl).unwrap();
+
+        let unsat = Filter::parse("(ext:=pdf AND lines:>10) XOR (ext:=pdf AND lines:>10)").unwrap();
+        let (rows, stats) = query_venturi_sidecar(&jsonl, Some(&unsat), false)
+            .unwrap()
+            .unwrap();
+        assert!(rows.is_empty());
+        assert_eq!(stats.bytes_read, 0);
+        assert_eq!(stats.pruned_stripes, stats.total_stripes);
+
+        // Kleene 3-valued dual-rail ZoneMap pruning on OR/ITE/NOT queries that cannot be pushed
+        // down as top-level AND conjuncts: lines are always 42 and ext is always "pdf".
+        let kleene_unsat =
+            Filter::parse("(ext:=pdf AND lines:>500) OR (ext:=rs AND lines:>10)").unwrap();
+        let (krows, kstats) = query_venturi_sidecar(&jsonl, Some(&kleene_unsat), false)
+            .unwrap()
+            .unwrap();
+        assert!(krows.is_empty());
+        assert_eq!(kstats.bytes_read, 0);
+        assert_eq!(kstats.pruned_stripes, kstats.total_stripes);
+
+        let kleene_ite = Filter::parse("ITE(ext:=pdf, lines:>100, ext:=txt)").unwrap();
+        let (irows, istats) = query_venturi_sidecar(&jsonl, Some(&kleene_ite), false)
+            .unwrap()
+            .unwrap();
+        assert!(irows.is_empty());
+        assert_eq!(istats.bytes_read, 0);
+        assert_eq!(istats.pruned_stripes, istats.total_stripes);
+
+        // Positive soundness check: matching XOR/ITE query must never be pruned away.
+        let kleene_hit = Filter::parse("ITE(ext:=pdf, lines:=42, lines:>999)").unwrap();
+        let (hrows, _) = query_venturi_sidecar(&jsonl, Some(&kleene_hit), false)
+            .unwrap()
+            .unwrap();
+        assert_eq!(hrows.len(), 8);
 
         let _ = fs::remove_dir_all(&dir);
     }

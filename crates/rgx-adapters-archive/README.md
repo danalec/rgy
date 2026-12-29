@@ -115,7 +115,7 @@ dev dependencies:
 
 ## Licence
 
-AGPL-3.0-only only. Every file in the crate carries the SPDX header saying so,
+AGPL-3.0-only (commercial license available — see `LICENSE-COMMERCIAL.md`). Every file in the crate carries the SPDX header saying so,
 the `src/sevenz/` tree included — that tree was written from the LZMA SDK,
 which its publisher placed in the public domain. The layout of `src/borg.rs`
 and `src/pgdump.rs` was learned from third-party implementations, which are

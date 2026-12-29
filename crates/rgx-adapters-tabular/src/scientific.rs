@@ -206,7 +206,7 @@ impl<'a> MatReader<'a> {
         };
         p = np;
         let full = if prefix.is_empty() {
-            name.clone()
+            name
         } else {
             format!("{prefix}.{name}")
         };

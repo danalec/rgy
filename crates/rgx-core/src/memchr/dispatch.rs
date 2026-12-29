@@ -1845,7 +1845,7 @@ mod tests {
         }
         mixed.sort_unstable();
         assert_eq!(forward, mixed);
-        let mut backward_sorted = backward.clone();
+        let mut backward_sorted = backward;
         backward_sorted.sort_unstable();
         assert_eq!(forward, backward_sorted);
 
@@ -1862,7 +1862,7 @@ mod tests {
             super::memchr2_iter(b'o', b'e', hay).count(),
             expected2.len()
         );
-        let mut rev2 = expected2.clone();
+        let mut rev2 = expected2;
         rev2.reverse();
         assert_eq!(
             super::memrchr2_iter(b'o', b'e', hay).collect::<Vec<_>>(),
@@ -1882,7 +1882,7 @@ mod tests {
             super::memchr3_iter(b'o', b'e', b'a', hay).count(),
             expected3.len()
         );
-        let mut rev3 = expected3.clone();
+        let mut rev3 = expected3;
         rev3.reverse();
         assert_eq!(
             super::memrchr3_iter(b'o', b'e', b'a', hay).collect::<Vec<_>>(),

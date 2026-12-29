@@ -379,9 +379,9 @@ byte-slice reader stay enabled.
 
 ## Licence
 
-AGPL-3.0-only only. The layout of `src/databases.rs` (Redis and liblzf) and
+AGPL-3.0-only (commercial license available — see `LICENSE-COMMERCIAL.md`). The layout of `src/databases.rs` (Redis and liblzf) and
 `src/lmdb.rs` (LMDB) was learned from those implementations, which are the
 descriptions of those formats that exist; the code in both files is the
-crate's own. See [LICENSE](https://github.com/danalec/rgx/blob/main/crates/rgx-adapters-tabular/LICENSE), and the
+crate's own. See [LICENSE-AGPL-3.0](https://github.com/danalec/rgx/blob/main/crates/rgx-adapters-tabular/LICENSE-AGPL-3.0), and the
 repository's [COPYING](https://github.com/danalec/rgx/blob/main/COPYING) for what the licence covers and what
 it does not.

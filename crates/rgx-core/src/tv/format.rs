@@ -841,7 +841,7 @@ mod tests {
     #[test]
     fn a_v4_store_is_refused_with_its_version_named() {
         let bytes = sample().encode();
-        let mut v4 = bytes.clone();
+        let mut v4 = bytes;
         v4[8..12].copy_from_slice(&4u32.to_le_bytes());
         let payload_len = v4.len() - 4;
         let crc = crate::compress::crc32::crc32(&v4[..payload_len]);

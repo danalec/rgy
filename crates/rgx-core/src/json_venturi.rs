@@ -652,7 +652,7 @@ impl JsonProjection {
             let mut stopped = false;
             for end in memchr_iter(b'\n', input) {
                 let raw = &input[start..end];
-                if (prefilter.matches_line(raw) || memchr(b'\\', raw).is_some())
+                if prefilter.matches_or_has_escape(raw)
                     && !handle_raw(if count_lines { line_no } else { 1 }, raw)?
                 {
                     stopped = true;
@@ -663,7 +663,7 @@ impl JsonProjection {
             }
             if !stopped && start < input.len() {
                 let tail = &input[start..];
-                if prefilter.matches_line(tail) || memchr(b'\\', tail).is_some() {
+                if prefilter.matches_or_has_escape(tail) {
                     let _ = handle_raw(if count_lines { line_no } else { 1 }, tail)?;
                 }
             }
@@ -746,7 +746,7 @@ impl JsonProjection {
                     let mut c_line = start_ln;
                     for end in memchr_iter(b'\n', slice) {
                         let raw = &slice[c_start..end];
-                        if prefilter.matches_line(raw) || memchr(b'\\', raw).is_some() {
+                        if prefilter.matches_or_has_escape(raw) {
                             push_raw(if count_lines { c_line } else { 1 }, raw)?;
                         }
                         c_start = end + 1;
@@ -754,7 +754,7 @@ impl JsonProjection {
                     }
                     if c_start < slice.len() {
                         let tail = &slice[c_start..];
-                        if prefilter.matches_line(tail) || memchr(b'\\', tail).is_some() {
+                        if prefilter.matches_or_has_escape(tail) {
                             push_raw(if count_lines { c_line } else { 1 }, tail)?;
                         }
                     }
@@ -2864,11 +2864,13 @@ impl NdjsonPrefilter {
         &self.literals
     }
 
+    /// Single-pass fused line check: returns `true` if `self` matches `line` or `\` occurs
+    /// anywhere in `line` (avoiding a separate `memchr(b'\\', line)` scan on AVX-512BW/AVX2).
     #[inline]
-    fn matches_line(&self, line: &[u8]) -> bool {
+    fn matches_or_has_escape(&self, line: &[u8]) -> bool {
         match &self.kind {
-            PrefilterKind::Mask(m) => m.matches(line),
-            PrefilterKind::And(a) => a.matches_line(line),
+            PrefilterKind::Mask(m) => m.matches_or_has_byte(line, b'\\'),
+            PrefilterKind::And(a) => a.masks().iter().all(|m| m.matches_or_has_byte(line, b'\\')),
         }
     }
 

@@ -671,66 +671,74 @@ mod tests {
 
     #[test]
     fn a_plain_segment_gives_back_the_files_it_holds() {
-        let m = members(Borg.extract(PLAIN, "data/0/2").expect("a segment is ours"));
-        let names: Vec<&str> = m.iter().map(|(n, _)| n.as_str()).collect();
-        assert!(
-            names.contains(&"data/factura.txt") && names.contains(&"data/nota.txt"),
-            "the two files of the backup are missing: {names:?}"
-        );
-        let factura = m
-            .iter()
-            .find(|(n, _)| n == "data/factura.txt")
-            .map(|(_, b)| b.clone())
-            .expect("factura.txt");
-        assert_eq!(factura, b"conteudo de teste\r\n");
-        let nota = m
-            .iter()
-            .find(|(n, _)| n == "data/nota.txt")
-            .map(|(_, b)| b.clone())
-            .expect("nota.txt");
-        assert_eq!(nota, b"segunda linha\r\n");
+        crate::budget::testing::locked(|| {
+            let m = members(Borg.extract(PLAIN, "data/0/2").expect("a segment is ours"));
+            let names: Vec<&str> = m.iter().map(|(n, _)| n.as_str()).collect();
+            assert!(
+                names.contains(&"data/factura.txt") && names.contains(&"data/nota.txt"),
+                "the two files of the backup are missing: {names:?}"
+            );
+            let factura = m
+                .iter()
+                .find(|(n, _)| n == "data/factura.txt")
+                .map(|(_, b)| b.clone())
+                .expect("factura.txt");
+            assert_eq!(factura, b"conteudo de teste\r\n");
+            let nota = m
+                .iter()
+                .find(|(n, _)| n == "data/nota.txt")
+                .map(|(_, b)| b.clone())
+                .expect("nota.txt");
+            assert_eq!(nota, b"segunda linha\r\n");
+        })
     }
 
     #[test]
     fn the_structure_of_the_segment_names_the_archive_and_its_files() {
-        let m = members(Borg.extract(PLAIN, "data/0/2").expect("a segment is ours"));
-        let structure = m
-            .iter()
-            .find(|(n, _)| n == STRUCTURE_MEMBER)
-            .map(|(_, b)| String::from_utf8_lossy(b).into_owned())
-            .expect("the structure");
-        assert!(structure.contains("archive: me"), "{structure}");
-        assert!(structure.contains("data/factura.txt"), "{structure}");
-        assert!(structure.contains("19 bytes"), "{structure}");
-        assert!(structure.contains("data/nota.txt"), "{structure}");
+        crate::budget::testing::locked(|| {
+            let m = members(Borg.extract(PLAIN, "data/0/2").expect("a segment is ours"));
+            let structure = m
+                .iter()
+                .find(|(n, _)| n == STRUCTURE_MEMBER)
+                .map(|(_, b)| String::from_utf8_lossy(b).into_owned())
+                .expect("the structure");
+            assert!(structure.contains("archive: me"), "{structure}");
+            assert!(structure.contains("data/factura.txt"), "{structure}");
+            assert!(structure.contains("19 bytes"), "{structure}");
+            assert!(structure.contains("data/nota.txt"), "{structure}");
+        })
     }
 
     #[test]
     fn the_repository_manifest_names_the_archives_it_holds() {
-        let m = members(
-            Borg.extract(MANIFEST, "data/0/0")
-                .expect("a manifest is ours"),
-        );
-        let structure = m
-            .iter()
-            .find(|(n, _)| n == STRUCTURE_MEMBER)
-            .map(|(_, b)| String::from_utf8_lossy(b).into_owned())
-            .expect("the structure");
-        assert!(structure.contains("repository manifest"), "{structure}");
-        assert!(structure.contains("me"), "{structure}");
+        crate::budget::testing::locked(|| {
+            let m = members(
+                Borg.extract(MANIFEST, "data/0/0")
+                    .expect("a manifest is ours"),
+            );
+            let structure = m
+                .iter()
+                .find(|(n, _)| n == STRUCTURE_MEMBER)
+                .map(|(_, b)| String::from_utf8_lossy(b).into_owned())
+                .expect("the structure");
+            assert!(structure.contains("repository manifest"), "{structure}");
+            assert!(structure.contains("me"), "{structure}");
+        })
     }
 
     #[test]
     fn an_encrypted_segment_says_why_it_cannot_read_the_rest() {
-        let out = text(
-            Borg.extract(ENCRYPTED, "data/0/2")
-                .expect("a segment is ours"),
-        );
-        assert!(out.contains("encrypted"), "{out}");
-        assert!(
-            out.contains("[rgx: borg:") && out.contains("repository key"),
-            "the note must name the blocker: {out}"
-        );
+        crate::budget::testing::locked(|| {
+            let out = text(
+                Borg.extract(ENCRYPTED, "data/0/2")
+                    .expect("a segment is ours"),
+            );
+            assert!(out.contains("encrypted"), "{out}");
+            assert!(
+                out.contains("[rgx: borg:") && out.contains("repository key"),
+                "the note must name the blocker: {out}"
+            );
+        })
     }
 
     #[test]
@@ -762,44 +770,51 @@ mod tests {
             200,
             "borg",
             |d| {
-                let _ = Borg.extract(d, "data/0/2");
+                // The closure runs on fuzzkit's worker thread, so the lock is taken here.
+                crate::budget::testing::locked(|| {
+                    let _ = Borg.extract(d, "data/0/2");
+                });
             },
         );
     }
 
     #[test]
     fn a_file_whose_chunks_are_elsewhere_is_said_to_be_elsewhere() {
-        let m = members(
-            Borg.extract(PLAIN_NO_CHUNKS, "data/0/2")
-                .expect("a segment is ours"),
-        );
-        let structure = m
-            .iter()
-            .find(|(n, _)| n == STRUCTURE_MEMBER)
-            .map(|(_, b)| String::from_utf8_lossy(b).into_owned())
-            .expect("the structure");
-        assert!(structure.contains("data/factura.txt"), "{structure}");
-        assert!(
-            structure.contains("chunks are in another segment"),
-            "{structure}"
-        );
-        let names: Vec<&str> = m.iter().map(|(n, _)| n.as_str()).collect();
-        assert!(
-            !names.contains(&"data/factura.txt") && !names.contains(&"data/nota.txt"),
-            "the files are not here: {names:?}"
-        );
+        crate::budget::testing::locked(|| {
+            let m = members(
+                Borg.extract(PLAIN_NO_CHUNKS, "data/0/2")
+                    .expect("a segment is ours"),
+            );
+            let structure = m
+                .iter()
+                .find(|(n, _)| n == STRUCTURE_MEMBER)
+                .map(|(_, b)| String::from_utf8_lossy(b).into_owned())
+                .expect("the structure");
+            assert!(structure.contains("data/factura.txt"), "{structure}");
+            assert!(
+                structure.contains("chunks are in another segment"),
+                "{structure}"
+            );
+            let names: Vec<&str> = m.iter().map(|(n, _)| n.as_str()).collect();
+            assert!(
+                !names.contains(&"data/factura.txt") && !names.contains(&"data/nota.txt"),
+                "the files are not here: {names:?}"
+            );
+        })
     }
 
     #[test]
     fn extract_stream_halts_after_first_member() {
-        let mut seen = Vec::new();
-        Borg.extract_stream(PLAIN, "data/0/2", &mut |outcome| {
-            if let Outcome::Members(m) = outcome {
-                seen.extend(m.into_iter().map(|(n, _)| n));
-            }
-            false
+        crate::budget::testing::locked(|| {
+            let mut seen = Vec::new();
+            Borg.extract_stream(PLAIN, "data/0/2", &mut |outcome| {
+                if let Outcome::Members(m) = outcome {
+                    seen.extend(m.into_iter().map(|(n, _)| n));
+                }
+                false
+            })
+            .expect("borg stream");
+            assert_eq!(seen.len(), 1);
         })
-        .expect("borg stream");
-        assert_eq!(seen.len(), 1);
     }
 }

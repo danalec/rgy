@@ -674,16 +674,33 @@ pub fn run_facts(path: &str, opts: &rgy_cli::Opts) -> Result<(), String> {
                 .map_err(|e| format!("cannot read '{}': {e}", index_path.display()))?;
             let fidx = FactsIndex::from_jsonl(&text)?;
             let total_rows = fidx.records.len();
-            let headers: Vec<rgx_core::facts_index::RecordHeader> = fidx
-                .records
-                .into_iter()
-                .filter(|r| parsed_filter.as_ref().is_none_or(|f| f.matches(&r.facts)))
-                .map(|r| rgx_core::facts_index::RecordHeader {
-                    path: r.path,
-                    size: r.size,
-                    mtime: r.mtime,
-                })
-                .collect();
+            let headers: Vec<rgx_core::facts_index::RecordHeader> = match parsed_filter.as_ref() {
+                None => fidx
+                    .records
+                    .into_iter()
+                    .map(|r| rgx_core::facts_index::RecordHeader {
+                        path: r.path,
+                        size: r.size,
+                        mtime: r.mtime,
+                    })
+                    .collect(),
+                Some(f) => {
+                    let tape = f.compile_bitmask_tape();
+                    let mut mask = Vec::new();
+                    let hits = fidx.filter_mask_tape(&tape, &mut mask);
+                    let mut out = Vec::with_capacity(hits);
+                    for (idx, r) in fidx.records.into_iter().enumerate() {
+                        if ((mask[idx >> 6] >> (idx & 63)) & 1) != 0 {
+                            out.push(rgx_core::facts_index::RecordHeader {
+                                path: r.path,
+                                size: r.size,
+                                mtime: r.mtime,
+                            });
+                        }
+                    }
+                    out
+                }
+            };
             let stats = VenturiFactsStats {
                 total_rows,
                 candidate_rows: headers.len(),
@@ -733,11 +750,21 @@ pub fn run_facts(path: &str, opts: &rgy_cli::Opts) -> Result<(), String> {
                 .map_err(|e| format!("cannot read '{}': {e}", index_path.display()))?;
             let fidx = FactsIndex::from_jsonl(&text)?;
             let total_rows = fidx.records.len();
-            let matched: Vec<FactsRecord> = fidx
-                .records
-                .into_iter()
-                .filter(|r| parsed_filter.as_ref().is_none_or(|f| f.matches(&r.facts)))
-                .collect();
+            let matched: Vec<FactsRecord> = match parsed_filter.as_ref() {
+                None => fidx.records,
+                Some(f) => {
+                    let tape = f.compile_bitmask_tape();
+                    let mut mask = Vec::new();
+                    let hits = fidx.filter_mask_tape(&tape, &mut mask);
+                    let mut out = Vec::with_capacity(hits);
+                    for (idx, r) in fidx.records.into_iter().enumerate() {
+                        if ((mask[idx >> 6] >> (idx & 63)) & 1) != 0 {
+                            out.push(r);
+                        }
+                    }
+                    out
+                }
+            };
             let stats = VenturiFactsStats {
                 total_rows,
                 candidate_rows: matched.len(),

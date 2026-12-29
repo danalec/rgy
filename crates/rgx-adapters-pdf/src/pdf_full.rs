@@ -2884,7 +2884,7 @@ impl PdfDocument<'_> {
         for (name, font_ref) in fonts {
             if let PdfObject::Ref(fnum, _) = &font_ref {
                 if let Some(cached) = self.font_cache.borrow().get(fnum).cloned() {
-                    map.insert(name.clone(), cached);
+                    map.insert(name, cached);
                     continue;
                 }
                 if let Some(font_obj) = self.deref(&font_ref)
@@ -2892,12 +2892,12 @@ impl PdfDocument<'_> {
                 {
                     let dec = Rc::new(FontDecoder::build(self, fd));
                     self.font_cache.borrow_mut().insert(*fnum, Rc::clone(&dec));
-                    map.insert(name.clone(), dec);
+                    map.insert(name, dec);
                 }
             } else if let Some(font_obj) = self.deref(&font_ref)
                 && let Some(fd) = font_obj.as_dict()
             {
-                map.insert(name.clone(), Rc::new(FontDecoder::build(self, fd)));
+                map.insert(name, Rc::new(FontDecoder::build(self, fd)));
             }
         }
         map
