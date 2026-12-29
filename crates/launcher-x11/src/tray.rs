@@ -101,31 +101,36 @@ fn is_wayland() -> bool {
 }
 
 impl Tray {
-    /// Register a tray icon, preferring StatusNotifierItem on Wayland and
-    /// XEmbed on X11, falling back to the other when the preferred host is
-    /// absent.
+    /// Register a tray icon, preferring `StatusNotifierItem` over D-Bus on both
+    /// Wayland and X11 (required by KDE Plasma, COSMIC, XFCE, LXQt, and GNOME
+    /// AppIndicator; avoids KDE X11's `xembedsniproxy` blank-window trap),
+    /// falling back to XEmbed when no SNI watcher is running on X11, or keeping
+    /// a deferred SNI watcher subscription when starting before `plasmashell`/`kded6`.
     pub fn new(text: &Text) -> Result<Tray, String> {
-        if is_wayland() {
-            match sni::SniTray::new(text) {
-                Ok(sni_tray) => {
-                    return Ok(Tray {
-                        backend: Backend::Sni(Box::new(sni_tray)),
-                        tip: text.tray_tip.to_string(),
-                    });
+        match sni::SniTray::connect(text, true) {
+            Ok(sni_tray) if sni_tray.is_registered() => Ok(Tray {
+                backend: Backend::Sni(Box::new(sni_tray)),
+                tip: text.tray_tip.to_string(),
+            }),
+            Ok(deferred_sni) => {
+                if !is_wayland()
+                    && let Ok(xembed) = Self::new_xembed(text)
+                {
+                    return Ok(xembed);
                 }
-                Err(sni_err) => {
-                    return Self::new_xembed(text).map_err(|_| sni_err);
-                }
-            }
-        }
-        match Self::new_xembed(text) {
-            Ok(tray) => Ok(tray),
-            Err(x_err) => sni::SniTray::new(text)
-                .map(|sni_tray| Tray {
-                    backend: Backend::Sni(Box::new(sni_tray)),
+                Ok(Tray {
+                    backend: Backend::Sni(Box::new(deferred_sni)),
                     tip: text.tray_tip.to_string(),
                 })
-                .map_err(|_| x_err),
+            }
+            Err(sni_err) => {
+                if !is_wayland()
+                    && let Ok(xembed) = Self::new_xembed(text)
+                {
+                    return Ok(xembed);
+                }
+                Err(sni_err)
+            }
         }
     }
 
@@ -175,6 +180,7 @@ impl Tray {
         let mut ev = x::XEvent::default();
         x::set_client_message(&mut ev, owner, opcode, 32, &data);
         unsafe {
+            x::XMapRaised(display, icon);
             x::XSendEvent(display, owner, 0, 0, &mut ev);
             x::XFlush(display);
         }
@@ -276,6 +282,25 @@ impl Drop for Tray {
             TRAY_WINDOW.store(0, Ordering::Release);
         }
     }
+}
+
+/// Redraw the XEmbed tray icon when the tray host maps and exposes it.
+pub(crate) fn on_expose(ev: &x::XEvent) -> bool {
+    if x::ev_type(ev) != x::Expose {
+        return false;
+    }
+    let icon = TRAY_WINDOW.load(Ordering::Acquire);
+    if icon == 0 || x::ev_window(ev) != icon {
+        return false;
+    }
+    let display = runtime::display();
+    if !display.is_null() {
+        draw_icon(display, icon);
+        unsafe {
+            x::XFlush(display);
+        }
+    }
+    true
 }
 
 /// Dispatch XEmbed tray icon button clicks (left = Show, right = popup menu).

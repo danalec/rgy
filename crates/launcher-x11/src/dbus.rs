@@ -28,20 +28,11 @@ const FIELD_DESTINATION: u8 = 6;
 const FIELD_SENDER: u8 = 7;
 const FIELD_SIGNATURE: u8 = 8;
 
-const RX_CAP: usize = 4096;
-/// Large enough for a `GetAll` carrying the three icon sizes, the tooltip
-/// and every property, with no allocation at the reply site.
-///
-/// The icons are the bulk of it, and they are in it twice: the three
-/// sizes are `IconPixmap`, and `ToolTip` carries a copy of its own. The
-/// size is not a guess — a reply that does not fit is not sent, and the
-/// tray takes its own refusal for a dead bus — so it is read from the
-/// reply itself: [`send_room`] is what the test measures the widest
-/// language's reply against. MEASURED on the CachyOS box on 2026-12-25:
-/// 17,408 bytes in English and 17,510 in the widest of the 126 languages
-/// the product speaks, against the 16,384 this buffer used to have. The
-/// room left over is for the words, which grow when a language does.
-const TX_CAP: usize = 24576;
+const RX_CAP: usize = 16384;
+/// Large enough for a `GetAll` carrying all five KDE/freedesktop icon sizes
+/// (`16`, `22`, `24`, `32`, `48`), the tooltip icons, and every property in
+/// every language without allocation at the reply site.
+const TX_CAP: usize = 49152;
 /// How long the bus has to answer — the handshake's line, a method's
 /// reply — or to take what is written to it.
 ///
@@ -1498,6 +1489,20 @@ impl Connection {
         Err(last_error)
     }
 
+    /// Inert placeholder swapped temporarily while dispatching re-entrant D-Bus callbacks.
+    pub(crate) const fn over_borrowed_placeholder() -> Connection {
+        Connection {
+            fd: -1,
+            rx: [0; RX_CAP],
+            rx_len: 0,
+            pending: [0; RX_CAP],
+            pending_len: 0,
+            tx: [0; TX_CAP],
+            serial: 0,
+            dead: true,
+        }
+    }
+
     /// A connection over a descriptor the test already owns — one end of a
     /// socket pair, with the bus's handshake left out. The pair is the
     /// test's to make not to wait, as a connected socket is: it is made
@@ -1595,14 +1600,58 @@ impl Connection {
         Ok(unique)
     }
 
-    /// Register this connection's StatusNotifierItem with the watcher.
-    pub fn register_status_notifier_item(
+    /// Request ownership of a well-known D-Bus service name (e.g. `org.kde.StatusNotifierItem-<pid>-1`).
+    pub fn request_name(&mut self, name: &str, flags: u32) -> Result<u32, Error> {
+        let serial = self.next_serial();
+        let len = encode_method_call(
+            &mut self.tx,
+            serial,
+            "org.freedesktop.DBus",
+            "/org/freedesktop/DBus",
+            "org.freedesktop.DBus",
+            "RequestName",
+            "su",
+            |encoder| {
+                encoder.string(name);
+                encoder.u32(flags);
+            },
+        )?;
+        self.send_encoded(len)?;
+        let mut scratch = [0u8; 256];
+        let reply_len = self.wait_for_reply(serial, &mut scratch)?;
+        let Some((message, _)) = parse_message(&scratch[..reply_len])? else {
+            return Err(Error::new("the bus sent an incomplete RequestName reply"));
+        };
+        message.reader().u32()
+    }
+
+    /// Subscribe to matching D-Bus signals via `org.freedesktop.DBus.AddMatch`.
+    pub fn add_match(&mut self, rule: &str) -> Result<(), Error> {
+        let serial = self.next_serial();
+        let len = encode_method_call(
+            &mut self.tx,
+            serial,
+            "org.freedesktop.DBus",
+            "/org/freedesktop/DBus",
+            "org.freedesktop.DBus",
+            "AddMatch",
+            "s",
+            |encoder| encoder.string(rule),
+        )?;
+        self.send_encoded(len)?;
+        let mut scratch = [0u8; 256];
+        let _ = self.wait_for_reply(serial, &mut scratch)?;
+        Ok(())
+    }
+
+    /// Send `RegisterStatusNotifierItem` without blocking for the reply (used on watcher restarts).
+    pub fn send_register_status_notifier_item(
         &mut self,
         watcher: &str,
         watcher_path: &str,
         watcher_interface: &str,
         service: &str,
-    ) -> Result<(), Error> {
+    ) -> Result<u32, Error> {
         let serial = self.next_serial();
         let len = encode_method_call(
             &mut self.tx,
@@ -1615,12 +1664,40 @@ impl Connection {
             |encoder| encoder.string(service),
         )?;
         self.send_encoded(len)?;
+        Ok(serial)
+    }
+
+    /// Register this connection's StatusNotifierItem with the watcher, invoking `on_call`
+    /// immediately for any incoming `METHOD_CALL` the watcher makes before returning.
+    pub fn register_status_notifier_item_with(
+        &mut self,
+        watcher: &str,
+        watcher_path: &str,
+        watcher_interface: &str,
+        service: &str,
+        on_call: impl FnMut(&mut Connection, &[u8]),
+    ) -> Result<(), Error> {
+        let serial = self.send_register_status_notifier_item(
+            watcher,
+            watcher_path,
+            watcher_interface,
+            service,
+        )?;
         let mut scratch = [0u8; 256];
-        let _ = self.wait_for_reply(serial, &mut scratch)?;
+        let _ = self.wait_for_reply_with(serial, &mut scratch, Some(on_call))?;
         Ok(())
     }
 
     fn wait_for_reply(&mut self, serial: u32, out: &mut [u8]) -> Result<usize, Error> {
+        self.wait_for_reply_with::<fn(&mut Connection, &[u8])>(serial, out, None)
+    }
+
+    fn wait_for_reply_with<F: FnMut(&mut Connection, &[u8])>(
+        &mut self,
+        serial: u32,
+        out: &mut [u8],
+        mut on_call: Option<F>,
+    ) -> Result<usize, Error> {
         let deadline = deadline_in(WAIT_MS);
         loop {
             if self.rx_len > 0 {
@@ -1644,7 +1721,19 @@ impl Connection {
                             }
                             return Ok(used);
                         }
-                        if kind == METHOD_CALL
+                        if kind == METHOD_CALL {
+                            if let Some(handler) = on_call.as_mut() {
+                                let mut call_buf = [0u8; RX_CAP];
+                                call_buf[..used].copy_from_slice(&self.rx[..used]);
+                                self.drain_rx(used);
+                                handler(self, &call_buf[..used]);
+                                continue;
+                            } else if self.pending_len.saturating_add(used) <= self.pending.len() {
+                                self.pending[self.pending_len..self.pending_len + used]
+                                    .copy_from_slice(&self.rx[..used]);
+                                self.pending_len += used;
+                            }
+                        } else if kind == SIGNAL
                             && self.pending_len.saturating_add(used) <= self.pending.len()
                         {
                             self.pending[self.pending_len..self.pending_len + used]
@@ -1811,7 +1900,10 @@ impl Connection {
     }
 
     /// Read one chunk from the socket into the receive buffer.
-    pub fn read_chunk(&mut self) -> Result<(), Error> {
+    ///
+    /// Returns `Ok(true)` when bytes were read, `Ok(false)` when the non-blocking
+    /// socket has nothing more ready right now (`EAGAIN`/`EINTR`).
+    pub fn read_chunk(&mut self) -> Result<bool, Error> {
         if self.dead {
             return Err(Error::new("the D-Bus connection is closed"));
         }
@@ -1833,7 +1925,7 @@ impl Connection {
             // in between" are answers the loop that polled gets to ask
             // again; neither is the bus going away.
             if error == x::EAGAIN || error == x::EINTR {
-                return Ok(());
+                return Ok(false);
             }
         }
         if read <= 0 {
@@ -1841,7 +1933,7 @@ impl Connection {
             return Err(Error::new("the D-Bus connection closed"));
         }
         self.rx_len += read as usize;
-        Ok(())
+        Ok(true)
     }
 
     /// Take the next complete message into `out` without interpreting it.

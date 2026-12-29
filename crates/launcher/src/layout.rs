@@ -155,6 +155,8 @@ pub struct Layout {
     pub resize_edge: u32,
     /// How many rows the settings panel draws, in the model's units.
     pub panel: u32,
+    /// Signed pixel delta applied to the CAS pane height when the bottom plot bar is dragged or expanded.
+    pub plot_extra: i32,
 }
 
 impl Default for Layout {
@@ -179,6 +181,7 @@ impl Default for Layout {
             new_tab_gap: NEW_TAB_GAP,
             resize_edge: RESIZE_EDGE,
             panel: 0,
+            plot_extra: 0,
         }
     }
 }
@@ -188,6 +191,8 @@ pub const PLOT_MIN_HEIGHT: u32 = 64;
 pub const PLOT_DEFAULT_MAX_HEIGHT: u32 = 150;
 pub const PLOT_EXPANDED_HEIGHT: u32 = 320;
 pub const PLOT_MAX_HEIGHT: u32 = 480;
+/// Logical height of the bottom resize grip strip beneath the CAS plot.
+pub const PLOT_GRIP_HEIGHT: u32 = 10;
 const PLOT_MIN_BODY_HEIGHT: u32 = 54;
 
 /// The plot's canvas as the picture last painted it: its size in device pixels and the scale, in per cent, it was drawn at.
@@ -203,6 +208,30 @@ impl PlotCanvasSize {
     pub fn stroke_scale(&self) -> f32 {
         (self.scale as f32 / 100.0).clamp(1.0, 2.5)
     }
+}
+
+/// Signed height delta (logical units) relative to the default plot height inside `base_body_h`.
+///
+/// Adding this delta directly to [`Layout::plot_extra`] keeps the CAS sheet body height above
+/// the plot completely stationary while the bottom resize bar moves 1:1 with the pointer.
+pub fn calc_plot_delta_height(
+    base_body_h: u32,
+    has_plot: bool,
+    expanded: bool,
+    custom_h: u16,
+) -> i32 {
+    if !has_plot || base_body_h < 120 {
+        return 0;
+    }
+    let baseline = calc_plot_height(base_body_h, true, false, 0) as i32;
+    let target = if custom_h > 0 {
+        u32::from(custom_h).clamp(PLOT_MIN_HEIGHT, PLOT_MAX_HEIGHT) as i32
+    } else if expanded {
+        PLOT_EXPANDED_HEIGHT as i32
+    } else {
+        baseline
+    };
+    target - baseline
 }
 
 /// Extra pane height requested by an expanded or dragged CAS plot.
@@ -286,6 +315,11 @@ impl Layout {
             new_tab_gap: device_pixels(self.new_tab_gap, scale),
             resize_edge: device_pixels(self.resize_edge, scale),
             panel: self.panel,
+            plot_extra: if self.plot_extra >= 0 {
+                device_pixels(self.plot_extra as u32, scale) as i32
+            } else {
+                -(device_pixels(self.plot_extra.unsigned_abs(), scale) as i32)
+            },
         }
     }
 
@@ -296,8 +330,10 @@ impl Layout {
 
     /// The height the list has, in the model's units.
     pub fn list_height(&self) -> u32 {
-        (self.rows * self.row_height)
-            .max(self.preview_height())
+        let rows_h = self.rows * self.row_height;
+        let base = rows_h.max(self.preview_height());
+        base.saturating_add_signed(self.plot_extra)
+            .max(rows_h)
             .max(self.panel_height())
     }
 
@@ -1018,5 +1054,41 @@ mod tests {
         assert_eq!(clamped_low, PLOT_MIN_HEIGHT);
         let clamped_high = calc_plot_height(600, true, false, 999);
         assert_eq!(clamped_high, PLOT_MAX_HEIGHT);
+    }
+
+    #[test]
+    fn calc_plot_delta_height_keeps_sheet_body_stationary_across_bottom_bar_drags() {
+        let base_layout = Layout {
+            preview: 11,
+            ..Layout::default()
+        };
+        let footer_h = base_layout.preview_line_height + 6;
+        let base_body_h = base_layout
+            .preview_height()
+            .saturating_sub(base_layout.preview_header_height + footer_h);
+        let baseline_plot = calc_plot_height(base_body_h, true, false, 0);
+        let baseline_sheet_body = base_body_h - baseline_plot;
+
+        for custom_h in [
+            PLOT_MIN_HEIGHT as u16,
+            90,
+            140,
+            220,
+            360,
+            PLOT_MAX_HEIGHT as u16,
+        ] {
+            let mut l = base_layout;
+            l.plot_extra = calc_plot_delta_height(base_body_h, true, false, custom_h);
+            let total_body_h = l
+                .list_height()
+                .saturating_sub(l.preview_header_height + footer_h);
+            let actual_plot = calc_plot_height(total_body_h, true, false, custom_h);
+            assert_eq!(actual_plot, u32::from(custom_h));
+            assert_eq!(
+                total_body_h - actual_plot,
+                baseline_sheet_body,
+                "sheet text body above plot must not bounce when dragging bottom bar to {custom_h}"
+            );
+        }
     }
 }

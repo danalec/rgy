@@ -507,15 +507,7 @@ pub(crate) fn model_of(view: &View) -> Layout {
     let row_count = if split {
         (view.rows.len() as u32).max(8)
     } else if calc_split {
-        let extra = view.calc_pane.as_ref().map_or(0, |pane| {
-            rgy_launcher::layout::calc_plot_extra_height(
-                pane.plot.is_some(),
-                pane.plot_expanded,
-                pane.plot_height,
-            )
-        });
-        let extra_rows = extra.div_ceil(Layout::default().row_height.max(1));
-        (view.rows.len() as u32).max(6).saturating_add(extra_rows)
+        (view.rows.len() as u32).max(6)
     } else if view.calc_banner.is_some() && view.rows.is_empty() && panel_of(view).is_none() {
         1u32
     } else {
@@ -524,22 +516,58 @@ pub(crate) fn model_of(view: &View) -> Layout {
     let mut model = Layout::with_rows(row_count)
         .with_width(width)
         .with_input_lines(rgy_launcher::layout::input_lines_of(&view.query));
-    if let Some(pane) = &view.calc_pane
+    if calc_split
+        && let Some(pane) = &view.calc_pane
+        && pane.plot.is_some()
+    {
+        let has_footer = !pane.footer.is_empty()
+            || pane
+                .signature_hint
+                .as_deref()
+                .is_some_and(|s| !s.is_empty());
+        let footer_h = if has_footer {
+            model.preview_line_height + 6
+        } else {
+            6
+        };
+        let base_body_h = (model.rows * model.row_height)
+            .saturating_sub(model.preview_header_height.saturating_add(footer_h));
+        model.plot_extra = rgy_launcher::layout::calc_plot_delta_height(
+            base_body_h,
+            true,
+            pane.plot_expanded,
+            pane.plot_height,
+        )
+        .max(0);
+    } else if let Some(pane) = &view.calc_pane
         && panel_of(view).is_none()
         && !calc_split
     {
         let base = (pane.lines.len() as u32 + 2).clamp(6, 16);
-        model.preview = if pane.plot.is_some() {
-            let extra = rgy_launcher::layout::calc_plot_extra_height(
+        if pane.plot.is_some() {
+            model.preview = base.max(11);
+            let has_footer = !pane.footer.is_empty()
+                || pane
+                    .signature_hint
+                    .as_deref()
+                    .is_some_and(|s| !s.is_empty());
+            let footer_h = if has_footer {
+                model.preview_line_height + 6
+            } else {
+                6
+            };
+            let base_body_h = model
+                .preview_height()
+                .saturating_sub(model.preview_header_height.saturating_add(footer_h));
+            model.plot_extra = rgy_launcher::layout::calc_plot_delta_height(
+                base_body_h,
                 true,
                 pane.plot_expanded,
                 pane.plot_height,
             );
-            let extra_lines = extra.div_ceil(model.preview_line_height.max(1));
-            base.max(11).saturating_add(extra_lines)
         } else {
-            base
-        };
+            model.preview = base;
+        }
     } else if let Some(preview) = &view.preview
         && !split
         && !calc_split
@@ -644,6 +672,7 @@ pub struct Field {
     pub(crate) calc_plot_divider_y: Option<i32>,
     pub(crate) calc_plot_left: i32,
     pub(crate) calc_plot_width: i32,
+    pub(crate) calc_plot_top: i32,
     pub(crate) calc_plot_bottom: i32,
     pub(crate) calc_plot_canvas_rect: Option<Rect>,
     pub(crate) calc_scrollbar_rect: Option<Rect>,
@@ -2671,18 +2700,14 @@ fn draw_calc_pane(
     {
         let plot_top = body_top + body_h;
         let plot_bottom = plot_top + plot_h;
-        field.calc_plot_divider_y = Some(plot_top);
+        let grip_h = px(scale, rgy_launcher::layout::PLOT_GRIP_HEIGHT as i32).max(8);
+        let div_y = plot_bottom - grip_h / 2;
+        field.calc_plot_top = plot_top;
+        field.calc_plot_bottom = plot_bottom;
+        field.calc_plot_divider_y = Some(div_y);
         field.calc_plot_left = box_left;
         field.calc_plot_width = width;
-        field.calc_plot_bottom = plot_bottom;
-        let div_hot = overlay.hover_point.is_some_and(|(hx, hy)| {
-            hx >= box_left && hx < box_left + width && (hy - plot_top).abs() <= px(scale, 4).max(4)
-        });
-        if div_hot {
-            fill(hdc, box_left, plot_top - 1, width, 2, colours.accent);
-        } else {
-            fill(hdc, box_left, plot_top, width, 1, colours.border);
-        }
+        fill(hdc, box_left, plot_top, width, 1, colours.border);
         let legend_h = if plot.kind != rgy_launcher::CalcPlotKind::Surface3D
             && !plot.series.is_empty()
             || pane.plot_backend.is_some()
@@ -2704,7 +2729,7 @@ fn draw_calc_pane(
         let px0 = box_left + pad_in + tick_l;
         let py0 = plot_top + px(scale, 4) + legend_h;
         let pw = (width - pad_in * 2 - tick_l - px(scale, 4)).max(24);
-        let ph = (plot_h - px(scale, 8) - legend_h - tick_b).max(20);
+        let ph = (plot_h - px(scale, 6) - legend_h - tick_b - grip_h).max(20);
         field.calc_plot_canvas_rect = Some(Rect {
             left: px0,
             top: py0,
@@ -2895,6 +2920,32 @@ fn draw_calc_pane(
                     (pw - 8).max(1),
                 );
             }
+        }
+
+        // Bottom resize grip bar below the plot (drag down to expand, drag up to shrink).
+        let tol = px(scale, 5).max(5);
+        let div_hot = overlay.hover_point.is_some_and(|(hx, hy)| {
+            hx >= box_left && hx < box_left + width && (hy - div_y).abs() <= tol
+        });
+        let cx = box_left + width / 2;
+        if div_hot {
+            let strip_col = blend_bgr(colours.backdrop, colours.accent, 14, 100);
+            fill(
+                hdc,
+                box_left + 1,
+                plot_bottom - grip_h,
+                (width - 2).max(1),
+                grip_h,
+                strip_col,
+            );
+            let gw = px(scale, 38).min((width - 16).max(12));
+            let gh = px(scale, 2).max(2);
+            fill(hdc, cx - gw / 2, div_y - gh, gw, gh, colours.accent);
+            fill(hdc, cx - gw / 2, div_y + 1, gw, gh, colours.accent);
+        } else {
+            let gw = px(scale, 28).min((width - 16).max(10));
+            fill(hdc, cx - gw / 2, div_y - 2, gw, 1, colours.dim);
+            fill(hdc, cx - gw / 2, div_y + 1, gw, 1, colours.dim);
         }
     }
 

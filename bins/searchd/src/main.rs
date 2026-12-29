@@ -5893,13 +5893,14 @@ mod tests {
     #[test]
     fn serve_uds_answers_then_hibernates_on_idle_timeout() {
         use std::io::{BufRead, Write};
-        let dir = std::env::temp_dir().join(format!(
-            "rgy-searchd-idle-{}-{}",
+        let dir = std::path::PathBuf::from("/tmp").join(format!(
+            "rgy-sd1-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap()
                 .as_nanos()
+                % 1_000_000
         ));
         std::fs::create_dir_all(&dir).unwrap();
         let sock = dir.join("d.sock");
@@ -5949,13 +5950,14 @@ mod tests {
     #[test]
     fn serve_uds_resets_idle_timer_across_multiple_queries_then_hibernates() {
         use std::io::{BufRead, Write};
-        let dir = std::env::temp_dir().join(format!(
-            "rgy-searchd-idle-reset-{}-{}",
+        let dir = std::path::PathBuf::from("/tmp").join(format!(
+            "rgy-sd2-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap()
                 .as_nanos()
+                % 1_000_000
         ));
         std::fs::create_dir_all(&dir).unwrap();
         let sock = dir.join("d.sock");

@@ -276,6 +276,7 @@ pub const HTCAPTION: LRESULT = 2;
 pub const IDC_SIZEALL: *const u16 = 32646 as *const u16;
 pub const IDC_IBEAM: *const u16 = 32513 as *const u16;
 pub const IDC_SIZEWE: *const u16 = 32644 as *const u16;
+pub const IDC_SIZENS: *const u16 = 32645 as *const u16;
 pub const MK_LBUTTON: usize = 0x0001;
 pub const MK_CONTROL: usize = 0x0008;
 pub const EDD_GET_DEVICE_INTERFACE_NAME: DWORD = 0x0000_0001;

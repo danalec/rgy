@@ -11769,35 +11769,82 @@ fn is_split_active(state: &State) -> bool {
         && state.app.layout().width >= 560
 }
 
+fn calc_sheet_has_footer(state: &State, sheet: &rgy_launcher::CalcSheet) -> bool {
+    if !sheet.summary.is_empty() {
+        return true;
+    }
+    if !state.calc_results_focused
+        && rgy_launcher::cas_signature_hint(state.app.query().text(), state.app.query().caret())
+            .is_some()
+    {
+        return true;
+    }
+    let (text, caret) = if state.calc_results_focused {
+        (
+            state.calc_results_box.text(),
+            state.calc_results_box.caret(),
+        )
+    } else {
+        (state.app.query().text(), state.app.query().caret())
+    };
+    let q_lines = rgy_launcher::query::split_lines(text);
+    let (active_line, _) = rgy_launcher::query::caret_line_col(&q_lines, caret);
+    sheet
+        .diagnostics
+        .get(active_line)
+        .and_then(|d| d.as_deref())
+        .is_some_and(|s| !s.is_empty())
+}
+
 /// Geometry adjusted for inline calculator banners and side-by-side split previews.
 fn paint_layout(state: &State) -> rgy_launcher::Layout {
     let mut layout = state.app.layout();
     if is_calc_split_active(state) && layout.panel == 0 {
         layout.preview = 0;
-        let extra = active_calc_sheet(state).map_or(0, |s| {
-            rgy_launcher::layout::calc_plot_extra_height(
-                s.plot.is_some(),
+        layout.rows = layout.rows.max(6);
+        if let Some(sheet) = active_calc_sheet(state)
+            && sheet.plot.is_some()
+        {
+            let has_footer = calc_sheet_has_footer(state, &sheet);
+            let footer_h = if has_footer {
+                layout.preview_line_height + 6
+            } else {
+                6
+            };
+            let base_body_h = (layout.rows * layout.row_height)
+                .saturating_sub(layout.preview_header_height.saturating_add(footer_h));
+            layout.plot_extra = rgy_launcher::layout::calc_plot_delta_height(
+                base_body_h,
+                true,
                 state.calc_plot_expanded,
                 state.calc_plot_height,
             )
-        });
-        let extra_rows = extra.div_ceil(layout.row_height.max(1));
-        layout.rows = layout.rows.max(6).saturating_add(extra_rows);
+            .max(0);
+        }
     } else if let Some(sheet) = active_calc_sheet(state)
         && layout.panel == 0
     {
         let base = (sheet.lines.len() as u32 + 2).clamp(6, 16);
-        layout.preview = if sheet.plot.is_some() {
-            let extra = rgy_launcher::layout::calc_plot_extra_height(
+        if sheet.plot.is_some() {
+            layout.preview = base.max(11);
+            let has_footer = calc_sheet_has_footer(state, &sheet);
+            let footer_h = if has_footer {
+                layout.preview_line_height + 6
+            } else {
+                6
+            };
+            let base_body_h = layout
+                .preview_height()
+                .saturating_sub(layout.preview_header_height.saturating_add(footer_h));
+            layout.plot_extra = rgy_launcher::layout::calc_plot_delta_height(
+                base_body_h,
                 true,
                 state.calc_plot_expanded,
                 state.calc_plot_height,
             );
-            let extra_lines = extra.div_ceil(layout.preview_line_height.max(1));
-            base.max(11).saturating_add(extra_lines)
         } else {
-            base
-        };
+            layout.preview = base;
+        }
     } else if active_calc(state).is_some()
         && state.app.results().is_empty()
         && layout.panel == 0
@@ -17620,22 +17667,25 @@ mod tests {
             "expected preview >= 11, got {}",
             pl.preview
         );
-        let base_preview = pl.preview;
+        let base_height = pl.height();
         let _ = on_key(&mut state, Key::AltG);
         assert!(state.calc_plot_expanded);
-        assert!(paint_layout(&state).preview > base_preview);
+        assert!(paint_layout(&state).height() > base_height);
         let _ = on_mouse(&mut state, Mouse::CasPlotResize { height: 280 });
         assert_eq!(state.calc_plot_height, 280);
         assert!(state.calc_plot_expanded);
+        let h_280 = paint_layout(&state).height();
         let _ = on_mouse(&mut state, Mouse::CasPlotResize { height: 90 });
         assert_eq!(state.calc_plot_height, 90);
         assert!(!state.calc_plot_expanded);
+        let h_90 = paint_layout(&state).height();
+        assert_eq!(h_280 - h_90, 280 - 90, "1:1 pixel-exact resize delta");
         let _ = on_mouse(&mut state, Mouse::CasPlotExpandToggle);
         assert!(state.calc_plot_expanded);
         assert_eq!(state.calc_plot_height, 0);
         let _ = on_key(&mut state, Key::AltG);
         assert!(!state.calc_plot_expanded);
-        assert_eq!(paint_layout(&state).preview, base_preview);
+        assert_eq!(paint_layout(&state).height(), base_height);
         let total_body_h = pl
             .list_height()
             .saturating_sub(pl.preview_header_height + pl.preview_line_height + 6);

@@ -2038,6 +2038,8 @@ impl WlWindow {
                 self.hover_point = Some((x, y));
 
                 // Cursor feedback.
+                let prev_over_plot_div =
+                    prev.is_some_and(|(px, py)| self.renderer.calc_plot_divider_at(px, py));
                 let over_edge = self.renderer.resize_edge_at(x).is_some();
                 let over_plot_div = self.renderer.calc_plot_divider_at(x, y);
                 let over_btn = self.renderer.hover_new_tab_at(x, y)
@@ -2084,7 +2086,7 @@ impl WlWindow {
                     return;
                 }
                 if let Some((grab_y, start_h)) = self.dragging_calc_plot {
-                    let h = (i32::from(start_h) + (grab_y - y)).clamp(
+                    let h = (i32::from(start_h) + (y - grab_y)).clamp(
                         rgy_launcher::layout::PLOT_MIN_HEIGHT as i32,
                         rgy_launcher::layout::PLOT_MAX_HEIGHT as i32,
                     ) as u16;
@@ -2170,6 +2172,7 @@ impl WlWindow {
                     .is_some_and(|p| p.plot.is_some());
                 let need = (plot_active && prev.map(|(px, _)| px / 2) != Some(x / 2))
                     || over_btn
+                    || over_plot_div != prev_over_plot_div
                     || (self.view.hover_highlight
                         && (prev.map(|(_, py)| py / 4) != Some(y / 4) || prev.is_none()));
                 if need && self.visible {

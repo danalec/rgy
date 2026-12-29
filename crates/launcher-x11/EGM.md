@@ -146,7 +146,7 @@ filesystem socket in `/tmp` there.
 ## Side Effects
 - `[src/x.rs:XOpenDisplay]`, `[src/x.rs:XCreateWindow]`, `[src/x.rs:XGrabKey]`, `[src/x.rs:XSetSelectionOwner]` — hand-declared Xlib calls (from [src](./src/EGM.md)).
 - `[src/actions.rs:open]` — double-fork + `execvp` of `xdg-open`; `[src/actions.rs:copy_path]` takes the CLIPBOARD selection.
-- `[src/tray.rs:Tray::new]` — docks an XEmbed icon into the freedesktop system tray.
+- `[src/tray.rs:Tray::new]` — registers a `StatusNotifierItem` over D-Bus on both Wayland and X11 (with deferred watcher recovery and XEmbed fallback).
 - `[src/sole.rs:Sole::take]` — binds an abstract Unix socket on Linux, a filesystem socket in `/tmp` on FreeBSD (with a connect-first probe and `unlink` of a stale file); one launcher per session on both.
 
 ## Verification

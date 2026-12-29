@@ -128,6 +128,7 @@ pub struct Renderer {
     calc_plot_divider_y: Option<i32>,
     calc_plot_left: i32,
     calc_plot_width: i32,
+    calc_plot_top: i32,
     calc_plot_bottom: i32,
     calc_plot_canvas_rect: Option<(i32, i32, i32, i32)>,
     calc_plot_size: Option<rgy_launcher::layout::PlotCanvasSize>,
@@ -182,6 +183,7 @@ impl Renderer {
             calc_plot_divider_y: None,
             calc_plot_left: 0,
             calc_plot_width: 0,
+            calc_plot_top: 0,
             calc_plot_bottom: 0,
             calc_plot_canvas_rect: None,
             calc_plot_size: None,
@@ -298,7 +300,7 @@ impl Renderer {
         self.calc_plot_divider_y.is_some_and(|div_y| {
             x >= self.calc_plot_left
                 && x < self.calc_plot_left + self.calc_plot_width
-                && (y - div_y).abs() <= 4
+                && (y - div_y).abs() <= 5
         })
     }
 
@@ -312,11 +314,11 @@ impl Renderer {
     }
 
     pub fn calc_plot_current_height(&self) -> Option<u16> {
-        let div_y = self.calc_plot_divider_y?;
-        if self.calc_plot_bottom <= div_y {
+        self.calc_plot_divider_y?;
+        if self.calc_plot_bottom <= self.calc_plot_top {
             return None;
         }
-        let h = (self.calc_plot_bottom - div_y) as u32;
+        let h = (self.calc_plot_bottom - self.calc_plot_top) as u32;
         Some(h.clamp(
             rgy_launcher::layout::PLOT_MIN_HEIGHT,
             rgy_launcher::layout::PLOT_MAX_HEIGHT,
@@ -1008,6 +1010,7 @@ impl Renderer {
         self.calc_plot_copy_rect = None;
         self.calc_plot_expand_rect = None;
         self.calc_plot_divider_y = None;
+        self.calc_plot_top = 0;
         self.calc_plot_bottom = 0;
         self.calc_plot_canvas_rect = None;
         self.calc_plot_size = None;
@@ -3126,30 +3129,20 @@ impl Renderer {
         {
             let plot_top = body_top + body_h;
             let plot_bottom = plot_top + plot_h;
-            self.calc_plot_divider_y = Some(plot_top);
+            let grip_h = rgy_launcher::layout::PLOT_GRIP_HEIGHT as i32;
+            let div_y = plot_bottom - grip_h / 2;
+            self.calc_plot_top = plot_top;
+            self.calc_plot_bottom = plot_bottom;
+            self.calc_plot_divider_y = Some(div_y);
             self.calc_plot_left = panel_left;
             self.calc_plot_width = panel_w;
-            self.calc_plot_bottom = plot_bottom;
-            let div_hot = self.hover_point.is_some_and(|(hx, hy)| {
-                hx >= panel_left && hx < panel_left + panel_w && (hy - plot_top).abs() <= 4
-            });
-            if div_hot {
-                self.surface.fill_rect(
-                    panel_left + 1,
-                    plot_top - 1,
-                    panel_w - 2,
-                    2,
-                    solid(theme.accent, 255),
-                );
-            } else {
-                self.surface.fill_rect(
-                    panel_left + 1,
-                    plot_top,
-                    panel_w - 2,
-                    1,
-                    solid(theme.border, 160),
-                );
-            }
+            self.surface.fill_rect(
+                panel_left + 1,
+                plot_top,
+                panel_w - 2,
+                1,
+                solid(theme.border, 150),
+            );
             let legend_h = if plot.kind != rgy_launcher::CalcPlotKind::Surface3D
                 && !plot.series.is_empty()
                 || pane.plot_backend.is_some()
@@ -3171,7 +3164,7 @@ impl Renderer {
             let px0 = panel_left + pad_in + tick_l;
             let py0 = plot_top + 4 + legend_h;
             let pw = (panel_w - pad_in * 2 - tick_l - 4).max(24);
-            let ph = (plot_h - 8 - legend_h - tick_b).max(20);
+            let ph = (plot_h - 6 - legend_h - tick_b - grip_h).max(20);
             self.calc_plot_canvas_rect = Some((px0, py0, pw, ph));
             let dev_x = self.surface.px(px0);
             let dev_y = self.surface.px(py0);
@@ -3416,6 +3409,45 @@ impl Renderer {
                         px0 + pw - 4,
                     );
                 }
+            }
+
+            // Bottom resize grip bar below the plot (drag down to expand, drag up to shrink).
+            let div_hot = self
+                .hover_point
+                .is_some_and(|(hx, hy)| self.calc_plot_divider_at(hx, hy));
+            let grip_top = plot_bottom - grip_h;
+            let cx = panel_left + panel_w / 2;
+            if div_hot {
+                self.surface.fill_rect(
+                    panel_left + 1,
+                    grip_top,
+                    panel_w - 2,
+                    grip_h,
+                    solid(theme.accent, 34),
+                );
+                let gw = 38.min((panel_w - 16).max(12));
+                self.surface.fill_round_rect(
+                    cx - gw / 2,
+                    div_y - 2,
+                    gw,
+                    2,
+                    1,
+                    solid(theme.accent, 245),
+                );
+                self.surface.fill_round_rect(
+                    cx - gw / 2,
+                    div_y + 1,
+                    gw,
+                    2,
+                    1,
+                    solid(theme.accent, 245),
+                );
+            } else {
+                let gw = 28.min((panel_w - 16).max(10));
+                self.surface
+                    .fill_rect(cx - gw / 2, div_y - 2, gw, 1, solid(theme.dim, 175));
+                self.surface
+                    .fill_rect(cx - gw / 2, div_y + 1, gw, 1, solid(theme.dim, 175));
             }
         }
 
@@ -5337,5 +5369,39 @@ mod tests {
             Lang::English,
         );
         assert!(is_the_frame(frame_share(&r)));
+    }
+
+    #[test]
+    fn cas_plot_resize_grip_sits_below_canvas_and_reports_full_plot_height() {
+        let mut r = Renderer::new(680, 420);
+        let sheet = rgy_launcher::evaluate_calc_sheet("plot(sin(x))").expect("sheet");
+        r.draw(&plotted_view(&sheet, None, None), Lang::English);
+
+        let (cx, cy, cw, ch) = r.calc_plot_canvas_rect().expect("plot canvas rect");
+        let plot_h = r.calc_plot_current_height().expect("current plot height");
+        assert!(
+            u32::from(plot_h) >= rgy_launcher::layout::PLOT_MIN_HEIGHT,
+            "plot_h={plot_h}"
+        );
+
+        let mid_x = cx + cw / 2;
+        // Top of the plot and inside the canvas must NOT trigger the resize divider.
+        assert!(!r.calc_plot_divider_at(mid_x, cy - 8));
+        assert!(!r.calc_plot_divider_at(mid_x, cy + ch / 2));
+
+        // The bottom grip bar lies strictly below `cy + ch` and hits cleanly.
+        let mut hit_y = None;
+        for y in (cy + ch)..(cy + ch + 40) {
+            if r.calc_plot_divider_at(mid_x, y) {
+                hit_y = Some(y);
+                break;
+            }
+        }
+        let grip_y = hit_y.expect("bottom resize grip bar must be hit-testable below plot canvas");
+        assert!(
+            grip_y >= cy + ch,
+            "grip_y={grip_y} must sit below canvas bottom {}",
+            cy + ch
+        );
     }
 }

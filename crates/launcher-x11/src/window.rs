@@ -51,6 +51,9 @@ const TEXT_CURSOR: c_uint = 152;
 /// `XC_sb_h_double_arrow`.
 const RESIZE_CURSOR: c_uint = 108;
 
+/// `XC_sb_v_double_arrow`.
+const V_RESIZE_CURSOR: c_uint = 116;
+
 /// Launcher window backed by native Wayland (`zwlr_layer_shell_v1` / `xdg_wm_base`)
 /// or X11 override-redirect popup (`RGY_BACKEND=auto|wayland|x11`).
 pub struct Window(Backend);
@@ -307,6 +310,7 @@ struct X11Window {
     tab_click: Option<(usize, c_ulong)>,
     cursor: Option<c_ulong>,
     resize_cursor: Option<c_ulong>,
+    v_resize_cursor: Option<c_ulong>,
     worn: Option<Pointer>,
     origin: (i32, i32),
     /// Active field text drag (relies on X11's implicit button-press grab).
@@ -615,6 +619,7 @@ impl X11Window {
             tab_click: None,
             cursor: None,
             resize_cursor: None,
+            v_resize_cursor: None,
             worn: None,
             origin: (0, 0),
             dragging: false,
@@ -1156,7 +1161,12 @@ impl X11Window {
     ) -> bool {
         let t = xlib::ev_type(ev) as i32;
         if t == k::Expose {
-            self.repaint();
+            if crate::tray::on_expose(ev) {
+                return true;
+            }
+            if xlib::ev_window(ev) as u64 == self.win {
+                self.repaint();
+            }
             return true;
         }
         if t == k::SelectionRequest {
@@ -1483,17 +1493,25 @@ impl X11Window {
                     || self.renderer.calc_save_at(x, y)
                     || self.renderer.calc_plot_expand_at(x, y)
                     || self.renderer.calc_plot_copy_at(x, y);
+                let prev_over_plot_div = self
+                    .hover_point
+                    .is_some_and(|(px, py)| self.renderer.calc_plot_divider_at(px, py));
+                let new_over_plot_div = self.renderer.calc_plot_divider_at(x, y);
                 let over = (self.renderer.field_at(x, y, &self.view)
                     || self.renderer.calc_results_at(x, y))
                     && !new_over_plus;
                 let hovered_edge = self.renderer.resize_edge_at(x);
                 let ctrl_alt = decode::ctrl_of(state) && decode::alt_of(state);
-                let pointer = cursor_for(
-                    over,
-                    hovered_edge.is_some(),
-                    ctrl_alt,
-                    self.edge_drag.is_active(),
-                );
+                let pointer = if self.dragging_calc_plot.is_some() || new_over_plot_div {
+                    Pointer::VerticalResize
+                } else {
+                    cursor_for(
+                        over,
+                        hovered_edge.is_some(),
+                        ctrl_alt,
+                        self.edge_drag.is_active(),
+                    )
+                };
                 self.wear(pointer);
                 let new_edge = if self.edge_drag.is_active() {
                     self.edge_drag.edge
@@ -1533,7 +1551,8 @@ impl X11Window {
                     || hover_changed
                     || ctrl_alt != prev_ctrl_alt
                     || new_plus != prev_plus
-                    || new_over_plus != prev_over_plus)
+                    || new_over_plus != prev_over_plus
+                    || new_over_plot_div != prev_over_plot_div)
                     && !self.edge_drag.is_active()
                     && self.visible
                 {
@@ -1618,7 +1637,7 @@ impl X11Window {
                 && let Some((grab_y, start_h)) = self.dragging_calc_plot
             {
                 let y = model_pixels(xlib::ev_y(ev).max(0) as u32, self.scale) as i32;
-                let height = (i32::from(start_h) + (grab_y - y)).clamp(
+                let height = (i32::from(start_h) + (y - grab_y)).clamp(
                     rgy_launcher::layout::PLOT_MIN_HEIGHT as i32,
                     rgy_launcher::layout::PLOT_MAX_HEIGHT as i32,
                 ) as u16;
@@ -2014,6 +2033,18 @@ impl X11Window {
     /// Lazily caches cursors and updates X11 only when the active cursor changes.
     fn wear(&mut self, pointer: Pointer) {
         match pointer {
+            Pointer::VerticalResize => {
+                if self.v_resize_cursor.is_none() {
+                    let made = unsafe { xlib::XCreateFontCursor(self.display, V_RESIZE_CURSOR) };
+                    self.v_resize_cursor = (made != 0).then_some(made);
+                }
+                if let Some(cursor) = self.v_resize_cursor {
+                    if self.worn != Some(Pointer::VerticalResize) {
+                        unsafe { xlib::XDefineCursor(self.display, self.win, cursor) };
+                        self.worn = Some(Pointer::VerticalResize);
+                    }
+                }
+            }
             Pointer::Edge => {
                 if self.resize_cursor.is_none() {
                     let made = unsafe { xlib::XCreateFontCursor(self.display, RESIZE_CURSOR) };
@@ -2336,6 +2367,7 @@ enum Pointer {
     None,
     Text,
     Edge,
+    VerticalResize,
 }
 
 fn cursor_for(over_text: bool, over_edge: bool, ctrl_alt: bool, drag: bool) -> Pointer {

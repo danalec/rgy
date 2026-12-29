@@ -8,6 +8,7 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 use core::ffi::c_int;
+use core::sync::atomic::{AtomicU32, Ordering};
 
 use rgy_launcher::text::Text;
 
@@ -51,6 +52,19 @@ const ERROR_INVALID_ARGS: &str = "org.freedesktop.DBus.Error.InvalidArgs";
 const ERROR_PROPERTY_READ_ONLY: &str = "org.freedesktop.DBus.Error.PropertyReadOnly";
 
 const MACHINE_ID: &str = "00000000000000000000000000000000";
+/// `DBUS_NAME_FLAG_DO_NOT_QUEUE`: claim the SNI bus name immediately or fail cleanly.
+const DBUS_NAME_FLAG_DO_NOT_QUEUE: u32 = 0x04;
+/// `DBUS_REQUEST_NAME_REPLY_PRIMARY_OWNER` / `ALREADY_OWNER`.
+const DBUS_NAME_PRIMARY_OWNER: u32 = 1;
+const DBUS_NAME_ALREADY_OWNER: u32 = 4;
+const WATCHER_MATCH_RULE: &str = "type='signal',sender='org.freedesktop.DBus',interface='org.freedesktop.DBus',member='NameOwnerChanged',arg0='org.kde.StatusNotifierWatcher'";
+
+static NEXT_SNI_INSTANCE: AtomicU32 = AtomicU32::new(1);
+
+fn is_watcher_absent_error(reason: &str) -> bool {
+    reason.contains("org.freedesktop.DBus.Error.ServiceUnknown")
+        || reason.contains("org.freedesktop.DBus.Error.NameHasNoOwner")
+}
 
 /// Map a DBusMenu item ID to its launcher event (`None` for the disabled title).
 pub fn menu_event_for(id: i32) -> Option<Event> {
@@ -176,7 +190,12 @@ fn encode_pixmaps(encoder: &mut Encoder, pixmaps: &[Pixmap]) {
     });
 }
 
-fn sni_properties(title: &str, tip: &str, pixmaps: &[Pixmap]) -> Vec<(&'static str, PropValue)> {
+fn sni_properties(
+    title: &str,
+    tip: &str,
+    pixmaps: &[Pixmap],
+    tooltip_pixmaps: &[Pixmap],
+) -> Vec<(&'static str, PropValue)> {
     vec![
         ("Category", PropValue::Str("ApplicationStatus".to_string())),
         ("Id", PropValue::Str("rgxy".to_string())),
@@ -197,7 +216,7 @@ fn sni_properties(title: &str, tip: &str, pixmaps: &[Pixmap]) -> Vec<(&'static s
             "ToolTip",
             PropValue::ToolTip {
                 icon_name: String::new(),
-                pixmaps: pixmaps.to_vec(),
+                pixmaps: tooltip_pixmaps.to_vec(),
                 title: title.to_string(),
                 description: tip.to_string(),
             },
@@ -321,42 +340,118 @@ enum ObjectKind {
 /// The live StatusNotifierItem tray connection.
 pub struct SniTray {
     conn: dbus::Connection,
+    service_name: String,
     labels: MenuLabels,
     title: String,
     tip: String,
     pixmaps: Vec<Pixmap>,
+    tooltip_pixmaps: Vec<Pixmap>,
     revision: u32,
     activation_token: String,
     pending_events: Vec<Event>,
+    registered: bool,
 }
 
 impl SniTray {
-    /// Connect to the session bus, register the item with the watcher, and
-    /// return the tray ready to be polled.
-    pub fn new(text: &Text) -> Result<SniTray, String> {
+    /// Connect to the session bus and register with `StatusNotifierWatcher`.
+    ///
+    /// When `allow_deferred_watcher` is `true` and the session bus is live but
+    /// `org.kde.StatusNotifierWatcher` has not yet claimed its name (common at
+    /// KDE Plasma login when XDG autostart runs concurrently with `kded6`), keep
+    /// the connection alive and auto-register upon `NameOwnerChanged`.
+    pub fn connect(text: &Text, allow_deferred_watcher: bool) -> Result<SniTray, String> {
         let mut conn = dbus::Connection::connect_session().map_err(|e| e.to_string())?;
         let unique = conn.hello().map_err(|e| e.to_string())?;
-        conn.register_status_notifier_item(
-            WATCHER_NAME,
-            WATCHER_PATH,
-            WATCHER_INTERFACE,
-            unique.as_str(),
-        )
-        .map_err(|reason| format!("the StatusNotifierWatcher refused the icon: {reason}"))?;
+        let pid = unsafe { crate::x::getpid() }.max(1);
+        let seq = NEXT_SNI_INSTANCE.fetch_add(1, Ordering::Relaxed);
+        let well_known = format!("org.kde.StatusNotifierItem-{pid}-{seq}");
+        let service_name = match conn.request_name(&well_known, DBUS_NAME_FLAG_DO_NOT_QUEUE) {
+            Ok(DBUS_NAME_PRIMARY_OWNER | DBUS_NAME_ALREADY_OWNER) => well_known,
+            _ => unique.as_str().to_string(),
+        };
+        let _ = conn.add_match(WATCHER_MATCH_RULE);
+
         let mut tray = SniTray {
             conn,
+            service_name,
             labels: MenuLabels::from_text(text),
             title: text.tray_title.to_string(),
             tip: text.tray_tip.to_string(),
-            pixmaps: vec![pixmap(22), pixmap(24), pixmap(32)],
+            pixmaps: vec![pixmap(16), pixmap(22), pixmap(24), pixmap(32), pixmap(48)],
+            tooltip_pixmaps: vec![pixmap(22), pixmap(32)],
             revision: 1,
             activation_token: String::new(),
             pending_events: Vec::new(),
+            registered: false,
         };
+        match tray.register_blocking() {
+            Ok(()) => {
+                tray.registered = true;
+            }
+            Err(reason) if allow_deferred_watcher && is_watcher_absent_error(reason.as_str()) => {
+                tray.registered = false;
+            }
+            Err(reason) => {
+                return Err(format!(
+                    "the StatusNotifierWatcher refused the icon: {reason}"
+                ));
+            }
+        }
         let mut events = Vec::new();
         tray.drain_messages(&mut events);
         tray.pending_events.extend(events);
         Ok(tray)
+    }
+
+    fn register_blocking(&mut self) -> Result<(), dbus::Error> {
+        let service = self.service_name.clone();
+        let labels = self.labels.clone();
+        let title = self.title.clone();
+        let tip = self.tip.clone();
+        let pixmaps = self.pixmaps.clone();
+        let tooltip_pixmaps = self.tooltip_pixmaps.clone();
+        let revision = self.revision;
+        let mut activation_token = String::new();
+        let mut events = Vec::new();
+        let result = self.conn.register_status_notifier_item_with(
+            WATCHER_NAME,
+            WATCHER_PATH,
+            WATCHER_INTERFACE,
+            &service,
+            |conn, raw| {
+                if let Ok(Some((msg, _))) = dbus::parse_message(raw) {
+                    let mut temp = SniTray {
+                        conn: dbus::Connection::over_borrowed_placeholder(),
+                        service_name: String::new(),
+                        labels: labels.clone(),
+                        title: title.clone(),
+                        tip: tip.clone(),
+                        pixmaps: pixmaps.clone(),
+                        tooltip_pixmaps: tooltip_pixmaps.clone(),
+                        revision,
+                        activation_token: String::new(),
+                        pending_events: Vec::new(),
+                        registered: true,
+                    };
+                    core::mem::swap(&mut temp.conn, conn);
+                    temp.handle_message(&msg, &mut events);
+                    if !temp.activation_token.is_empty() {
+                        activation_token = temp.activation_token.clone();
+                    }
+                    core::mem::swap(&mut temp.conn, conn);
+                }
+            },
+        );
+        if !activation_token.is_empty() {
+            self.activation_token = activation_token;
+        }
+        self.pending_events.extend(events);
+        result
+    }
+
+    /// Whether this connection has already registered with a running `StatusNotifierWatcher`.
+    pub fn is_registered(&self) -> bool {
+        self.registered
     }
 
     /// The socket descriptor to poll for incoming calls, or `-1` when the
@@ -369,19 +464,24 @@ impl SniTray {
     pub fn read_events(&mut self) -> Vec<Event> {
         let mut events = core::mem::take(&mut self.pending_events);
         self.drain_messages(&mut events);
-        if self.conn.is_dead() {
-            return events;
+        loop {
+            if self.conn.is_dead() {
+                return events;
+            }
+            match self.conn.read_chunk() {
+                Ok(true) => self.drain_messages(&mut events),
+                Ok(false) => break,
+                Err(_) => {
+                    self.conn.mark_dead();
+                    break;
+                }
+            }
         }
-        if self.conn.read_chunk().is_err() {
-            self.conn.mark_dead();
-            return events;
-        }
-        self.drain_messages(&mut events);
         events
     }
 
     fn drain_messages(&mut self, events: &mut Vec<Event>) {
-        let mut buf = [0u8; 4096];
+        let mut buf = [0u8; 16384];
         while let Ok(Some(len)) = self.conn.take_message_into(&mut buf) {
             if let Ok(Some((message, _))) = dbus::parse_message(&buf[..len]) {
                 self.handle_message(&message, events);
@@ -465,6 +565,37 @@ impl SniTray {
     }
 
     fn handle_message(&mut self, message: &Message, events: &mut Vec<Event>) {
+        if message.kind == dbus::SIGNAL {
+            if message.interface == Some("org.freedesktop.DBus")
+                && message.member == Some("NameOwnerChanged")
+            {
+                let mut r = message.reader();
+                if let (Ok(name), Ok(_old_owner), Ok(new_owner)) =
+                    (r.string(), r.string(), r.string())
+                    && name == WATCHER_NAME
+                {
+                    if new_owner.is_empty() {
+                        self.registered = false;
+                    } else if !self.service_name.is_empty() {
+                        if self
+                            .conn
+                            .send_register_status_notifier_item(
+                                WATCHER_NAME,
+                                WATCHER_PATH,
+                                WATCHER_INTERFACE,
+                                &self.service_name,
+                            )
+                            .is_ok()
+                        {
+                            self.registered = true;
+                        } else {
+                            self.conn.mark_dead();
+                        }
+                    }
+                }
+            }
+            return;
+        }
         if message.kind != dbus::METHOD_CALL {
             return;
         }
@@ -526,7 +657,7 @@ impl SniTray {
         let (interface_name, props) = match kind {
             ObjectKind::Item => (
                 SNI_INTERFACE,
-                sni_properties(&self.title, &self.tip, &self.pixmaps),
+                sni_properties(&self.title, &self.tip, &self.pixmaps, &self.tooltip_pixmaps),
             ),
             ObjectKind::Menu => (MENU_INTERFACE, menu_properties()),
         };
@@ -680,6 +811,7 @@ impl SniTray {
                     return;
                 };
                 self.activation_token = token.to_string();
+                crate::runtime::set_wayland_activation_token(token);
                 self.reply(message, "", |_| {});
             }
             "Scroll" => {
@@ -960,9 +1092,9 @@ const MENU_XML: &str = r#"<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Objec
     <method name="Event"><arg type="i" direction="in"/><arg type="s" direction="in"/><arg type="v" direction="in"/><arg type="u" direction="in"/></method>
     <method name="AboutToShow"><arg type="i" direction="in"/><arg type="b" direction="out"/></method>
     <method name="AboutToShowGroup"><arg type="ai" direction="in"/><arg type="ai" direction="out"/></method>
-    <signal name="ItemsPropertiesUpdated"><arg type="a(ia{sv})" direction="out"/><arg type="a(ia{sv})" direction="out"/></signal>
-    <signal name="LayoutUpdated"><arg type="u" direction="out"/><arg type="i" direction="out"/></signal>
-    <signal name="ItemActivationRequested"><arg type="i" direction="out"/><arg type="u" direction="out"/></signal>
+    <signal name="ItemsPropertiesUpdated"><arg type="a(ia{sv})"/><arg type="a(ias)"/></signal>
+    <signal name="LayoutUpdated"><arg type="u"/><arg type="i"/></signal>
+    <signal name="ItemActivationRequested"><arg type="i"/><arg type="u"/></signal>
     <property name="Version" type="u" access="read"/>
     <property name="TextDirection" type="s" access="read"/>
     <property name="Status" type="s" access="read"/>
@@ -1157,7 +1289,7 @@ mod tests {
             height: 1,
             argb: vec![0xff, 0x5a, 0x96, 0xff],
         }];
-        let props = sni_properties("rgy", "search", &pixmaps);
+        let props = sni_properties("rgy", "search", &pixmaps, &pixmaps);
         let tooltip = props
             .iter()
             .find(|(name, _)| *name == "ToolTip")
@@ -1218,13 +1350,16 @@ mod tests {
         assert_eq!(made, 0, "the pair is made");
         let tray = SniTray {
             conn: dbus::Connection::over(pair[0]),
+            service_name: "org.kde.StatusNotifierItem-1-1".to_string(),
             labels: MenuLabels::from_text(text),
             title: text.tray_title.to_string(),
             tip: text.tray_tip.to_string(),
-            pixmaps: vec![pixmap(22), pixmap(24), pixmap(32)],
+            pixmaps: vec![pixmap(16), pixmap(22), pixmap(24), pixmap(32), pixmap(48)],
+            tooltip_pixmaps: vec![pixmap(22), pixmap(32)],
             revision: 1,
             activation_token: String::new(),
             pending_events: Vec::new(),
+            registered: true,
         };
         (tray, pair[1])
     }
@@ -1377,7 +1512,7 @@ mod tests {
         }
         assert_ne!(Lang::ALL.len(), 0);
         assert!(
-            icons.iter().all(|bytes| *bytes > 8000),
+            icons[0] > 18_000 && icons[1] > 5_000,
             "the icons travel in both properties: {icons:?}"
         );
         assert!(
@@ -1385,5 +1520,143 @@ mod tests {
             "the widest reply is {widest:?} and a reply has room to be {} bytes",
             dbus::send_room()
         );
+    }
+
+    #[test]
+    fn watcher_name_owner_changed_reregisters_item_automatically() {
+        let (mut tray, host) = a_tray_and_its_host(&Text::ENGLISH);
+        tray.registered = false;
+
+        let mut sig_buf = [0u8; 512];
+        let mut enc = Encoder::new(&mut sig_buf);
+        enc.u8(b'l');
+        enc.u8(dbus::SIGNAL);
+        enc.u8(dbus::FLAG_NO_REPLY_EXPECTED);
+        enc.u8(1);
+        enc.u32(0);
+        enc.u32(19);
+        let flen_at = enc.len();
+        enc.u32(0);
+        let fstart = enc.len();
+        // PATH (1), INTERFACE (2), MEMBER (3), SIGNATURE (8)
+        enc.align(8);
+        enc.u8(1);
+        enc.signature("o");
+        enc.object_path("/org/freedesktop/DBus");
+        enc.align(8);
+        enc.u8(2);
+        enc.signature("s");
+        enc.string("org.freedesktop.DBus");
+        enc.align(8);
+        enc.u8(3);
+        enc.signature("s");
+        enc.string("NameOwnerChanged");
+        enc.align(8);
+        enc.u8(8);
+        enc.signature("g");
+        enc.signature("sss");
+        let flen = (enc.len() - fstart) as u32;
+        enc.align(8);
+        let bstart = enc.len();
+        enc.string(WATCHER_NAME);
+        enc.string("");
+        enc.string(":1.99");
+        let blen = (enc.len() - bstart) as u32;
+        let total = enc.finish().unwrap();
+        sig_buf[4..8].copy_from_slice(&blen.to_le_bytes());
+        sig_buf[flen_at..flen_at + 4].copy_from_slice(&flen.to_le_bytes());
+
+        let (sig_msg, _) = dbus::parse_message(&sig_buf[..total]).unwrap().unwrap();
+        let mut events = Vec::new();
+        tray.handle_message(&sig_msg, &mut events);
+        assert!(
+            tray.is_registered(),
+            "tray marks itself registered on watcher appearance"
+        );
+
+        let sent = what_the_host_read(host).expect("tray sent RegisterStatusNotifierItem");
+        unsafe { x::close(host) };
+        let (call, _) = dbus::parse_message(&sent).unwrap().unwrap();
+        assert_eq!(call.kind, dbus::METHOD_CALL);
+        assert_eq!(call.destination, Some(WATCHER_NAME));
+        assert_eq!(call.member, Some("RegisterStatusNotifierItem"));
+        assert_eq!(
+            call.reader().string().unwrap(),
+            "org.kde.StatusNotifierItem-1-1"
+        );
+    }
+
+    #[test]
+    fn reentrant_introspect_during_register_blocking_is_answered_without_deadlock() {
+        let (mut tray, host) = a_tray_and_its_host(&Text::ENGLISH);
+        let host_thread = std::thread::spawn(move || {
+            let reg_bytes = what_the_host_read(host).expect("RegisterStatusNotifierItem call");
+            let (reg_call, _) = dbus::parse_message(&reg_bytes).unwrap().unwrap();
+            assert_eq!(reg_call.member, Some("RegisterStatusNotifierItem"));
+
+            // Simulate a KDE/StatusNotifierWatcher synchronously introspecting /StatusNotifierItem
+            // BEFORE returning from RegisterStatusNotifierItem.
+            let mut probe = [0u8; 256];
+            let plen = dbus::an_incoming_call(
+                &mut probe,
+                77,
+                ":1.2",
+                ITEM_PATH,
+                "org.freedesktop.DBus.Introspectable",
+                "Introspect",
+                "",
+                |_| {},
+            )
+            .unwrap();
+            let written = unsafe { x::write(host, probe.as_ptr().cast(), plen) };
+            assert_eq!(written as usize, plen);
+
+            let introspect_reply = what_the_host_read(host).expect("re-entrant Introspect reply");
+            let (imsg, _) = dbus::parse_message(&introspect_reply).unwrap().unwrap();
+            assert_eq!(imsg.kind, dbus::METHOD_RETURN);
+            assert_eq!(imsg.reply_serial, Some(77));
+            assert!(
+                imsg.reader()
+                    .string()
+                    .unwrap()
+                    .contains("org.kde.StatusNotifierItem")
+            );
+
+            // Now send METHOD_RETURN for RegisterStatusNotifierItem.
+            let mut ret = [0u8; 128];
+            let mut enc = Encoder::new(&mut ret);
+            enc.u8(b'l');
+            enc.u8(dbus::METHOD_RETURN);
+            enc.u8(0);
+            enc.u8(1);
+            enc.u32(0);
+            enc.u32(88);
+            let flen_at = enc.len();
+            enc.u32(0);
+            let fstart = enc.len();
+            enc.align(8);
+            enc.u8(5); // FIELD_REPLY_SERIAL
+            enc.signature("u");
+            enc.u32(reg_call.serial);
+            let flen = (enc.len() - fstart) as u32;
+            enc.align(8);
+            let total = enc.finish().unwrap();
+            ret[flen_at..flen_at + 4].copy_from_slice(&flen.to_le_bytes());
+            let written = unsafe { x::write(host, ret.as_ptr().cast(), total) };
+            assert_eq!(written as usize, total);
+            unsafe { x::close(host) };
+        });
+
+        tray.register_blocking()
+            .expect("register_blocking answers re-entrant calls without timing out");
+        host_thread.join().unwrap();
+    }
+
+    #[test]
+    fn menu_introspection_xml_has_valid_dbusmenu_signal_signatures() {
+        assert!(!MENU_XML.contains("<signal name=\"LayoutUpdated\"><arg type=\"u\" direction="));
+        assert!(MENU_XML.contains(
+            "<signal name=\"ItemsPropertiesUpdated\"><arg type=\"a(ia{sv})\"/><arg type=\"a(ias)\"/></signal>"
+        ));
     }
 }

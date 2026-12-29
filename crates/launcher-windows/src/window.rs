@@ -2051,6 +2051,18 @@ impl Window {
                 let cas_save_hit = st.field.get().and_then(|f| f.calc_save_rect);
                 let cas_expand_hit = st.field.get().and_then(|f| f.calc_plot_expand_rect);
                 let cas_copy_hit = st.field.get().and_then(|f| f.calc_plot_copy_rect);
+                let plot_div_hit = st.field.get().and_then(|f| {
+                    f.calc_plot_divider_y
+                        .map(|dy| (f.calc_plot_left, f.calc_plot_width, dy))
+                });
+                let div_tol = rgy_launcher::layout::device_pixels(5, st.scale).max(5) as i32;
+                let inside_div = |p: Option<(i32, i32)>| {
+                    matches!(
+                        (p, plot_div_hit),
+                        (Some((px, py)), Some((lx, lw, dy)))
+                            if px >= lx && px < lx + lw && (py - dy).abs() <= div_tol
+                    )
+                };
                 let inside_rect = |p: Option<(i32, i32)>, rect: Option<crate::paint::Rect>| {
                     matches!(
                         (p, rect),
@@ -2065,12 +2077,14 @@ impl Window {
                     || inside_rect(prev_hover, cas_load_hit)
                     || inside_rect(prev_hover, cas_save_hit)
                     || inside_rect(prev_hover, cas_expand_hit)
-                    || inside_rect(prev_hover, cas_copy_hit);
+                    || inside_rect(prev_hover, cas_copy_hit)
+                    || inside_div(prev_hover);
                 let new_hit = inside_rect(Some((x, y)), hit)
                     || inside_rect(Some((x, y)), cas_load_hit)
                     || inside_rect(Some((x, y)), cas_save_hit)
                     || inside_rect(Some((x, y)), cas_expand_hit)
-                    || inside_rect(Some((x, y)), cas_copy_hit);
+                    || inside_rect(Some((x, y)), cas_copy_hit)
+                    || inside_div(Some((x, y)));
                 (prev_p, new_p, prev_hit, new_hit)
             };
             let plot_active = self
@@ -2240,13 +2254,14 @@ impl Window {
                 && x >= field.calc_plot_left
                 && x < field.calc_plot_left + field.calc_plot_width
                 && (y - div_y).abs()
-                    <= rgy_launcher::layout::device_pixels(4, state.scale).max(4) as i32
+                    <= rgy_launcher::layout::device_pixels(5, state.scale).max(5) as i32
             {
                 let start_h = rgy_launcher::layout::model_pixels(
-                    (field.calc_plot_bottom - div_y).max(0) as u32,
+                    (field.calc_plot_bottom - field.calc_plot_top).max(0) as u32,
                     state.scale,
                 ) as u16;
                 unsafe { SetCapture(self.hwnd) };
+                unsafe { SetCursor(LoadCursorW(core::ptr::null_mut(), IDC_SIZENS)) };
                 self.dragging_calc_plot = Some((y, start_h));
                 return None;
             }
@@ -2320,7 +2335,7 @@ impl Window {
             if x >= field.calc_plot_left
                 && x < field.calc_plot_left + field.calc_plot_width
                 && (y - div_y).abs()
-                    <= rgy_launcher::layout::device_pixels(4, self.state().scale).max(4) as i32
+                    <= rgy_launcher::layout::device_pixels(5, self.state().scale).max(5) as i32
             {
                 self.dragging_calc_plot = None;
                 return Some(Mouse::CasPlotExpandToggle);
@@ -2329,9 +2344,10 @@ impl Window {
         if message == WM_MOUSEMOVE
             && let Some((grab_y, start_h)) = self.dragging_calc_plot
         {
+            unsafe { SetCursor(LoadCursorW(core::ptr::null_mut(), IDC_SIZENS)) };
             let half = |shift: usize| ((msg.lParam >> shift) & 0xffff) as u16 as i16 as i32;
             let y = half(16);
-            let dy_px = grab_y - y;
+            let dy_px = y - grab_y;
             let scale = self.state().scale;
             let delta = if dy_px >= 0 {
                 rgy_launcher::layout::model_pixels(dy_px as u32, scale) as i32
@@ -2424,9 +2440,15 @@ impl Window {
             let half = |shift: usize| ((msg.lParam >> shift) & 0xffff) as u16 as i16 as i32;
             let (x, y) = (half(0), half(16));
             if message == WM_MOUSEMOVE && !self.dragging {
-                let (over_plus, over_field) = {
+                let (over_plot_div, over_plus, over_field) = {
                     let state = self.state();
-                    state.field.get().map_or((false, false), |field| {
+                    state.field.get().map_or((false, false, false), |field| {
+                        let tol = rgy_launcher::layout::device_pixels(5, state.scale).max(5) as i32;
+                        let div = field.calc_plot_divider_y.is_some_and(|dy| {
+                            x >= field.calc_plot_left
+                                && x < field.calc_plot_left + field.calc_plot_width
+                                && (y - dy).abs() <= tol
+                        });
                         let in_rect = |r: Option<paint::Rect>| {
                             r.is_some_and(|r| {
                                 x >= r.left
@@ -2439,11 +2461,16 @@ impl Window {
                             || in_rect(field.hover_settings_rect)
                             || in_rect(field.hover_mode_rect);
                         let fld = !plus
+                            && !div
                             && (paint::field_at(&state.view, &field, state.scale, x, y)
                                 || in_rect(field.calc_results_rect));
-                        (plus, fld)
+                        (div, plus, fld)
                     })
                 };
+                if over_plot_div {
+                    unsafe { SetCursor(LoadCursorW(core::ptr::null_mut(), IDC_SIZENS)) };
+                    return None;
+                }
                 if over_plus {
                     unsafe { SetCursor(LoadCursorW(core::ptr::null_mut(), IDC_ARROW)) };
                     return None;

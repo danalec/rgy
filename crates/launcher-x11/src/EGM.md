@@ -88,11 +88,11 @@ on drop. Nothing else in the crate knows which kernel it is on.
   which pans a 2D plot and orbits a 3D surface (`dx_px`, `dy_px` and the canvas
   it was measured in); a notch of the wheel over the canvas is a zoom **about
   the point under the pointer**, so it carries the permille `(fx_pm, fy_pm)` of
-  that point rather than a factor; a press on the divider above the canvas
-  (`[render.rs:Renderer::calc_plot_divider_at]`) is a `CasPlotResize` whose
-  `height` is the plot's new height in the model's units, and a double click on
-  that divider (`DOUBLE_CLICK_MS`/`DOUBLE_CLICK_SLACK`) is
-  `CasPlotExpandToggle`; a double click inside
+  that point rather than a factor; a press on the resize grip bar below the
+  canvas (`[render.rs:Renderer::calc_plot_divider_at]`) is a `CasPlotResize`
+  whose `height` is the plot's new height in the model's units (pulling down
+  expands, pushing up shrinks), and a double click on that bottom grip bar
+  (`DOUBLE_CLICK_MS`/`DOUBLE_CLICK_SLACK`) is `CasPlotExpandToggle`; a double click inside
   the canvas — the same `DOUBLE_CLICK_MS`/`DOUBLE_CLICK_SLACK` rule the rows
   use — is `CasPlotReset`, which puts pan, zoom and the orbit back to the plot's
   own view; a press on the copy button
