@@ -174,10 +174,11 @@ fn is_function_key(lower: &str) -> bool {
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
 pub fn custom_path() -> Result<PathBuf, String> {
     let base = if let Ok(xdg) = std::env::var("XDG_CONFIG_HOME") {
-        if xdg.trim().is_empty() {
-            home_config_dir()?
+        let trimmed = xdg.trim();
+        if Path::new(trimmed).is_absolute() {
+            PathBuf::from(trimmed)
         } else {
-            PathBuf::from(xdg)
+            home_config_dir()?
         }
     } else {
         home_config_dir()?

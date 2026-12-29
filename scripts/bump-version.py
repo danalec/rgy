@@ -134,6 +134,8 @@ INSTALLER_TAG = {
     ],
 }
 
+MANPAGE_VERSION = re.compile(r'(?m)^(\.TH\s+\S+\s+\d+\s+"[^"]+"\s+"rgy\s+)[0-9]+(?:\.[0-9]+){2,3}(")')
+
 
 def repo_root() -> Path:
     return Path(__file__).resolve().parent.parent
@@ -351,6 +353,22 @@ def main() -> int:
         installer = root / name
         if rewrite_installer(installer, tag_version, write=not args.check):
             changed.append(name)
+
+    man_dir = root / "packaging" / "linux" / "man"
+    if man_dir.is_dir():
+        for man in sorted(man_dir.glob("*.1")):
+            with io.open(man, "r", encoding="utf-8", newline="") as handle:
+                mtext = handle.read()
+            mout, hits = MANPAGE_VERSION.subn(rf"\g<1>{crate_version}\2", mtext, count=1)
+            if hits and mout != mtext:
+                rel = man.relative_to(root).as_posix()
+                changed.append(rel)
+                if args.check:
+                    print(f"  would change {rel} (manpage version -> {crate_version})")
+                else:
+                    with io.open(man, "w", encoding="utf-8", newline="") as handle:
+                        handle.write(mout)
+                    print(f"  changed {rel} (manpage version -> {crate_version})")
 
     if not changed:
         print("bump-version: nothing to change")

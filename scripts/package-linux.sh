@@ -65,7 +65,8 @@ Optional user-only offline cache (`searchd` — NOT systemd, no network, ~20-30 
   systemctl --user enable --now rgy-searchd.service   # always-warm (< 2 ms)
   rgy-autostart install --on-demand                   # or any init: dinit/OpenRC/runit/XDG
 
-Global shortcut & health check (27 DEs/WMs):
+Global shortcut & health check (28 DEs/WMs):
+  rgxy --register-shortcut alt+space                  # native shortcut setup on KDE Plasma & COSMIC
   rgxy --doctor                                       # prints DE/WM shortcut snippet & Wayland/inotify status
   man searchd                                         # explains the optional cache & sandbox
 MSG
@@ -90,7 +91,7 @@ make_stage() {
     install -m 0755 "$src/$exe" "$dst/usr/bin/$exe"
   done
   ln -sf searchctl "$dst/usr/bin/rgy"
-  for doc in README.md MANUAL.md FORMATS.md; do
+  for doc in README.md MANUAL.md FORMATS.md PRIVACY.md; do
     [ -f "$REPO_DIR/$doc" ] && install -m 0644 "$REPO_DIR/$doc" "$dst/usr/share/doc/rgy-search/$doc"
   done
   for lic in LICENSE LICENSE-COMMERCIAL COPYING NOTICE; do
@@ -146,7 +147,7 @@ docker run --rm "${DOCKER_NET_ARGS[@]}" "${FPM_MOUNTS[@]}" "$GEM_IMG" bash -c "
       --license 'AGPL-3.0-only' --vendor danalec --maintainer danalec \
       --architecture x86_64 --description \"$DESC\" --url '$URL' \
       --deb-recommends libfreetype6 --deb-recommends libxkbcommon0 --deb-recommends xdg-utils \
-      --deb-suggests wl-clipboard --deb-suggests zenity --deb-suggests libglib2.0-bin --deb-suggests xdg-desktop-portal \
+      --deb-suggests wl-clipboard --deb-suggests zenity --deb-suggests xdg-desktop-portal \
       --after-install /post-install.sh \
       -C /stage-gnu usr 2>&1 | tail -1
   for fmt in rpm pacman; do

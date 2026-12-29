@@ -5,7 +5,7 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/danalec/rgy/main/install.sh | bash
 #   bash install.sh --install-dir /usr/local/bin
-#   bash install.sh --version rgy-v0.9.1
+#   bash install.sh --version rgy-v0.9.2
 #   bash install.sh --activate
 #   bash install.sh --build avx2
 #   bash install.sh --no-path
@@ -100,7 +100,7 @@ set -u
 # three numbers (0.1.10) and the release carries a fourth (0.1.10.5), which
 # is the fix count of the line. An installer that names another tag downloads
 # another release's archives and refuses them on the digest pinned below.
-version="rgy-v0.9.1"
+version="rgy-v0.9.2"
 install_dir="${XDG_BIN_HOME:-$HOME/.local/bin}"
 base_url="https://github.com/danalec/rgy/releases/download"
 skip_checksum=0
@@ -521,20 +521,46 @@ rgy_uninstall() {
     echo "Uninstalled rgy from $dir."
 }
 
-# True on musl-based Linux systems (e.g. Alpine, Void musl) where glibc binaries cannot load.
+# True on musl-based Linux systems (e.g. Alpine, Void musl, Chimera) where glibc binaries cannot load.
 rgy_is_musl() {
+    local ldd_out f
     if command -v ldd > /dev/null 2>&1; then
-        if ldd --version 2>&1 | grep -qi musl; then
+        ldd_out=$(ldd --version 2>&1 || true)
+        if printf '%s' "$ldd_out" | grep -qi 'musl'; then
             return 0
         fi
+        if printf '%s' "$ldd_out" | grep -qiE 'glibc|gnu libc|free software foundation'; then
+            return 1
+        fi
     fi
-    if [ ! -e /lib64/ld-linux-x86-64.so.2 ] && [ ! -e /lib/x86_64-linux-gnu/libc.so.6 ]; then
-        return 0
+    if command -v getconf > /dev/null 2>&1 && getconf GNU_LIBC_VERSION > /dev/null 2>&1; then
+        return 1
     fi
-    return 1
+    for f in /lib/ld-musl-*.so* /usr/lib/ld-musl-*.so*; do
+        [ -e "$f" ] && return 0
+    done
+    for f in /lib64/ld-linux-*.so* /usr/lib64/ld-linux-*.so* /lib/ld-linux-*.so* \
+             /usr/lib/ld-linux-*.so* /lib/*-linux-gnu/libc.so.6 /usr/lib/*-linux-gnu/libc.so.6; do
+        [ -e "$f" ] && return 1
+    done
+    return 0
 }
 
-# Install desktop entry, icon, and MIME association for `rgxy` on Linux/FreeBSD.
+rgy_xdg_data_home() {
+    case "${XDG_DATA_HOME:-}" in
+        /*) printf '%s' "$XDG_DATA_HOME" ;;
+        *)  printf '%s' "$HOME/.local/share" ;;
+    esac
+}
+
+rgy_xdg_config_home() {
+    case "${XDG_CONFIG_HOME:-}" in
+        /*) printf '%s' "$XDG_CONFIG_HOME" ;;
+        *)  printf '%s' "$HOME/.config" ;;
+    esac
+}
+
+# Install desktop entry, icon, MIME association, man pages, and shell completions on Linux/FreeBSD.
 rgy_register_desktop() {
     local stage_dir="$1"
     local dir="$2"
@@ -542,19 +568,24 @@ rgy_register_desktop() {
         Linux|FreeBSD) ;;
         *) return 0 ;;
     esac
+    local data_home cfg_home assoc_done=0 escaped_exe
+    data_home=$(rgy_xdg_data_home)
+    cfg_home=$(rgy_xdg_config_home)
     if [ -x "$dir/rgxy" ]; then
         if "$dir/rgxy" --register-file-assoc > /dev/null 2>&1; then
             echo "Registered rgxy desktop entry, icon, and MIME associations."
-            return 0
+            assoc_done=1
         fi
     fi
-    if [ -f "$stage_dir/packaging/linux/rgxy.desktop" ]; then
-        local data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+    if [ "$assoc_done" -eq 0 ] && [ -f "$stage_dir/packaging/linux/rgxy.desktop" ]; then
         mkdir -p "$data_home/applications" "$data_home/mime/packages" \
                  "$data_home/icons/hicolor/256x256/apps" \
                  "$data_home/icons/hicolor/scalable/mimetypes"
-        sed "s|^Exec=rgxy --show %U$|Exec=\"$dir/rgxy\" --show %U|" \
-            "$stage_dir/packaging/linux/rgxy.desktop" > "$data_home/applications/rgxy.desktop"
+        escaped_exe=$(printf '%s' "$dir/rgxy" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/\$/\\$/g' -e 's/`/\\`/g')
+        awk -v exec_line="Exec=\"$escaped_exe\" --show %U" '
+            /^Exec=rgxy --show %U$/ { print exec_line; next }
+            { print }
+        ' "$stage_dir/packaging/linux/rgxy.desktop" > "$data_home/applications/rgxy.desktop"
         cp "$stage_dir/packaging/linux/rgxy.png" "$data_home/icons/hicolor/256x256/apps/rgxy.png"
         cp "$stage_dir/packaging/linux/rgy-tabfilter.xml" "$data_home/mime/packages/rgy-tabfilter.xml"
         cp "$stage_dir/packaging/linux/rgy-tabfilter.svg" "$data_home/icons/hicolor/scalable/mimetypes/application-x-rgy-tabfilter.svg"
@@ -564,13 +595,10 @@ rgy_register_desktop() {
         echo "Installed rgxy desktop entry, icon, and MIME definitions in $data_home."
     fi
     if [ -d "$stage_dir/packaging/linux/man" ]; then
-        local data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
         mkdir -p "$data_home/man/man1"
         cp "$stage_dir/packaging/linux/man/"*.1 "$data_home/man/man1/" 2>/dev/null || true
     fi
     if [ -d "$stage_dir/packaging/linux/completions" ]; then
-        local data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
-        local cfg_home="${XDG_CONFIG_HOME:-$HOME/.config}"
         mkdir -p "$data_home/bash-completion/completions" "$data_home/zsh/site-functions" "$cfg_home/fish/completions"
         cp "$stage_dir/packaging/linux/completions/rgy.bash" "$data_home/bash-completion/completions/rgy" 2>/dev/null || true
         cp "$stage_dir/packaging/linux/completions/_rgy" "$data_home/zsh/site-functions/_rgy" 2>/dev/null || true
@@ -579,18 +607,19 @@ rgy_register_desktop() {
     return 0
 }
 
-# Remove desktop entry, icon, and MIME association installed for `rgxy`.
+# Remove desktop entry, icon, MIME association, man pages, and completions installed for `rgxy`.
 rgy_unregister_desktop() {
     local dir="$1"
     case "$(uname -s)" in
         Linux|FreeBSD) ;;
         *) return 0 ;;
     esac
+    local data_home cfg_home
+    data_home=$(rgy_xdg_data_home)
+    cfg_home=$(rgy_xdg_config_home)
     if [ -x "$dir/rgxy" ]; then
-        "$dir/rgxy" --unregister-file-assoc > /dev/null 2>&1 && return 0
+        "$dir/rgxy" --unregister-file-assoc > /dev/null 2>&1 || true
     fi
-    local data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
-    local cfg_home="${XDG_CONFIG_HOME:-$HOME/.config}"
     rm -f "$data_home/applications/rgxy.desktop" \
           "$data_home/mime/packages/rgy-tabfilter.xml" \
           "$data_home/icons/hicolor/256x256/apps/rgxy.png" \
@@ -719,7 +748,7 @@ rgy_is_kde() {
             return 0
         fi
     fi
-    if ! rgy_is_cosmic && [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/kglobalshortcutsrc" ]; then
+    if ! rgy_is_cosmic && [ -f "$(rgy_xdg_config_home)/kglobalshortcutsrc" ]; then
         return 0
     fi
     return 1
@@ -766,7 +795,7 @@ rgy_unregister_shortcut() {
         *) return 0 ;;
     esac
     if ! rgy_is_cosmic && ! rgy_is_kde &&
-        [ ! -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/rgxy-toggle.desktop" ]; then
+        [ ! -f "$(rgy_xdg_data_home)/applications/rgxy-toggle.desktop" ]; then
         return 0
     fi
     if [ -x "$dir/rgxy" ]; then
@@ -833,6 +862,10 @@ fi
 # crates.io, or by this installer with --no-autostart: the binaries are on
 # the PATH already, and the only thing left to do is turn the daemon on.
 if [ "$activate" -eq 1 ]; then
+    if [ "$no_autostart" -eq 1 ]; then
+        echo "--activate cannot be combined with --no-autostart or --mode cli" >&2
+        exit 2
+    fi
     echo "Activating the rgy daemon on the install that is already here ..."
     rgy_register_daemon
     code=$?
@@ -1526,7 +1559,7 @@ rgy_report_wayland_shortcuts() {
             return 0
             ;;
         kde)
-            if [ -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/rgxy-toggle.desktop" ]; then
+            if [ -f "$(rgy_xdg_data_home)/applications/rgxy-toggle.desktop" ]; then
                 echo "Shortcuts (KDE Plasma): registered native KGlobalAccel shortcut ($shortcut_combo -> rgxy --toggle)."
                 return 0
             fi
@@ -1576,11 +1609,12 @@ rgy_report_wayland_shortcuts
 rgy_report_optional_deps
 
 if command -v pgrep > /dev/null 2>&1; then
-    if pgrep -x searchd > /dev/null 2>&1; then
-        echo "Note: searchd is already running; restart it (e.g. 'rgy-autostart restart') to use the new binary."
-    fi
-    if pgrep -x rgxy > /dev/null 2>&1; then
-        echo "Note: rgxy is already running; restart it (e.g. 'pkill -x rgxy && rgxy &') to use the new binary."
+    cur_uid=$(id -u 2>/dev/null || echo "")
+    if [ -n "$cur_uid" ]; then
+        pgrep -u "$cur_uid" -x searchd > /dev/null 2>&1 &&
+            echo "Note: searchd is already running; restart it (e.g. 'rgy-autostart restart') to use the new binary."
+        pgrep -u "$cur_uid" -x rgxy > /dev/null 2>&1 &&
+            echo "Note: rgxy is already running; restart it (e.g. 'pkill -u $cur_uid -x rgxy && rgxy &') to use the new binary."
     fi
 fi
 

@@ -2,7 +2,7 @@
 # One row per directory that owes a contract: <relative-dir> <sha256>
 # Hashes are computed with CRLF normalised to LF, so a Windows checkout
 # and a Unix checkout produce the same digest.
-.	65fcf70faa9f5babc9801069fa3eede0e3d789cdcc35ec1dd0bd17ab561df66a
+.	cd0cac9dd669d41629fb9d9cdeb4a402767f2d1d8de55adce771d9b9d465ba5a
 Formula	cc34118f1a0cc02f628973902f98c1ae13ab62838ab6c6a13721373017438ebd
 bins	8338862a5ad5ee6b2c32f2d4ecbe4b549e710a7b69690a320e231391d8c31773
 bins/rgxy	e365fbdf6d861a82f02b379829ba8adfab71f5763da2d5cf70f39c01e42ddd80

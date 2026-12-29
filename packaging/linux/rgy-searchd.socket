@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: AGPL-3.0-only
 #
 # Optional on-demand socket activation for rgy's local search cache.
 # Enabling this socket instead of rgy-searchd.service uses 0 MB RAM at boot:

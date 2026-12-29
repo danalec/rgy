@@ -41,7 +41,7 @@
 # harnesses and its fuzzing crate, which rgy does not run. The
 # exclusion is in the sync script, so the paths cannot come back.
 
-# The upstream commit the copy was taken from: 2bbde78a6147f0e837765e9b4f17a204bc224af2
+# The upstream commit the copy was taken from: c4123f9b684f7e8b01dd6b6ffc8e5485b0995139
 
 # The paths the copy does not carry, one per line. The sync removes
 # them from this repository on every run, so a path that is here is
@@ -58,31 +58,31 @@
 # exclude: crates/rar-codec/examples/
 # exclude: EGM.md
 
-crates/rgx-core	crates/rgx-core	2bbde78a6147f0e837765e9b4f17a204bc224af2	tree	upstream rgx's crate: the copy of it less the paths the copy excludes, with the patches below on top
-crates/rar-codec	crates/rar-codec	2bbde78a6147f0e837765e9b4f17a204bc224af2	tree	upstream rgx's crate: the copy of it less the paths the copy excludes, with the patches below on top
-crates/rgx-adapters-archive	crates/rgx-adapters-archive	2bbde78a6147f0e837765e9b4f17a204bc224af2	tree	upstream rgx's crate: the copy of it less the paths the copy excludes, with the patches below on top
-crates/rgx-adapters-docs	crates/rgx-adapters-docs	2bbde78a6147f0e837765e9b4f17a204bc224af2	tree	upstream rgx's crate: the copy of it, with the patches below on top
-crates/rgx-adapters-inspect	crates/rgx-adapters-inspect	2bbde78a6147f0e837765e9b4f17a204bc224af2	tree	upstream rgx's crate: the copy of it, with the patches below on top
-crates/rgx-adapters-llm	crates/rgx-adapters-llm	2bbde78a6147f0e837765e9b4f17a204bc224af2	tree	upstream rgx's crate: the copy of it, with the patches below on top
-crates/rgx-adapters-mail	crates/rgx-adapters-mail	2bbde78a6147f0e837765e9b4f17a204bc224af2	tree	upstream rgx's crate: the copy of it, with the patches below on top
-crates/rgx-adapters-media	crates/rgx-adapters-media	2bbde78a6147f0e837765e9b4f17a204bc224af2	tree	upstream rgx's crate: the copy of it, with the patches below on top
-crates/rgx-adapters-office	crates/rgx-adapters-office	2bbde78a6147f0e837765e9b4f17a204bc224af2	tree	upstream rgx's crate: the copy of it, with the patches below on top
-crates/rgx-adapters-pdf	crates/rgx-adapters-pdf	2bbde78a6147f0e837765e9b4f17a204bc224af2	tree	upstream rgx's crate: the copy of it, with the patches below on top
-crates/rgx-adapters-tabular	crates/rgx-adapters-tabular	2bbde78a6147f0e837765e9b4f17a204bc224af2	tree	upstream rgx's crate: the copy of it, with the patches below on top
-crates/rgx-adapters-threed	crates/rgx-adapters-threed	2bbde78a6147f0e837765e9b4f17a204bc224af2	tree	upstream rgx's crate: the copy of it, with the patches below on top
-scripts/rgx-local-patches/crates/rar-codec/Cargo.toml.patch	crates/rar-codec/Cargo.toml	2bbde78a6147f0e837765e9b4f17a204bc224af2	patch	a divergence from upstream: the patch is applied on top of the copy
-scripts/rgx-local-patches/crates/rgx-adapters-archive/Cargo.toml.patch	crates/rgx-adapters-archive/Cargo.toml	2bbde78a6147f0e837765e9b4f17a204bc224af2	patch	a divergence from upstream: the patch is applied on top of the copy
-scripts/rgx-local-patches/crates/rgx-adapters-archive/README.md.patch	crates/rgx-adapters-archive/README.md	2bbde78a6147f0e837765e9b4f17a204bc224af2	patch	a divergence from upstream: the patch is applied on top of the copy
-scripts/rgx-local-patches/crates/rgx-adapters-docs/Cargo.toml.patch	crates/rgx-adapters-docs/Cargo.toml	2bbde78a6147f0e837765e9b4f17a204bc224af2	patch	a divergence from upstream: the patch is applied on top of the copy
-scripts/rgx-local-patches/crates/rgx-adapters-inspect/Cargo.toml.patch	crates/rgx-adapters-inspect/Cargo.toml	2bbde78a6147f0e837765e9b4f17a204bc224af2	patch	a divergence from upstream: the patch is applied on top of the copy
-scripts/rgx-local-patches/crates/rgx-adapters-llm/Cargo.toml.patch	crates/rgx-adapters-llm/Cargo.toml	2bbde78a6147f0e837765e9b4f17a204bc224af2	patch	a divergence from upstream: the patch is applied on top of the copy
-scripts/rgx-local-patches/crates/rgx-adapters-mail/Cargo.toml.patch	crates/rgx-adapters-mail/Cargo.toml	2bbde78a6147f0e837765e9b4f17a204bc224af2	patch	a divergence from upstream: the patch is applied on top of the copy
-scripts/rgx-local-patches/crates/rgx-adapters-media/Cargo.toml.patch	crates/rgx-adapters-media/Cargo.toml	2bbde78a6147f0e837765e9b4f17a204bc224af2	patch	a divergence from upstream: the patch is applied on top of the copy
-scripts/rgx-local-patches/crates/rgx-adapters-office/Cargo.toml.patch	crates/rgx-adapters-office/Cargo.toml	2bbde78a6147f0e837765e9b4f17a204bc224af2	patch	a divergence from upstream: the patch is applied on top of the copy
-scripts/rgx-local-patches/crates/rgx-adapters-pdf/Cargo.toml.patch	crates/rgx-adapters-pdf/Cargo.toml	2bbde78a6147f0e837765e9b4f17a204bc224af2	patch	a divergence from upstream: the patch is applied on top of the copy
-scripts/rgx-local-patches/crates/rgx-adapters-tabular/Cargo.toml.patch	crates/rgx-adapters-tabular/Cargo.toml	2bbde78a6147f0e837765e9b4f17a204bc224af2	patch	a divergence from upstream: the patch is applied on top of the copy
-scripts/rgx-local-patches/crates/rgx-adapters-threed/Cargo.toml.patch	crates/rgx-adapters-threed/Cargo.toml	2bbde78a6147f0e837765e9b4f17a204bc224af2	patch	a divergence from upstream: the patch is applied on top of the copy
-scripts/rgx-local-patches/crates/rgx-core/Cargo.toml.patch	crates/rgx-core/Cargo.toml	2bbde78a6147f0e837765e9b4f17a204bc224af2	patch	a divergence from upstream: the patch is applied on top of the copy
-scripts/rgx-local-patches/crates/rgx-core/src/fuzzkit.rs.patch	crates/rgx-core/src/fuzzkit.rs	2bbde78a6147f0e837765e9b4f17a204bc224af2	patch	a divergence from upstream: the patch is applied on top of the copy
-scripts/rgx-local-patches/crates/rgx-core/src/required.rs.patch	crates/rgx-core/src/required.rs	2bbde78a6147f0e837765e9b4f17a204bc224af2	patch	a divergence from upstream: the patch is applied on top of the copy
-scripts/rgx-local-patches/crates/rgx-core/src/tv/plan.rs.patch	crates/rgx-core/src/tv/plan.rs	2bbde78a6147f0e837765e9b4f17a204bc224af2	patch	a divergence from upstream: the patch is applied on top of the copy
+crates/rgx-core	crates/rgx-core	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	tree	upstream rgx's crate: the copy of it less the paths the copy excludes, with the patches below on top
+crates/rar-codec	crates/rar-codec	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	tree	upstream rgx's crate: the copy of it less the paths the copy excludes, with the patches below on top
+crates/rgx-adapters-archive	crates/rgx-adapters-archive	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	tree	upstream rgx's crate: the copy of it less the paths the copy excludes, with the patches below on top
+crates/rgx-adapters-docs	crates/rgx-adapters-docs	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	tree	upstream rgx's crate: the copy of it, with the patches below on top
+crates/rgx-adapters-inspect	crates/rgx-adapters-inspect	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	tree	upstream rgx's crate: the copy of it, with the patches below on top
+crates/rgx-adapters-llm	crates/rgx-adapters-llm	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	tree	upstream rgx's crate: the copy of it, with the patches below on top
+crates/rgx-adapters-mail	crates/rgx-adapters-mail	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	tree	upstream rgx's crate: the copy of it, with the patches below on top
+crates/rgx-adapters-media	crates/rgx-adapters-media	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	tree	upstream rgx's crate: the copy of it, with the patches below on top
+crates/rgx-adapters-office	crates/rgx-adapters-office	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	tree	upstream rgx's crate: the copy of it, with the patches below on top
+crates/rgx-adapters-pdf	crates/rgx-adapters-pdf	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	tree	upstream rgx's crate: the copy of it, with the patches below on top
+crates/rgx-adapters-tabular	crates/rgx-adapters-tabular	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	tree	upstream rgx's crate: the copy of it, with the patches below on top
+crates/rgx-adapters-threed	crates/rgx-adapters-threed	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	tree	upstream rgx's crate: the copy of it, with the patches below on top
+scripts/rgx-local-patches/crates/rar-codec/Cargo.toml.patch	crates/rar-codec/Cargo.toml	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	patch	a divergence from upstream: the patch is applied on top of the copy
+scripts/rgx-local-patches/crates/rgx-adapters-archive/Cargo.toml.patch	crates/rgx-adapters-archive/Cargo.toml	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	patch	a divergence from upstream: the patch is applied on top of the copy
+scripts/rgx-local-patches/crates/rgx-adapters-archive/README.md.patch	crates/rgx-adapters-archive/README.md	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	patch	a divergence from upstream: the patch is applied on top of the copy
+scripts/rgx-local-patches/crates/rgx-adapters-docs/Cargo.toml.patch	crates/rgx-adapters-docs/Cargo.toml	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	patch	a divergence from upstream: the patch is applied on top of the copy
+scripts/rgx-local-patches/crates/rgx-adapters-inspect/Cargo.toml.patch	crates/rgx-adapters-inspect/Cargo.toml	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	patch	a divergence from upstream: the patch is applied on top of the copy
+scripts/rgx-local-patches/crates/rgx-adapters-llm/Cargo.toml.patch	crates/rgx-adapters-llm/Cargo.toml	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	patch	a divergence from upstream: the patch is applied on top of the copy
+scripts/rgx-local-patches/crates/rgx-adapters-mail/Cargo.toml.patch	crates/rgx-adapters-mail/Cargo.toml	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	patch	a divergence from upstream: the patch is applied on top of the copy
+scripts/rgx-local-patches/crates/rgx-adapters-media/Cargo.toml.patch	crates/rgx-adapters-media/Cargo.toml	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	patch	a divergence from upstream: the patch is applied on top of the copy
+scripts/rgx-local-patches/crates/rgx-adapters-office/Cargo.toml.patch	crates/rgx-adapters-office/Cargo.toml	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	patch	a divergence from upstream: the patch is applied on top of the copy
+scripts/rgx-local-patches/crates/rgx-adapters-pdf/Cargo.toml.patch	crates/rgx-adapters-pdf/Cargo.toml	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	patch	a divergence from upstream: the patch is applied on top of the copy
+scripts/rgx-local-patches/crates/rgx-adapters-tabular/Cargo.toml.patch	crates/rgx-adapters-tabular/Cargo.toml	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	patch	a divergence from upstream: the patch is applied on top of the copy
+scripts/rgx-local-patches/crates/rgx-adapters-threed/Cargo.toml.patch	crates/rgx-adapters-threed/Cargo.toml	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	patch	a divergence from upstream: the patch is applied on top of the copy
+scripts/rgx-local-patches/crates/rgx-core/Cargo.toml.patch	crates/rgx-core/Cargo.toml	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	patch	a divergence from upstream: the patch is applied on top of the copy
+scripts/rgx-local-patches/crates/rgx-core/src/fuzzkit.rs.patch	crates/rgx-core/src/fuzzkit.rs	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	patch	a divergence from upstream: the patch is applied on top of the copy
+scripts/rgx-local-patches/crates/rgx-core/src/required.rs.patch	crates/rgx-core/src/required.rs	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	patch	a divergence from upstream: the patch is applied on top of the copy
+scripts/rgx-local-patches/crates/rgx-core/src/tv/plan.rs.patch	crates/rgx-core/src/tv/plan.rs	c4123f9b684f7e8b01dd6b6ffc8e5485b0995139	patch	a divergence from upstream: the patch is applied on top of the copy

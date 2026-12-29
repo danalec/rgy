@@ -320,7 +320,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "rgxy"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-autostart",
  "rgy-core",
@@ -339,7 +339,7 @@ dependencies = [
 
 [[package]]
 name = "rgy-adapters"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-core",
  "rgy-name-core",
@@ -358,7 +358,7 @@ dependencies = [
 
 [[package]]
 name = "rgy-ann"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "bpath-simd",
  "rgy-core",
@@ -366,14 +366,14 @@ dependencies = [
 
 [[package]]
 name = "rgy-autostart"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-proto",
 ]
 
 [[package]]
 name = "rgy-cli"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-core",
  "rgy-proto",
@@ -382,18 +382,18 @@ dependencies = [
 
 [[package]]
 name = "rgy-core"
-version = "0.9.1"
+version = "0.9.2"
 
 [[package]]
 name = "rgy-discovery"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-par",
 ]
 
 [[package]]
 name = "rgy-discovery-dispatch"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-discovery",
  "rgy-discovery-freebsd",
@@ -405,21 +405,21 @@ dependencies = [
 
 [[package]]
 name = "rgy-discovery-freebsd"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-discovery",
 ]
 
 [[package]]
 name = "rgy-discovery-linux"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-discovery",
 ]
 
 [[package]]
 name = "rgy-discovery-macos"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-discovery",
  "rgy-name-core",
@@ -428,7 +428,7 @@ dependencies = [
 
 [[package]]
 name = "rgy-discovery-windows"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "hashbrown",
  "rgy-discovery",
@@ -445,7 +445,7 @@ dependencies = [
 
 [[package]]
 name = "rgy-embed"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-core",
  "rgy-par",
@@ -453,7 +453,7 @@ dependencies = [
 
 [[package]]
 name = "rgy-engine"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-discovery",
  "rgy-name-core",
@@ -462,18 +462,18 @@ dependencies = [
 
 [[package]]
 name = "rgy-index"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-core",
 ]
 
 [[package]]
 name = "rgy-launcher"
-version = "0.9.1"
+version = "0.9.2"
 
 [[package]]
 name = "rgy-launcher-windows"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-engine",
  "rgy-launcher",
@@ -481,14 +481,14 @@ dependencies = [
 
 [[package]]
 name = "rgy-launcher-x11"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-launcher",
 ]
 
 [[package]]
 name = "rgy-name-core"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "hashbrown",
  "rgy-discovery",
@@ -498,15 +498,15 @@ dependencies = [
 
 [[package]]
 name = "rgy-par"
-version = "0.9.1"
+version = "0.9.2"
 
 [[package]]
 name = "rgy-pick"
-version = "0.9.1"
+version = "0.9.2"
 
 [[package]]
 name = "rgy-platform"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-core",
  "rgy-discovery",
@@ -514,18 +514,18 @@ dependencies = [
 
 [[package]]
 name = "rgy-proto"
-version = "0.9.1"
+version = "0.9.2"
 
 [[package]]
 name = "rgy-query"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-core",
 ]
 
 [[package]]
 name = "rgy-search"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "mimalloc",
  "rgy-adapters",
@@ -549,7 +549,7 @@ dependencies = [
 
 [[package]]
 name = "rgy-search-ui"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "crossterm",
  "rgy-adapters",
@@ -564,7 +564,7 @@ dependencies = [
 
 [[package]]
 name = "rgy-searchd"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "mimalloc",
  "rgy-adapters",
@@ -583,7 +583,7 @@ dependencies = [
 
 [[package]]
 name = "rgy-store"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-core",
  "rgy-proto",
@@ -591,7 +591,7 @@ dependencies = [
 
 [[package]]
 name = "rgy-vendored-adapters-archive"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-vendored-core",
  "rgy-vendored-rar-codec",
@@ -599,7 +599,7 @@ dependencies = [
 
 [[package]]
 name = "rgy-vendored-adapters-docs"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-vendored-adapters-office",
  "rgy-vendored-adapters-pdf",
@@ -608,14 +608,14 @@ dependencies = [
 
 [[package]]
 name = "rgy-vendored-adapters-inspect"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-vendored-core",
 ]
 
 [[package]]
 name = "rgy-vendored-adapters-llm"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-vendored-adapters-archive",
  "rgy-vendored-core",
@@ -623,21 +623,21 @@ dependencies = [
 
 [[package]]
 name = "rgy-vendored-adapters-mail"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-vendored-core",
 ]
 
 [[package]]
 name = "rgy-vendored-adapters-media"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-vendored-core",
 ]
 
 [[package]]
 name = "rgy-vendored-adapters-office"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-vendored-adapters-archive",
  "rgy-vendored-core",
@@ -645,28 +645,28 @@ dependencies = [
 
 [[package]]
 name = "rgy-vendored-adapters-pdf"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-vendored-core",
 ]
 
 [[package]]
 name = "rgy-vendored-adapters-tabular"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-vendored-core",
 ]
 
 [[package]]
 name = "rgy-vendored-adapters-threed"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "rgy-vendored-core",
 ]
 
 [[package]]
 name = "rgy-vendored-core"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "bpath-simd",
  "regex",
@@ -675,11 +675,11 @@ dependencies = [
 
 [[package]]
 name = "rgy-vendored-rar-codec"
-version = "0.9.1"
+version = "0.9.2"
 
 [[package]]
 name = "rgy-zen"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "mimalloc",
  "rgy-discovery",

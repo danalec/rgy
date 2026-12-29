@@ -671,6 +671,28 @@ impl Linux {
     fn arm(&self, backend: Backend, name: &str, notes: &mut Vec<String>) -> bool {
         match backend {
             Backend::Systemd => {
+                // If an on-demand `.socket` unit was previously installed, disarm and remove it
+                // before enabling the resident `.service` so its `RemoveOnStop=yes` cannot fight
+                // over or unlink `searchd.sock`.
+                let sock_unit = socket_unit_name(name);
+                let sock_file = self
+                    .config_home
+                    .join("systemd")
+                    .join("user")
+                    .join(&sock_unit);
+                if sock_file.exists() {
+                    if self.runs_commands() {
+                        let _ = self.run("systemctl", &["--user", "disable", "--now", &sock_unit]);
+                    }
+                    let sock_wants = self
+                        .config_home
+                        .join("systemd")
+                        .join("user")
+                        .join("sockets.target.wants")
+                        .join(&sock_unit);
+                    let _ = remove_any(&sock_wants);
+                    let _ = remove_any(&sock_file);
+                }
                 let _ = self.run("systemctl", &["--user", "daemon-reload"]);
                 match self.run(
                     "systemctl",
@@ -2172,5 +2194,34 @@ mod tests {
         );
         assert!(disarm_commands_if(true, Backend::Runit, "rgy-searchd", &tools).is_empty());
         assert!(disarm_commands_if(true, Backend::Xdg, "rgy-searchd", &tools).is_empty());
+    }
+
+    #[test]
+    fn switching_from_on_demand_socket_back_to_live_service_removes_socket_unit() {
+        let root = machine("socket-to-live", &["run/systemd/system/.keep"]);
+        let config = root.join("config");
+        let user = Linux::at(root.clone(), config.clone(), 1000, "u", Tools::default());
+        let bin = Path::new("/usr/bin/searchd");
+        let daemon_args = args(&["--root", "/home/u", "--listen", "uds:/tmp/rgy.sock"]);
+
+        let on_demand = user
+            .install_on_demand("rgy-searchd", bin, &daemon_args, "15m")
+            .expect("on-demand install");
+        let sock_file = config.join("systemd/user/rgy-searchd.socket");
+        let sock_wants = config.join("systemd/user/sockets.target.wants/rgy-searchd.socket");
+        std::fs::create_dir_all(sock_wants.parent().unwrap()).unwrap();
+        std::fs::write(&sock_wants, b"").unwrap();
+        assert_eq!(on_demand.path, sock_file);
+        assert!(sock_file.is_file());
+
+        let live = user
+            .install("rgy-searchd", bin, &daemon_args)
+            .expect("live install");
+        assert!(live.path.ends_with("rgy-searchd.service"));
+        assert!(
+            !sock_file.exists(),
+            "stale .socket unit must be removed when switching back to live .service"
+        );
+        assert!(!sock_wants.exists());
     }
 }

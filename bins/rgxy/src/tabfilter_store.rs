@@ -1138,15 +1138,23 @@ mod assoc {
     const DESKTOP_TEMPLATE: &str = include_str!("../assets/rgxy.desktop");
 
     fn render_desktop_entry(exe: &Path) -> String {
-        let exec_line = format!("Exec=\"{}\" --show %U", exe.display());
+        let mut escaped = String::new();
+        for ch in exe.display().to_string().chars() {
+            if matches!(ch, '"' | '\\' | '`' | '$') {
+                escaped.push('\\');
+            }
+            escaped.push(ch);
+        }
+        let exec_line = format!("Exec=\"{escaped}\" --show %U");
         DESKTOP_TEMPLATE.replace("Exec=rgxy --show %U", &exec_line)
     }
 
     fn data_home() -> Result<PathBuf, String> {
-        if let Ok(xdg) = std::env::var("XDG_DATA_HOME")
-            && !xdg.trim().is_empty()
-        {
-            return Ok(PathBuf::from(xdg));
+        if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
+            let p = PathBuf::from(xdg.trim());
+            if p.is_absolute() {
+                return Ok(p);
+            }
         }
         let home = std::env::var("HOME")
             .map_err(|_| String::from("HOME is not set; cannot locate ~/.local/share"))?;

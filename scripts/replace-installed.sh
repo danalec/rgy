@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: MIT OR Apache-2.0
+# SPDX-License-Identifier: AGPL-3.0-only
 #
 # replace-installed.sh -- replace installed binaries and restart resident entries.
 # Uses the new rgy-autostart from --from to stop/start services; replaces matching

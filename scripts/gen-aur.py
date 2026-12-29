@@ -35,7 +35,6 @@ OPTDEPENDS = [
     "fontconfig: system font discovery for the CAS font picker",
     "libglvnd: optional hardware-accelerated 2D/3D plots (calc.plot_gpu = true)",
     "mesa: OpenGL/EGL drivers for optional GPU plots (calc.plot_gpu = true)",
-    "glib2: provides gdbus for Wayland GlobalShortcuts portal support",
     "xdg-desktop-portal: Wayland GlobalShortcuts portal backend (KDE, GNOME, Hyprland)",
 ]
 
@@ -67,8 +66,8 @@ Optional user-session setup (run as your regular user, NOT root):
         MangoWC, gamescope, KDE, GNOME, XFCE, Cinnamon, MATE, LXQt, Budgie,
         Pantheon, Deepin, Enlightenment, i3, bspwm/sxhkd, Awesome, Openbox,
         Qtile, Fluxbox, XMonad, dwm).
-       - COSMIC (no portal):      rgxy --register-shortcut alt+space
-       - KDE / GNOME / Hyprland:  glib2 + xdg-desktop-portal (+ DE backend) for GlobalShortcuts
+       - COSMIC / KDE Plasma:     rgxy --register-shortcut alt+space
+       - KDE / GNOME / Hyprland:  xdg-desktop-portal (+ DE backend) for native D-Bus GlobalShortcuts
        - Sway / Niri / Labwc / gamescope: bind `rgxy --toggle` in your compositor config
 
   3. Inspect stores, shortcut, Wayland, and inotify limits anytime:
@@ -92,6 +91,9 @@ EOF
 COMMON_ASSETS_INSTALL = """    install -Dm644 README.md "${pkgdir}/usr/share/doc/${pkgname}/README.md"
     install -Dm644 MANUAL.md "${pkgdir}/usr/share/doc/${pkgname}/MANUAL.md"
     install -Dm644 FORMATS.md "${pkgdir}/usr/share/doc/${pkgname}/FORMATS.md"
+    if [[ -f PRIVACY.md ]]; then
+        install -Dm644 PRIVACY.md "${pkgdir}/usr/share/doc/${pkgname}/PRIVACY.md"
+    fi
     if [[ -d docs ]]; then
         install -d "${pkgdir}/usr/share/doc/${pkgname}/docs"
         cp -a docs/. "${pkgdir}/usr/share/doc/${pkgname}/docs/"
@@ -224,6 +226,9 @@ package() {{
     install -Dm644 README.md "${{pkgdir}}/usr/share/doc/${{pkgname}}/README.md"
     install -Dm644 MANUAL.md "${{pkgdir}}/usr/share/doc/${{pkgname}}/MANUAL.md"
     install -Dm644 FORMATS.md "${{pkgdir}}/usr/share/doc/${{pkgname}}/FORMATS.md"
+    if [[ -f PRIVACY.md ]]; then
+        install -Dm644 PRIVACY.md "${{pkgdir}}/usr/share/doc/${{pkgname}}/PRIVACY.md"
+    fi
     if [[ -d docs ]]; then
         install -d "${{pkgdir}}/usr/share/doc/${{pkgname}}/docs"
         cp -a docs/. "${{pkgdir}}/usr/share/doc/${{pkgname}}/docs/"
@@ -477,7 +482,7 @@ def self_test() -> None:
         assert "rgy-searchd.service" in inst
         assert "rgxy --register-shortcut" in inst
         assert "GlobalShortcuts" in inst
-        assert "glib2:" in pk
+        assert "glib2:" not in pk
         assert "xdg-desktop-portal:" in pk
         assert "rgxy --doctor" in inst
         assert "post_upgrade()" in inst

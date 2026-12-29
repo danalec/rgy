@@ -1,6 +1,6 @@
 [package]
 name = "rgy-vendored-adapters-office"
-version = "0.9.1"
+version = "0.9.2"
 edition = "2024"
 authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
 description = "rgx adapters for Office/OpenDocument/e-book containers, parsed in-process (zip + XML strip, no external tools)"
@@ -38,5 +38,5 @@ hwp = ["rgx-core/zlib"]
 wordperfect = []
 
 [dependencies]
-rgx-core = { path = "../rgx-core", version = "0.9.1", default-features = false, features = ["sha256-hw", "charset"], package = "rgy-vendored-core" }
-rgx-adapters-archive = { path = "../rgx-adapters-archive", version = "0.9.1", default-features = false, optional = true, package = "rgy-vendored-adapters-archive" }
+rgx-core = { path = "../rgx-core", version = "0.9.2", default-features = false, features = ["sha256-hw", "charset"], package = "rgy-vendored-core" }
+rgx-adapters-archive = { path = "../rgx-adapters-archive", version = "0.9.2", default-features = false, optional = true, package = "rgy-vendored-adapters-archive" }

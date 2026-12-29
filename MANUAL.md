@@ -30,7 +30,7 @@ searchctl --root ~ "invoice ext:pdf grep:tesla"
 |---|---|
 | `searchctl` (`rgy`) | Command-line search, index management, saved searches, semantic/model commands, built-in `tv` pack-store mode, and hardened `--mcp` server. (`rgy` is a symlink on Unix, copy on Windows, shipped in release archives/installers.) |
 | `searchd` | Background daemon holding the warm index, following OS change feeds, and answering JSON lines over stdio, Unix sockets, or Windows named pipes. |
-| `rgxy` | Instant launcher client: floating window on Windows (Win32) and Linux/FreeBSD (X11), terminal UI (`--tui`) on macOS, headless sessions, or by choice. |
+| `rgxy` | Instant launcher client: floating window on Windows (Win32) and Linux/FreeBSD (Wayland & X11), terminal UI (`--tui`) on macOS, headless sessions, or by choice. |
 | `rgy-autostart` | Registers, inspects, starts, stops, and removes per-user login entries for `searchd` and (on Windows) `rgxy`. |
 | `rgx-tv` | Standalone upstream pack-store CLI (`build`, `search`, `update`, `inspect`) built by `cargo build --release` (the same TV capability is built directly into `rgy tv`, `searchctl --tv-dir`, and `--mcp`). |
 
@@ -406,4 +406,4 @@ The standalone upstream `rgx-tv` binary is also built by `cargo build --release`
 
 - [README.md](README.md) — Architecture, benchmarks, and `rgx` comparison
 - [FORMATS.md](FORMATS.md) — Supported document, media, and archive adapters
-- [docs/release-0.9.1.md](docs/release-0.9.1.md) — 0.9.1 release notes and checksums ([GitHub Releases](https://github.com/danalec/rgy/releases/tag/rgy-v0.9.1), [crates.io](https://crates.io/crates/rgy-search), [docs.rs](https://docs.rs/rgy-name-core))
+- [docs/release-0.9.2.md](docs/release-0.9.2.md) — 0.9.2 release notes and checksums ([GitHub Releases](https://github.com/danalec/rgy/releases/tag/rgy-v0.9.2), [crates.io](https://crates.io/crates/rgy-search), [docs.rs](https://docs.rs/rgy-name-core))

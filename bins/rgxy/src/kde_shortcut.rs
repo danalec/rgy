@@ -132,11 +132,11 @@ pub fn combo_from_hotkey(hotkey: rgy_launcher::settings::Hotkey) -> Option<KdeCo
     }
 }
 
-/// Path to `~/.config/kglobalshortcutsrc` (respecting `XDG_CONFIG_HOME`).
+/// Path to `~/.config/kglobalshortcutsrc` (respecting absolute `XDG_CONFIG_HOME`).
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
 pub fn shortcuts_rc_path() -> Result<PathBuf, String> {
     let base = match std::env::var("XDG_CONFIG_HOME") {
-        Ok(xdg) if !xdg.trim().is_empty() => PathBuf::from(xdg),
+        Ok(xdg) if Path::new(xdg.trim()).is_absolute() => PathBuf::from(xdg.trim()),
         _ => {
             let home = std::env::var("HOME")
                 .map_err(|_| String::from("HOME is not set; cannot locate ~/.config"))?;
@@ -146,11 +146,11 @@ pub fn shortcuts_rc_path() -> Result<PathBuf, String> {
     Ok(base.join("kglobalshortcutsrc"))
 }
 
-/// Path to `~/.local/share/applications/rgxy-toggle.desktop` (respecting `XDG_DATA_HOME`).
+/// Path to `~/.local/share/applications/rgxy-toggle.desktop` (respecting absolute `XDG_DATA_HOME`).
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
 pub fn desktop_entry_path() -> Result<PathBuf, String> {
     let base = match std::env::var("XDG_DATA_HOME") {
-        Ok(xdg) if !xdg.trim().is_empty() => PathBuf::from(xdg),
+        Ok(xdg) if Path::new(xdg.trim()).is_absolute() => PathBuf::from(xdg.trim()),
         _ => {
             let home = std::env::var("HOME")
                 .map_err(|_| String::from("HOME is not set; cannot locate ~/.local/share"))?;

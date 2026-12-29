@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: AGPL-3.0-only
 #
 # Optional rgy search index cache (user session only — no root, no network).
 # rgy works without this service; enabling it keeps the filename index warm

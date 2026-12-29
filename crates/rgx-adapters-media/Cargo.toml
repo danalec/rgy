@@ -1,6 +1,6 @@
 [package]
 name = "rgy-vendored-adapters-media"
-version = "0.9.1"
+version = "0.9.2"
 edition = "2024"
 authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
 description = "rgx adapters for media metadata (EXIF/TIFF, audio tags, FITS, DICOM)"
@@ -65,4 +65,4 @@ mobi = []
 video-tags = []
 
 [dependencies]
-rgx-core = { path = "../rgx-core", version = "0.9.1", default-features = false, features = ["sha256-hw"], package = "rgy-vendored-core" }
+rgx-core = { path = "../rgx-core", version = "0.9.2", default-features = false, features = ["sha256-hw"], package = "rgy-vendored-core" }
