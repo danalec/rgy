@@ -598,8 +598,8 @@ if ($Activate) {
 # an emulator, and an installer that hands it one installs something that
 # will not start.
 $expected = @{
-    'x86_64-windows.zip' = '256B924C49CAFDB22929F0CA13B008ABC7234BCE651817297A16D068CD07FBFD'
-    'aarch64-windows.zip' = 'FD2EA0AB364E23A25C1909B1C9C56F80BAFDB4C53AC25E4DB2025C0372037672'
+    'x86_64-windows.zip' = '52506E147D1BB5954AA50B873AA4F7EDAC84851F5DBA3F376805FAEA740FE489'
+    'aarch64-windows.zip' = '9C848B475A545245B8DE55491AE3E878433A3CB4E11807818339C90094381ABA'
 }
 
 # The digest of an archive nobody has published yet.
