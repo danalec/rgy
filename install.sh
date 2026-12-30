@@ -5,7 +5,7 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/danalec/rgy/main/install.sh | bash
 #   bash install.sh --install-dir /usr/local/bin
-#   bash install.sh --version rgy-v0.9.2
+#   bash install.sh --version rgy-v0.9.3
 #   bash install.sh --activate
 #   bash install.sh --build avx2
 #   bash install.sh --no-path
@@ -100,7 +100,7 @@ set -u
 # three numbers (0.1.10) and the release carries a fourth (0.1.10.5), which
 # is the fix count of the line. An installer that names another tag downloads
 # another release's archives and refuses them on the digest pinned below.
-version="rgy-v0.9.2"
+version="rgy-v0.9.3"
 install_dir="${XDG_BIN_HOME:-$HOME/.local/bin}"
 base_url="https://github.com/danalec/rgy/releases/download"
 skip_checksum=0

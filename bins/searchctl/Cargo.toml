@@ -1,6 +1,6 @@
 [package]
 name = "rgy-search"
-version = "0.9.2"
+version = "0.9.3"
 edition = "2024"
 rust-version = "1.94"
 authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
@@ -24,39 +24,39 @@ path = "src/main.rs"
 
 [dependencies]
 # The retrieval planner: the core's classification and plan.
-rgy-core = { path = "../../crates/core", version = "0.9.2" }
-rgy-discovery = { path = "../../crates/discovery", version = "0.9.2" }
+rgy-core = { path = "../../crates/core", version = "0.9.3" }
+rgy-discovery = { path = "../../crates/discovery", version = "0.9.3" }
 # The format adapters, as the content path's reader: a PDF's words are
 # words, and a `grep:` that cannot read them misses the file.
-rgy-adapters = { path = "../../crates/adapters", version = "0.9.2" }
+rgy-adapters = { path = "../../crates/adapters", version = "0.9.3" }
 # The platform walk selector.
-rgy-discovery-dispatch = { path = "../../crates/discovery-dispatch", version = "0.9.2" }
+rgy-discovery-dispatch = { path = "../../crates/discovery-dispatch", version = "0.9.3" }
 # The console's UTF-8 code page.
-rgy-engine = { path = "../../crates/engine", version = "0.9.2" }
-rgy-name-core = { path = "../../crates/name-core", version = "0.9.2" }
+rgy-engine = { path = "../../crates/engine", version = "0.9.3" }
+rgy-name-core = { path = "../../crates/name-core", version = "0.9.3" }
 # The parallelism's width: the user picks it, the environment can override
 # it, and every parallel path in the process agrees on it.
-rgy-par = { path = "../../crates/par", version = "0.9.2" }
+rgy-par = { path = "../../crates/par", version = "0.9.3" }
 # The picker: the results handed to an external fzf.
-rgy-pick = { path = "../../crates/pick", version = "0.9.2" }
+rgy-pick = { path = "../../crates/pick", version = "0.9.3" }
 # The plan executor and the segment retrievers.
-rgy-query = { path = "../../crates/query", version = "0.9.2" }
+rgy-query = { path = "../../crates/query", version = "0.9.3" }
 # The ingestion coordinator: the change events in, the index out.
-rgy-index = { path = "../../crates/index", version = "0.9.2" }
+rgy-index = { path = "../../crates/index", version = "0.9.3" }
 # The platform adapters: the filesystem, the change source, the extractor.
-rgy-platform = { path = "../../crates/platform", version = "0.9.2" }
+rgy-platform = { path = "../../crates/platform", version = "0.9.3" }
 # The approximate nearest neighbour index: the dense arm's store.
-rgy-ann = { path = "../../crates/ann", version = "0.9.2" }
+rgy-ann = { path = "../../crates/ann", version = "0.9.3" }
 # The embedders: the built-in one needs no download.
-rgy-embed = { path = "../../crates/embed", version = "0.9.2", features = ["onnx"] }
+rgy-embed = { path = "../../crates/embed", version = "0.9.3", features = ["onnx"] }
 # The on-disk store: the generation manifest the status reads.
-rgy-store = { path = "../../crates/store", version = "0.9.2" }
+rgy-store = { path = "../../crates/store", version = "0.9.3" }
 # The command surface: one parser for the whole CLI.
-rgy-cli = { path = "../../crates/cli", version = "0.9.2", features = ["download"] }
+rgy-cli = { path = "../../crates/cli", version = "0.9.3", features = ["download"] }
 # The JSON escaper the daemon uses, so a path or a grep line reaches the
 # wire the same way whichever side wrote it.
-rgy-proto = { path = "../../crates/proto", version = "0.9.2" }
+rgy-proto = { path = "../../crates/proto", version = "0.9.3" }
 # Embedded rgx engine (regex, filter DSL, tanukijson, facts/process pipeline) for --mcp.
-rgx-core = { path = "../../crates/rgx-core", version = "0.9.2", package = "rgy-vendored-core" }
+rgx-core = { path = "../../crates/rgx-core", version = "0.9.3", package = "rgy-vendored-core" }
 # One allocator story (plan 4.4).
 mimalloc = { version = "0.1", default-features = false }

@@ -1,6 +1,6 @@
 [package]
 name = "rgy-embed"
-version = "0.9.2"
+version = "0.9.3"
 edition = "2024"
 rust-version = "1.94"
 authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
@@ -27,5 +27,5 @@ onnx = []
 gpu = ["std", "onnx"]
 
 [dependencies]
-rgy-core = { path = "../core", version = "0.9.2", default-features = false }
-rgy-par = { path = "../par", version = "0.9.2", default-features = false }
+rgy-core = { path = "../core", version = "0.9.3", default-features = false }
+rgy-par = { path = "../par", version = "0.9.3", default-features = false }

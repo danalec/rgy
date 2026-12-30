@@ -5,7 +5,7 @@
 -name = "rgx-adapters-llm"
 -version = "0.10.0"
 +name = "rgy-vendored-adapters-llm"
-+version = "0.9.2"
++version = "0.9.3"
  edition = "2024"
  authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
  description = "rgx adapters for machine-learning model files (GGUF, safetensors, ONNX, TFLite, CoreML, SentencePiece, NumPy, protobuf, tiktoken)"
@@ -37,5 +37,5 @@
 -
 -[lints]
 -workspace = true
-+rgx-core = { path = "../rgx-core", version = "0.9.2", default-features = false, features = ["std", "sha256-hw"], package = "rgy-vendored-core" }
-+rgx-adapters-archive = { path = "../rgx-adapters-archive", version = "0.9.2", default-features = false, optional = true, package = "rgy-vendored-adapters-archive" }
++rgx-core = { path = "../rgx-core", version = "0.9.3", default-features = false, features = ["std", "sha256-hw"], package = "rgy-vendored-core" }
++rgx-adapters-archive = { path = "../rgx-adapters-archive", version = "0.9.3", default-features = false, optional = true, package = "rgy-vendored-adapters-archive" }

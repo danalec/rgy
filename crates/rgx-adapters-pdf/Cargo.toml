@@ -1,6 +1,6 @@
 [package]
 name = "rgy-vendored-adapters-pdf"
-version = "0.9.2"
+version = "0.9.3"
 edition = "2024"
 authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
 description = "rgx in-process PDF text adapter (full: classic xref + xref streams + ObjStm + CID fonts via ToUnicode CMaps + full filter zoo)"
@@ -28,4 +28,4 @@ std = ["rgx-core/std"]
 pdf = ["rgx-core/deflate"]
 
 [dependencies]
-rgx-core = { path = "../rgx-core", version = "0.9.2", default-features = false, features = ["sha256-hw"], package = "rgy-vendored-core" }
+rgx-core = { path = "../rgx-core", version = "0.9.3", default-features = false, features = ["sha256-hw"], package = "rgy-vendored-core" }

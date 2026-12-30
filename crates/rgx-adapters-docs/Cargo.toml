@@ -1,6 +1,6 @@
 [package]
 name = "rgy-vendored-adapters-docs"
-version = "0.9.2"
+version = "0.9.3"
 edition = "2024"
 authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
 description = "rgx adapters that shell out to external tools (soffice, tesseract) when present on PATH"
@@ -28,6 +28,6 @@ soffice = ["dep:rgx-adapters-office", "rgx-adapters-office/office"]
 ocr = ["dep:rgx-adapters-pdf", "rgx-adapters-pdf/pdf"]
 
 [dependencies]
-rgx-core = { path = "../rgx-core", version = "0.9.2", default-features = false, features = ["std", "sha256-hw"], package = "rgy-vendored-core" }
-rgx-adapters-office = { path = "../rgx-adapters-office", version = "0.9.2", default-features = false, optional = true, package = "rgy-vendored-adapters-office" }
-rgx-adapters-pdf = { path = "../rgx-adapters-pdf", version = "0.9.2", default-features = false, optional = true, package = "rgy-vendored-adapters-pdf" }
+rgx-core = { path = "../rgx-core", version = "0.9.3", default-features = false, features = ["std", "sha256-hw"], package = "rgy-vendored-core" }
+rgx-adapters-office = { path = "../rgx-adapters-office", version = "0.9.3", default-features = false, optional = true, package = "rgy-vendored-adapters-office" }
+rgx-adapters-pdf = { path = "../rgx-adapters-pdf", version = "0.9.3", default-features = false, optional = true, package = "rgy-vendored-adapters-pdf" }

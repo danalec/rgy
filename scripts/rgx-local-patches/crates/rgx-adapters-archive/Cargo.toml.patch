@@ -5,7 +5,7 @@
 -name = "rgx-adapters-archive"
 -version = "0.10.0"
 +name = "rgy-vendored-adapters-archive"
-+version = "0.9.2"
++version = "0.9.3"
  edition = "2024"
  authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
  description = "rgx adapters: zip, tar, cpio, 7z, single-file decompressors"
@@ -34,12 +34,12 @@
  [dependencies]
 -rgx-core = { path = "../rgx-core", version = "0.10.0", default-features = false, features = ["sha256-hw", "lz4"] }
 -rar-codec = { path = "../rar-codec", version = "0.10.0", optional = true }
-+rgx-core = { path = "../rgx-core", version = "0.9.2", default-features = false, features = ["sha256-hw", "lz4"], package = "rgy-vendored-core" }
-+rar-codec = { path = "../rar-codec", version = "0.9.2", optional = true, package = "rgy-vendored-rar-codec" }
++rgx-core = { path = "../rgx-core", version = "0.9.3", default-features = false, features = ["sha256-hw", "lz4"], package = "rgy-vendored-core" }
++rar-codec = { path = "../rar-codec", version = "0.9.3", optional = true, package = "rgy-vendored-rar-codec" }
  
  [dev-dependencies]
 -rgx-core = { path = "../rgx-core", version = "0.10.0", default-features = false, features = ["std", "encoders"] }
-+rgx-core = { path = "../rgx-core", version = "0.9.2", default-features = false, features = ["std", "encoders"], package = "rgy-vendored-core" }
++rgx-core = { path = "../rgx-core", version = "0.9.3", default-features = false, features = ["std", "encoders"], package = "rgy-vendored-core" }
  
 -[[example]]
 -name = "crc32_bench_7z"
