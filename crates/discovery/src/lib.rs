@@ -125,6 +125,18 @@ pub trait Watch {
     fn position(&self) -> Option<u64> {
         None
     }
+
+    /// Return and clear the diagnostic reason for the most recent
+    /// [`ChangeBatch::Rescan`], when the feed recorded one.
+    fn take_rescan_reason(&mut self) -> Option<String> {
+        None
+    }
+
+    /// Return and clear a one-shot diagnostic notice from the feed (for
+    /// example, shrinking an oversized watch buffer to 64 KiB on SMB).
+    fn take_notice(&mut self) -> Option<String> {
+        None
+    }
 }
 
 /// The CPU, asked which build of rgy it runs: CPUID and XGETBV, by hand.

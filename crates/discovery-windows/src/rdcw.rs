@@ -2,6 +2,7 @@
 
 //! Unprivileged Windows live-change feed via `ReadDirectoryChangesW` (uses
 
+use alloc::boxed::Box;
 use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec;
@@ -9,18 +10,25 @@ use alloc::vec::Vec;
 use core::mem::offset_of;
 
 use crate::win::{
-    self, FILE_FLAG_BACKUP_SEMANTICS, FILE_LIST_DIRECTORY, FILE_NOTIFY_CHANGE_CREATION,
-    FILE_NOTIFY_CHANGE_DIR_NAME, FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE,
-    FILE_NOTIFY_CHANGE_SIZE, FILE_NOTIFY_INFORMATION, FILE_SHARE_DELETE, FILE_SHARE_READ,
-    FILE_SHARE_WRITE, HANDLE, OPEN_EXISTING,
+    self, ERROR_INVALID_PARAMETER, ERROR_IO_PENDING, ERROR_NOTIFY_ENUM_DIR, FILE_ACTION_ADDED,
+    FILE_ACTION_REMOVED, FILE_ACTION_RENAMED_NEW_NAME, FILE_ACTION_RENAMED_OLD_NAME,
+    FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OVERLAPPED, FILE_LIST_DIRECTORY,
+    FILE_NOTIFY_CHANGE_DIR_NAME, FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_INFORMATION,
+    FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, HANDLE, OPEN_EXISTING, OVERLAPPED,
 };
-use rgy_discovery::{ChangeBatch, UsnRecord, Watch};
+use rgy_discovery::{
+    ChangeBatch, USN_REASON_FILE_CREATE, USN_REASON_FILE_DELETE, USN_REASON_RENAME_NEW_NAME,
+    USN_REASON_RENAME_OLD_NAME, UsnRecord, Watch,
+};
 
 #[cfg(test)]
 extern crate std;
 
-/// 64 KiB DWORD-aligned receive buffer (matches USN reader size).
-const BUFFER_WORDS: usize = 16 * 1024;
+/// 1 MiB DWORD-aligned receive buffer for local NTFS (16x larger than 64 KiB).
+const DEFAULT_BUFFER_WORDS: usize = 256 * 1024;
+
+/// 64 KiB fallback buffer for SMB/network shares (Windows rejects > 64 KiB with error 87).
+const SMB_BUFFER_WORDS: usize = 16 * 1024;
 
 /// Trailing slack so reading the final `FILE_NOTIFY_INFORMATION` header (4 bytes longer than `HEADER_BYTES` + 1 wchar) never reads past the buffer.
 const SLACK_WORDS: usize = 4;
@@ -28,28 +36,97 @@ const SLACK_WORDS: usize = 4;
 /// Offset of `FileName` inside `FILE_NOTIFY_INFORMATION`.
 const HEADER_BYTES: usize = offset_of!(FILE_NOTIFY_INFORMATION, FileName);
 
-const NOTIFY_FILTER: u32 = FILE_NOTIFY_CHANGE_FILE_NAME
-    | FILE_NOTIFY_CHANGE_DIR_NAME
-    | FILE_NOTIFY_CHANGE_SIZE
-    | FILE_NOTIFY_CHANGE_LAST_WRITE
-    | FILE_NOTIFY_CHANGE_CREATION;
+/// Watch namespace changes only (creates, deletes, renames).
+///
+/// Omitting `FILE_NOTIFY_CHANGE_SIZE`, `FILE_NOTIFY_CHANGE_LAST_WRITE`, and
+/// `FILE_NOTIFY_CHANGE_CREATION` avoids browser cache / SQLite / log write
+/// storms that otherwise flood the kernel buffer without changing any filename.
+const NOTIFY_FILTER: u32 = FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME;
 
-/// Win32 codes returned when the notification buffer overflows.
-const ERROR_INVALID_PARAMETER: u32 = 87;
-const ERROR_NOTIFY_ENUM_DIR: u32 = 1022;
+enum ArmOutcome {
+    Armed,
+    Overflow(String),
+    Err(String),
+}
 
-/// `ReadDirectoryChangesW` directory watch; closes its handle on drop.
+struct Slot {
+    buffer: Box<[u32]>,
+    overlapped: Box<OVERLAPPED>,
+    event: HANDLE,
+    pending: bool,
+}
+
+impl Slot {
+    fn new(max_words: usize) -> Result<Slot, String> {
+        let event = win::create_event_w(true, false)
+            .map_err(|code| format!("CreateEventW failed (win32 error {code})"))?;
+        let mut overlapped: OVERLAPPED = unsafe { core::mem::zeroed() };
+        overlapped.hEvent = event;
+        Ok(Slot {
+            buffer: vec![0u32; max_words + SLACK_WORDS].into_boxed_slice(),
+            overlapped: Box::new(overlapped),
+            event,
+            pending: false,
+        })
+    }
+
+    fn reset_overlapped(&mut self) {
+        let event = self.event;
+        *self.overlapped = unsafe { core::mem::zeroed() };
+        self.overlapped.hEvent = event;
+    }
+
+    fn storage(&self) -> &[u8] {
+        let bytes = self.buffer.len() * core::mem::size_of::<u32>();
+        // SAFETY: `self.buffer` is a live allocation of whole `u32`s, read through a shared borrow.
+        unsafe { core::slice::from_raw_parts(self.buffer.as_ptr().cast::<u8>(), bytes) }
+    }
+}
+
+impl Drop for Slot {
+    fn drop(&mut self) {
+        if !win::is_invalid(self.event) {
+            let _ = win::close_handle(self.event);
+            self.event = core::ptr::null_mut();
+        }
+    }
+}
+
+fn should_fallback_buffer(code: u32, current_words: usize) -> bool {
+    code == ERROR_INVALID_PARAMETER && current_words > SMB_BUFFER_WORDS
+}
+
+fn buffer_kib(words: usize) -> usize {
+    (words * core::mem::size_of::<u32>()) / 1024
+}
+
+fn action_to_reason(action: u32) -> u32 {
+    match action {
+        FILE_ACTION_ADDED => USN_REASON_FILE_CREATE,
+        FILE_ACTION_REMOVED => USN_REASON_FILE_DELETE,
+        FILE_ACTION_RENAMED_OLD_NAME => USN_REASON_RENAME_OLD_NAME,
+        FILE_ACTION_RENAMED_NEW_NAME => USN_REASON_RENAME_NEW_NAME,
+        _ => 0,
+    }
+}
+
+/// Double-buffered overlapped `ReadDirectoryChangesW` directory watch; cancels pending I/O and closes handles on drop.
 pub struct RdcwWatch {
     handle: HANDLE,
     root: String,
-    buffer: Vec<u32>,
+    slots: [Slot; 2],
+    active: usize,
+    buffer_words: usize,
+    pending_initial_rescan: Option<String>,
+    rescan_reason: Option<String>,
+    notice: Option<String>,
 }
 
-// Handle is exclusively owned and closed on drop.
+// Handles and boxed overlapped buffers are exclusively owned, cancelled, and closed on drop.
 unsafe impl Send for RdcwWatch {}
 
 impl RdcwWatch {
-    /// Open a recursive watch on `root` (using its `\\?\` verbatim path).
+    /// Open and immediately arm a recursive overlapped watch on `root` (using its `\\?\` verbatim path).
     pub fn new(root: &[u8]) -> Result<RdcwWatch, String> {
         let text = rgy_discovery::path::win_text(root)
             .ok_or_else(|| "the root is not a path: it carries a NUL".to_string())?;
@@ -61,73 +138,215 @@ impl RdcwWatch {
             FILE_LIST_DIRECTORY,
             FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
             OPEN_EXISTING,
-            // Required to open a directory handle.
-            FILE_FLAG_BACKUP_SEMANTICS,
+            // Backup semantics open a directory; overlapped keeps the kernel buffer drained while callers process batches.
+            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OVERLAPPED,
         )
         .map_err(|code| format!("cannot watch {text} (win32 error {code})"))?;
 
-        Ok(RdcwWatch {
+        let slot0 = match Slot::new(DEFAULT_BUFFER_WORDS) {
+            Ok(s) => s,
+            Err(e) => {
+                let _ = win::close_handle(handle);
+                return Err(e);
+            }
+        };
+        let slot1 = match Slot::new(DEFAULT_BUFFER_WORDS) {
+            Ok(s) => s,
+            Err(e) => {
+                let _ = win::close_handle(handle);
+                return Err(e);
+            }
+        };
+
+        let mut watch = RdcwWatch {
             handle,
             root: text,
-            buffer: vec![0u32; BUFFER_WORDS + SLACK_WORDS],
-        })
+            slots: [slot0, slot1],
+            active: 0,
+            buffer_words: DEFAULT_BUFFER_WORDS,
+            pending_initial_rescan: None,
+            rescan_reason: None,
+            notice: None,
+        };
+        match watch.arm(0) {
+            ArmOutcome::Armed => {}
+            ArmOutcome::Overflow(msg) => {
+                watch.pending_initial_rescan = Some(msg);
+            }
+            ArmOutcome::Err(e) => return Err(e),
+        }
+        Ok(watch)
     }
 
-    fn records(&self, filled: usize) -> Vec<UsnRecord> {
-        records_in(self.storage(), filled, &self.root)
+    fn arm(&mut self, idx: usize) -> ArmOutcome {
+        loop {
+            let words = self.buffer_words;
+            let slot = &mut self.slots[idx];
+            let _ = win::reset_event(slot.event);
+            slot.reset_overlapped();
+            let writable_bytes = words * core::mem::size_of::<u32>();
+            // SAFETY: `words <= DEFAULT_BUFFER_WORDS < slot.buffer.len()` is a live pinned allocation of whole `u32`s.
+            let buf = unsafe {
+                core::slice::from_raw_parts_mut(
+                    slot.buffer.as_mut_ptr().cast::<u8>(),
+                    writable_bytes,
+                )
+            };
+            let res = win::read_directory_changes_w(
+                self.handle,
+                buf,
+                true,
+                NOTIFY_FILTER,
+                None,
+                Some(&mut slot.overlapped),
+            );
+            match res {
+                Ok(()) | Err(ERROR_IO_PENDING) => {
+                    slot.pending = true;
+                    return ArmOutcome::Armed;
+                }
+                Err(code) if should_fallback_buffer(code, words) => {
+                    self.buffer_words = SMB_BUFFER_WORDS;
+                    self.notice = Some(format!(
+                        "ReadDirectoryChangesW buffer ({} KiB) rejected with win32 error {code}; falling back to {} KiB for {}",
+                        buffer_kib(words),
+                        buffer_kib(SMB_BUFFER_WORDS),
+                        self.root
+                    ));
+                    continue;
+                }
+                Err(ERROR_NOTIFY_ENUM_DIR) => {
+                    slot.pending = false;
+                    return ArmOutcome::Overflow(format!(
+                        "buffer overflow (ERROR_NOTIFY_ENUM_DIR, {ERROR_NOTIFY_ENUM_DIR}, buffer={} KiB)",
+                        buffer_kib(words)
+                    ));
+                }
+                Err(code) => {
+                    slot.pending = false;
+                    return ArmOutcome::Err(format!(
+                        "ReadDirectoryChangesW failed (win32 error {code})"
+                    ));
+                }
+            }
+        }
     }
 
-    fn storage(&self) -> &[u8] {
-        let bytes = self.buffer.len() * core::mem::size_of::<u32>();
-        // SAFETY: the buffer is a live allocation of whole `u32`s, and the bytes are read through a shared borrow of it.
-        unsafe { core::slice::from_raw_parts(self.buffer.as_ptr().cast::<u8>(), bytes) }
-    }
-
-    /// Writable 64 KiB slice, keeping `SLACK_WORDS` untouched past `filled`.
-    fn storage_mut(&mut self) -> &mut [u8] {
-        let bytes = BUFFER_WORDS * core::mem::size_of::<u32>();
-        // SAFETY: `BUFFER_WORDS <= self.buffer.len()` is a live allocation of whole `u32`s, and the bytes are written through a mutable borrow.
-        unsafe { core::slice::from_raw_parts_mut(self.buffer.as_mut_ptr().cast::<u8>(), bytes) }
+    fn records(&self, idx: usize, filled: usize) -> Vec<UsnRecord> {
+        records_in(self.slots[idx].storage(), filled, &self.root)
     }
 }
 
 impl Watch for RdcwWatch {
     fn next_batch(&mut self) -> Result<ChangeBatch, String> {
-        let mut filled: u32 = 0;
-        let ok = win::read_directory_changes_w(
-            self.handle,
-            self.storage_mut(),
-            true,
-            NOTIFY_FILTER,
-            Some(&mut filled),
-            None,
-        );
-
-        if let Err(code) = ok {
-            // Buffer overflow: return Rescan instead of a partial batch.
-            if code == ERROR_INVALID_PARAMETER || code == ERROR_NOTIFY_ENUM_DIR {
-                return Ok(ChangeBatch::Rescan);
-            }
-            return Err(format!("ReadDirectoryChangesW failed (win32 error {code})"));
-        }
-
-        if filled == 0 {
+        if let Some(reason) = self.pending_initial_rescan.take() {
+            self.rescan_reason = Some(reason);
             return Ok(ChangeBatch::Rescan);
         }
+        loop {
+            let done_idx = self.active;
+            if !self.slots[done_idx].pending {
+                match self.arm(done_idx) {
+                    ArmOutcome::Armed => {}
+                    ArmOutcome::Overflow(msg) => {
+                        self.rescan_reason = Some(msg);
+                        return Ok(ChangeBatch::Rescan);
+                    }
+                    ArmOutcome::Err(e) => return Err(e),
+                }
+            }
 
-        Ok(ChangeBatch::Events(self.records(filled as usize)))
+            let res = {
+                let slot = &mut self.slots[done_idx];
+                let out = win::get_overlapped_result(self.handle, &mut slot.overlapped, true);
+                slot.pending = false;
+                out
+            };
+            self.active = 1 - done_idx;
+
+            match res {
+                Ok(filled) => {
+                    // Re-arm the alternate buffer before parsing `done_idx` so kernel draining never pauses.
+                    let rearm = if !self.slots[self.active].pending {
+                        self.arm(self.active)
+                    } else {
+                        ArmOutcome::Armed
+                    };
+                    match rearm {
+                        ArmOutcome::Armed => {}
+                        ArmOutcome::Overflow(msg) => {
+                            self.rescan_reason = Some(msg);
+                            return Ok(ChangeBatch::Rescan);
+                        }
+                        ArmOutcome::Err(e) => return Err(e),
+                    }
+                    if filled == 0 {
+                        self.rescan_reason = Some(format!(
+                            "buffer overflow (0 bytes returned, buffer={} KiB)",
+                            buffer_kib(self.buffer_words)
+                        ));
+                        return Ok(ChangeBatch::Rescan);
+                    }
+                    return Ok(ChangeBatch::Events(self.records(done_idx, filled as usize)));
+                }
+                Err(code) if should_fallback_buffer(code, self.buffer_words) => {
+                    let prev_kib = buffer_kib(self.buffer_words);
+                    self.buffer_words = SMB_BUFFER_WORDS;
+                    self.notice = Some(format!(
+                        "ReadDirectoryChangesW buffer ({prev_kib} KiB) rejected with win32 error {code}; falling back to {} KiB for {}",
+                        buffer_kib(SMB_BUFFER_WORDS),
+                        self.root
+                    ));
+                    continue;
+                }
+                Err(ERROR_NOTIFY_ENUM_DIR) => {
+                    let msg = format!(
+                        "buffer overflow (ERROR_NOTIFY_ENUM_DIR, {ERROR_NOTIFY_ENUM_DIR}, buffer={} KiB)",
+                        buffer_kib(self.buffer_words)
+                    );
+                    let _ = self.arm(self.active);
+                    self.rescan_reason = Some(msg);
+                    return Ok(ChangeBatch::Rescan);
+                }
+                Err(code) => {
+                    return Err(format!("ReadDirectoryChangesW failed (win32 error {code})"));
+                }
+            }
+        }
     }
 
     /// Always `None`: `ReadDirectoryChangesW` has no replayable cursor.
     fn position(&self) -> Option<u64> {
         None
     }
+
+    fn take_rescan_reason(&mut self) -> Option<String> {
+        self.rescan_reason.take()
+    }
+
+    fn take_notice(&mut self) -> Option<String> {
+        self.notice.take()
+    }
 }
 
 impl Drop for RdcwWatch {
     fn drop(&mut self) {
         if !win::is_invalid(self.handle) {
+            for slot in &mut self.slots {
+                if slot.pending {
+                    let _ = win::cancel_io_ex(self.handle, Some(&mut slot.overlapped));
+                    let _ = win::get_overlapped_result(self.handle, &mut slot.overlapped, true);
+                    slot.pending = false;
+                }
+            }
             let _ = win::close_handle(self.handle);
+            self.handle = core::ptr::null_mut();
+        }
+        for slot in &mut self.slots {
+            if !win::is_invalid(slot.event) {
+                let _ = win::close_handle(slot.event);
+                slot.event = core::ptr::null_mut();
+            }
         }
     }
 }
@@ -154,11 +373,14 @@ fn records_in(storage: &[u8], filled: usize, root: &str) -> Vec<UsnRecord> {
             break;
         }
         let name = utf16_at(storage, name_at, name_bytes / 2);
-        out.push(record(root, &name));
+        out.push(record(root, &name, action_to_reason(info.Action)));
         if next == 0 {
             break;
         }
-        offset += next;
+        offset = match offset.checked_add(next) {
+            Some(o) => o,
+            None => break,
+        };
     }
     out
 }
@@ -170,13 +392,13 @@ fn utf16_at(storage: &[u8], at: usize, units: usize) -> String {
     String::from_utf16_lossy(wide)
 }
 
-/// Convert a notification into a file-granular `UsnRecord` (no FRN/USN/dir bit).
-fn record(root: &str, name: &str) -> UsnRecord {
+/// Convert a notification into a file-granular `UsnRecord` (no FRN/USN/dir bit, action mapped to `reason`).
+fn record(root: &str, name: &str, reason: u32) -> UsnRecord {
     UsnRecord {
         file_reference: 0,
         parent_reference: 0,
         usn: 0,
-        reason: 0,
+        reason,
         file_attributes: 0,
         name: full_path(root, name),
     }
@@ -414,5 +636,63 @@ mod tests {
 
         let records = records_in(&buffer, 12, r"C:\root");
         assert!(records.is_empty(), "no record is read: {records:?}");
+    }
+
+    #[test]
+    fn action_codes_map_to_usn_reasons() {
+        assert_eq!(action_to_reason(FILE_ACTION_ADDED), USN_REASON_FILE_CREATE);
+        assert_eq!(
+            action_to_reason(FILE_ACTION_REMOVED),
+            USN_REASON_FILE_DELETE
+        );
+        assert_eq!(
+            action_to_reason(FILE_ACTION_RENAMED_OLD_NAME),
+            USN_REASON_RENAME_OLD_NAME
+        );
+        assert_eq!(
+            action_to_reason(FILE_ACTION_RENAMED_NEW_NAME),
+            USN_REASON_RENAME_NEW_NAME
+        );
+        assert_eq!(action_to_reason(crate::win::FILE_ACTION_MODIFIED), 0);
+    }
+
+    #[test]
+    fn smb_fallback_only_shrinks_oversized_buffers_once() {
+        assert!(should_fallback_buffer(
+            ERROR_INVALID_PARAMETER,
+            DEFAULT_BUFFER_WORDS
+        ));
+        assert!(!should_fallback_buffer(
+            ERROR_INVALID_PARAMETER,
+            SMB_BUFFER_WORDS
+        ));
+        assert!(!should_fallback_buffer(
+            ERROR_NOTIFY_ENUM_DIR,
+            DEFAULT_BUFFER_WORDS
+        ));
+    }
+
+    #[test]
+    fn watch_is_armed_before_first_next_batch() {
+        let tree = TempTree::new("rgy-rdcw-prearm");
+        let root = tree.root();
+        let text = tree.text();
+        let file = tree.join("early.txt");
+
+        let mut watch = RdcwWatch::new(&root).expect("the watch opens and arms");
+        std::fs::write(&file, b"early").unwrap();
+
+        let wanted = format!("{text}\\early.txt");
+        match watch.next_batch().expect("first batch succeeds") {
+            ChangeBatch::Events(records) => {
+                assert!(
+                    records
+                        .iter()
+                        .any(|r| r.name == wanted && r.reason == USN_REASON_FILE_CREATE),
+                    "pre-armed watch missed early file create: {records:?}"
+                );
+            }
+            ChangeBatch::Rescan => panic!("unexpected rescan on single file create"),
+        }
     }
 }

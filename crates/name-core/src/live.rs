@@ -8,8 +8,10 @@ use crate::name_index::enc_size;
 use crate::name_index::{Index, name_mask};
 use alloc::collections::BTreeMap;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
+use rgy_discovery::ignore::{IgnoreScope, WalkOptions, is_excluded_rel};
 use rgy_discovery::walk;
 pub use rgy_discovery::walk::FLAG_CLOUD;
 use rgy_discovery::walk::{FLAG_MOUNT, KIND_DIR, Listing, NONE, RawEnt};
@@ -79,6 +81,8 @@ pub struct Live {
     pub synced_at: u32,
     priors: BTreeMap<Vec<u8>, i8>,
     root: Vec<u8>,
+    walk_options: WalkOptions,
+    root_scope: Option<Arc<IgnoreScope>>,
 }
 
 /// What [`Live::fetch`] read from the disk for one folder update.
@@ -121,7 +125,62 @@ impl Live {
             synced_at,
             priors: BTreeMap::new(),
             root: normalize(root),
+            walk_options: WalkOptions::default(),
+            root_scope: None,
         }
+    }
+
+    /// Attach walk exclusions (`.gitignore`/`.rgyignore`/profile/`--exclude`) so live updates and rescans honour them.
+    pub fn set_walk_options(&mut self, options: WalkOptions) {
+        self.root_scope = options.root_ignore_scope();
+        self.walk_options = options;
+    }
+
+    /// Active walk exclusion options attached to this live index.
+    pub fn walk_options(&self) -> &WalkOptions {
+        &self.walk_options
+    }
+
+    /// Whether `on_disk` (or any ancestor below `self.root`) is excluded by `walk_options`.
+    pub fn is_path_excluded(&self, on_disk: &[u8], is_dir: bool) -> bool {
+        if !self.walk_options.is_active() {
+            return false;
+        }
+        let norm = normalize(on_disk);
+        let Some(bp) = self.base_path(&norm) else {
+            return false;
+        };
+        let rel = bp.strip_prefix(b"/").unwrap_or(&bp);
+        is_excluded_rel(&self.walk_options, self.root_scope.as_deref(), rel, is_dir)
+    }
+
+    fn rel_of(&self, normalized_on_disk: &[u8]) -> Option<Vec<u8>> {
+        let bp = self.base_path(normalized_on_disk)?;
+        Some(bp.strip_prefix(b"/").unwrap_or(&bp).to_vec())
+    }
+
+    fn child_is_dir(&self, parent_path: &[u8], base_dir: Option<u32>, name: &[u8]) -> bool {
+        if !self.over.is_empty() {
+            let child = join(parent_path, name);
+            if let Some(o) = self.over.get(&child) {
+                return o.kind & 3 == KIND_DIR;
+            }
+        }
+        let Some(d) = base_dir else {
+            return false;
+        };
+        let r = self.base.children(d);
+        let (mut lo, mut hi) = (r.start, r.end);
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2;
+            if self.base.name(mid) < name {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+        let found = (lo < r.end && self.base.name(lo) == name).then_some(lo);
+        found.is_some_and(|c| !self.is_dead(c as u32) && self.base.kind()[c] & 3 == KIND_DIR)
     }
 
     /// Convert an on-disk path into the base's root-relative path, or `None` outside `root`.
@@ -288,39 +347,58 @@ impl Live {
     pub fn fetch(&self, path: &[u8], recursive: bool) -> Fetched {
         let p = normalize(path);
         let mut f = Fetched { path: p, recursive, blocked: false, attrs: None, listing: None, scans: Map::new() };
-        // Not even an lstat inside folders we may not touch.
-        if walk::blocked(&f.path) {
+        // Not even an lstat inside folders we may not touch or that walk_options exclude.
+        if walk::blocked(&f.path) || (self.walk_options.is_active() && self.is_path_excluded(&f.path, true)) {
             f.blocked = true;
             return f;
         }
+        let rel = if self.walk_options.is_active() { self.rel_of(&f.path) } else { None };
         if recursive {
             if f.path != b"/" {
                 f.attrs = lstat(&f.path);
                 if f.attrs.is_some_and(|a| a.kind & 3 == KIND_DIR && a.kind & FLAG_MOUNT == 0) {
-                    f.scans.insert(f.path.clone(), walk::scan(&f.path, 4));
+                    let scan = if self.walk_options.is_active() {
+                        walk::scan_subtree_with_options(&f.path, rel.as_deref().unwrap_or(&[]), 4, &self.walk_options, self.root_scope.as_ref())
+                    } else {
+                        walk::scan(&f.path, 4)
+                    };
+                    f.scans.insert(f.path.clone(), scan);
                 }
             }
             return f;
         }
-        let Some(listing) = walk::list_one(&f.path) else {
+        let listing = if self.walk_options.is_active() {
+            walk::list_one_with_scope(&f.path, rel.as_deref().unwrap_or(&[]), &self.walk_options, self.root_scope.as_ref())
+        } else {
+            walk::list_one(&f.path)
+        };
+        let Some(listing) = listing else {
             f.attrs = lstat(&f.path);
             return f;
         };
-        // A child that will be a folder gets its subtree read ahead now.
-        let cur = self.current_children(&f.path);
+        // Avoid allocating a HashMap on every folder: only look up children that are actually directories.
+        let mut base_dir_loaded = false;
+        let mut base_dir: Option<u32> = None;
         for r in &listing.ents {
             if r.kind & 3 != KIND_DIR || r.kind & FLAG_MOUNT != 0 {
                 continue;
             }
+            if !base_dir_loaded {
+                base_dir_loaded = true;
+                base_dir = self.base_alive(&f.path).and_then(|e| self.base.dir_of(e));
+            }
             let name = &listing.names[r.name_off as usize..][..r.name_len as usize];
-            let was_dir = match cur.get(name) {
-                Some(Some(c)) => self.base.kind()[*c as usize] & 3 == KIND_DIR,
-                Some(None) => self.over.get(&join(&f.path, name)).is_some_and(|o| o.kind & 3 == KIND_DIR),
-                None => false,
-            };
-            if !was_dir {
+            if !self.child_is_dir(&f.path, base_dir, name) {
                 let child = join(&f.path, name);
-                let ls = walk::scan(&child, 4);
+                let ls = if self.walk_options.is_active() {
+                    let child_rel = match rel.as_deref() {
+                        Some(parent_rel) if !parent_rel.is_empty() => join(parent_rel, name),
+                        _ => name.to_vec(),
+                    };
+                    walk::scan_subtree_with_options(&child, &child_rel, 4, &self.walk_options, self.root_scope.as_ref())
+                } else {
+                    walk::scan(&child, 4)
+                };
                 f.scans.insert(child, ls);
             }
         }
@@ -338,11 +416,13 @@ impl Live {
                 }
             }
         }
-        let (lo, hi) = subtree_bounds(p);
-        let plen = lo.len();
-        for k in self.over.range(lo..hi).map(|(k, _)| k) {
-            if !k[plen..].contains(&b'/') {
-                cur.insert(k[plen..].to_vec(), None);
+        if !self.over.is_empty() {
+            let (lo, hi) = subtree_bounds(p);
+            let plen = lo.len();
+            for k in self.over.range(lo..hi).map(|(k, _)| k) {
+                if !k[plen..].contains(&b'/') {
+                    cur.insert(k[plen..].to_vec(), None);
+                }
             }
         }
         cur
@@ -431,17 +511,26 @@ impl Live {
     /// Collect sorted, deduplicated in-tree directory paths touched by `events`.
     pub fn event_dirs(&self, events: &[rgy_discovery::UsnRecord]) -> Vec<Vec<u8>> {
         let mut dirs: Vec<Vec<u8>> = Vec::new();
+        let check_excl = self.walk_options.is_active();
         for e in events {
             let p: Vec<u8> = e.name.as_bytes().iter().map(|&b| if b == b'\\' { b'/' } else { b }).collect();
             if !self.in_tree(&p) {
                 continue;
             }
-            if e.file_attributes & rgy_discovery::FILE_ATTRIBUTE_DIRECTORY != 0 {
+            let is_dir = e.file_attributes & rgy_discovery::FILE_ATTRIBUTE_DIRECTORY != 0;
+            if check_excl && self.is_path_excluded(&p, is_dir) {
+                continue;
+            }
+            if is_dir {
                 dirs.push(normalize(&p));
             } else {
                 let cut = p.iter().rposition(|&b| b == b'/').unwrap_or(0);
                 let min_keep = if p.len() >= 3 && p[1] == b':' && p[2] == b'/' && p[0].is_ascii_alphabetic() { 3 } else { 1 };
-                dirs.push(p[..cut.max(min_keep)].to_vec());
+                let parent = p[..cut.max(min_keep)].to_vec();
+                if check_excl && self.is_path_excluded(&parent, true) {
+                    continue;
+                }
+                dirs.push(parent);
             }
         }
         dirs.sort();
@@ -496,7 +585,14 @@ impl Live {
         if !is_dir {
             return;
         }
-        let ls = scan.unwrap_or_else(|| walk::scan(&path, 4));
+        let ls = scan.unwrap_or_else(|| {
+            if self.walk_options.is_active() {
+                let rel = self.rel_of(&path);
+                walk::scan_subtree_with_options(&path, rel.as_deref().unwrap_or(&[]), 4, &self.walk_options, self.root_scope.as_ref())
+            } else {
+                walk::scan(&path, 4)
+            }
+        });
         for_each_path(&ls, &path, |p, r| {
             let e = OEnt::new(&p, r.kind, r.size, r.mtime);
             self.put(p, e);
@@ -773,6 +869,50 @@ mod tests {
         let root = dir.to_string_lossy().into_owned().into_bytes();
         let live = live(&root);
         assert_eq!(live.validate_forest(), Ok(()), "a live set over a real tree is a forest: {:?}", live.validate_forest());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn walk_options_filter_live_events_and_new_subtrees() {
+        let dir = std::env::temp_dir().join(format!("rgy_live_excl_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("src")).unwrap();
+        std::fs::create_dir_all(dir.join("AppData/Local/Temp/pw1")).unwrap();
+        std::fs::write(dir.join("src/keep.rs"), b"fn main() {}\n").unwrap();
+        std::fs::write(dir.join("AppData/Local/Temp/pw1/cache"), b"junk").unwrap();
+        let root = dir.to_string_lossy().into_owned().into_bytes();
+
+        let opts = rgy_discovery::ignore::WalkOptions {
+            profile: rgy_discovery::ignore::ExclusionProfile::Dev,
+            excludes: alloc::vec![b"AppData/Local/Temp/".to_vec()],
+            ..Default::default()
+        };
+        let src = PortableSource::with_options(root.clone(), 2, opts.clone());
+        let mut live = Live::with_root(Index::build(src.enumerate().unwrap(), 0, 1, b"/"), &root);
+        live.set_walk_options(opts);
+
+        // Events strictly inside an excluded folder are dropped before any disk listing.
+        let temp_ev = vec![rgy_discovery::UsnRecord {
+            file_reference: 0,
+            parent_reference: 0,
+            usn: 1,
+            reason: rgy_discovery::USN_REASON_FILE_CREATE,
+            file_attributes: 0,
+            name: dir.join("AppData/Local/Temp/pw1/new_cache").to_string_lossy().into_owned(),
+        }];
+        assert!(live.event_dirs(&temp_ev).is_empty());
+
+        // Refreshing a parent folder does not re-add excluded `node_modules` or `Temp`.
+        std::fs::create_dir_all(dir.join("src/node_modules/pkg")).unwrap();
+        std::fs::write(dir.join("src/node_modules/pkg/index.js"), b"x").unwrap();
+        std::fs::write(dir.join("src/new.rs"), b"pub fn f() {}\n").unwrap();
+        live.apply_dir(&dir.join("src").to_string_lossy().into_owned().into_bytes(), false);
+
+        assert!(live.over.keys().any(|k| k.ends_with(b"src/new.rs")));
+        assert!(!live.over.keys().any(|k| k.windows(12).any(|w| w == b"node_modules")));
+        assert!(!live.is_path_excluded(&dir.join("src/new.rs").to_string_lossy().into_owned().into_bytes(), false));
+        assert!(live.is_path_excluded(&dir.join("AppData/Local/Temp/pw1").to_string_lossy().into_owned().into_bytes(), true));
+
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

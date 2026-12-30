@@ -198,6 +198,58 @@ impl WalkOptions {
     }
 }
 
+/// Whether `rel` (relative to scan root, `/` separated, no leading slash) is
+/// excluded by `options` or any of its ancestor directories is excluded.
+///
+/// Mirrors `walk::list_dir_filtered` so live event filtering and rescans agree
+/// with the initial walk: an ignored parent directory excludes everything below
+/// it even if a nested rule tries to negate a descendant.
+pub fn is_excluded_rel(
+    options: &WalkOptions,
+    root_scope: Option<&IgnoreScope>,
+    rel: &[u8],
+    is_dir: bool,
+) -> bool {
+    if !options.is_active() || rel.is_empty() {
+        return false;
+    }
+    let rel = rel.strip_prefix(b"/").unwrap_or(rel);
+    let rel = rel.strip_suffix(b"/").unwrap_or(rel);
+    if rel.is_empty() {
+        return false;
+    }
+    let has_profile = !matches!(options.profile, ExclusionProfile::None);
+    if !has_profile && root_scope.is_none() {
+        return false;
+    }
+    let mut start = 0usize;
+    while start < rel.len() {
+        let (end, is_last) = match rel[start..].iter().position(|&b| b == b'/') {
+            Some(off) => (start + off, false),
+            None => (rel.len(), true),
+        };
+        let seg = &rel[start..end];
+        let seg_is_dir = !is_last || is_dir;
+        if !seg.is_empty() {
+            if has_profile {
+                if seg_is_dir && options.profile.excludes_dir(seg) {
+                    return true;
+                }
+                if !seg_is_dir && options.profile.excludes_file(seg) {
+                    return true;
+                }
+            }
+            if let Some(scope) = root_scope
+                && scope.is_ignored(&rel[..end], seg_is_dir)
+            {
+                return true;
+            }
+        }
+        start = end + 1;
+    }
+    false
+}
+
 /// One parsed `.gitignore` rule.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Rule {
@@ -684,5 +736,57 @@ item[0-9]?.dat
         assert!(!glob_match(pat, &txt));
         let matcher = GitignoreMatcher::parse(b"src/**/test_*.rs\n");
         assert!(matcher.is_ignored(b"src/a/test_1/test_2.rs", false));
+    }
+
+    #[test]
+    fn is_excluded_rel_matches_ancestors_profile_and_root_excludes() {
+        let opts = WalkOptions {
+            profile: ExclusionProfile::DevAndCloud,
+            excludes: alloc::vec![b"AppData/Local/Temp/".to_vec(), b"*.tmp".to_vec()],
+            ..WalkOptions::default()
+        };
+        let scope = opts.root_ignore_scope();
+        assert!(is_excluded_rel(
+            &opts,
+            scope.as_deref(),
+            b"AppData/Local/Temp/playwright-1/Default/Cache/data_0",
+            false
+        ));
+        assert!(is_excluded_rel(
+            &opts,
+            scope.as_deref(),
+            b"AppData/Local/Temp",
+            true
+        ));
+        assert!(!is_excluded_rel(
+            &opts,
+            scope.as_deref(),
+            b"AppData/Local",
+            true
+        ));
+        assert!(is_excluded_rel(
+            &opts,
+            scope.as_deref(),
+            b"proj/node_modules/pkg/index.js",
+            false
+        ));
+        assert!(is_excluded_rel(
+            &opts,
+            scope.as_deref(),
+            b"docs/notes.tmp",
+            false
+        ));
+        assert!(is_excluded_rel(
+            &opts,
+            scope.as_deref(),
+            b"sync/~$budget.xlsx",
+            false
+        ));
+        assert!(!is_excluded_rel(
+            &opts,
+            scope.as_deref(),
+            b"src/main.rs",
+            false
+        ));
     }
 }

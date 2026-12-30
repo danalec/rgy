@@ -966,11 +966,13 @@ fn run() {
         };
         base.with_extension("content")
     };
-    let live = Live::with_root(startup.index, root.as_bytes());
+    let mut live = Live::with_root(startup.index, root.as_bytes());
+    live.set_walk_options(walk_options.clone());
     let mut extra_roots = Vec::with_capacity(extra_ready.len());
     let mut extra_watches = Vec::with_capacity(extra_ready.len());
     for (extra_path, ready) in extra_ready {
-        let extra_live = Live::with_root(ready.index, extra_path.as_bytes());
+        let mut extra_live = Live::with_root(ready.index, extra_path.as_bytes());
+        extra_live.set_walk_options(walk_options.clone());
         extra_roots.push(ExtraRoot {
             root: extra_path.into_bytes(),
             live: std::sync::RwLock::new(extra_live),
@@ -1049,7 +1051,7 @@ fn run() {
     }
     if startup.relist {
         // Relist before answering so status=Relisted reflects an actual walk.
-        let listed = {
+        let (listed, stats) = {
             let live = ctx.live.read().unwrap();
             list_all(&live, root.as_bytes())
         };
@@ -1057,7 +1059,13 @@ fn run() {
             let mut live = ctx.live.write().unwrap();
             apply_all(&mut live, listed);
         }
-        rgy_engine::errln!("searchd: the tree was walked again and diffed");
+        rgy_engine::errln!(
+            "searchd: the tree was walked again and diffed (folders={}, skipped_dead={}, skipped_excluded={}, elapsed_ms={})",
+            stats.folders,
+            stats.skipped_dead,
+            stats.skipped_excluded,
+            stats.elapsed_ms
+        );
     }
     for (idx, (journal, watermark, relist)) in extra_watches.into_iter().enumerate() {
         let extra_root = ctx.extra_roots[idx].root.clone();
@@ -1068,7 +1076,7 @@ fn run() {
             );
         }
         if relist {
-            let listed = {
+            let (listed, stats) = {
                 let live = ctx.extra_roots[idx].live.read().unwrap();
                 list_all(&live, &extra_root)
             };
@@ -1076,6 +1084,13 @@ fn run() {
                 let mut live = ctx.extra_roots[idx].live.write().unwrap();
                 apply_all(&mut live, listed);
             }
+            rgy_engine::errln!(
+                "searchd: extra root walked again and diffed (folders={}, skipped_dead={}, skipped_excluded={}, elapsed_ms={})",
+                stats.folders,
+                stats.skipped_dead,
+                stats.skipped_excluded,
+                stats.elapsed_ms
+            );
         }
     }
 
@@ -2718,26 +2733,42 @@ struct Feed {
 /// when supported. Returns `None` if unavailable.
 #[cfg(windows)]
 fn open_watch(root: &[u8], journal: &Journal, watermark: u64) -> Option<Feed> {
-    if let Some(feed) = usn_watch(root, journal, watermark) {
-        return Some(feed);
+    match usn_watch(root, journal, watermark) {
+        Ok(feed) => return Some(feed),
+        Err(reason) => {
+            let root_disp = String::from_utf8_lossy(root);
+            rgy_engine::errln!(
+                "searchd: USN journal unavailable for {root_disp} ({reason}); falling back to ReadDirectoryChangesW"
+            );
+        }
     }
     // Fallback when USN volume access is denied: no replay history, but works unprivileged.
-    let watch = rgy_discovery_windows::RdcwWatch::new(root).ok()?;
-    Some(Feed {
-        name: "the tree's directory notifications",
-        watch: Box::new(watch),
-    })
+    match rgy_discovery_windows::RdcwWatch::new(root) {
+        Ok(watch) => Some(Feed {
+            name: "the tree's directory notifications",
+            watch: Box::new(watch),
+        }),
+        Err(err) => {
+            let root_disp = String::from_utf8_lossy(root);
+            rgy_engine::errln!("searchd: cannot open directory watch on {root_disp}: {err}");
+            None
+        }
+    }
 }
 
 #[cfg(windows)]
-fn usn_watch(root: &[u8], journal: &Journal, watermark: u64) -> Option<Feed> {
-    let path = std::str::from_utf8(root).ok()?;
-    let vol_root = std::path::Path::new(path).ancestors().last()?.to_str()?;
+fn usn_watch(root: &[u8], journal: &Journal, watermark: u64) -> Result<Feed, String> {
+    let path = std::str::from_utf8(root).map_err(|e| format!("root is not valid UTF-8: {e}"))?;
+    let vol_root = std::path::Path::new(path)
+        .ancestors()
+        .last()
+        .and_then(|p| p.to_str())
+        .ok_or_else(|| format!("cannot determine volume root for {path}"))?;
     // The volume lives for the process; leak it so the UsnWatch owns a
     // 'static borrow and can move into the update thread.
-    let volume: &'static rgy_discovery_windows::volume::Volume = Box::leak(Box::new(
-        rgy_discovery_windows::volume::Volume::open(vol_root).ok()?,
-    ));
+    let volume = rgy_discovery_windows::volume::Volume::open(vol_root)
+        .map_err(|e| format!("cannot open volume {vol_root}: {e:?}"))?;
+    let volume: &'static rgy_discovery_windows::volume::Volume = Box::leak(Box::new(volume));
     let indexer = rgy_discovery_windows::indexer::Indexer::new(volume);
     let mut watch = rgy_discovery_windows::UsnWatch::new(indexer);
     if watermark != 0 && watermark <= i64::MAX as u64 {
@@ -2745,7 +2776,7 @@ fn usn_watch(root: &[u8], journal: &Journal, watermark: u64) -> Option<Feed> {
         // Pass journal id so a recreated journal triggers a rescan.
         watch.journal_id = journal.id;
     }
-    Some(Feed {
+    Ok(Feed {
         name: "the USN journal",
         watch: Box::new(watch),
     })
@@ -3227,6 +3258,156 @@ fn spawn_watch(
     spawn_watch_root(ctx, ctx.root.clone(), None, journal, watermark)
 }
 
+/// Maximum queued incremental events before upgrading to a coalesced rescan.
+const WATCH_PENDING_EVENT_CAP: usize = 16_384;
+
+/// Quiet window used to coalesce bursts of watch overflows into one rescan.
+const RESCAN_DEBOUNCE: Duration = Duration::from_secs(2);
+
+/// Upper bound before a pending rescan runs even if overflows keep arriving.
+const RESCAN_MAX_DELAY: Duration = Duration::from_secs(5);
+
+/// Minimum pause between the end of one rescan and the start of the next.
+const RESCAN_COOLDOWN: Duration = Duration::from_secs(5);
+
+#[derive(Debug, Default)]
+struct RescanSchedule {
+    pending: bool,
+    reason: Option<String>,
+    overflow_count: usize,
+    first_at: Option<std::time::Instant>,
+    last_at: Option<std::time::Instant>,
+    last_finished: Option<std::time::Instant>,
+}
+
+impl RescanSchedule {
+    fn record_rescan(&mut self, now: std::time::Instant, reason: String) {
+        if !self.pending {
+            self.pending = true;
+            self.first_at = Some(now);
+            self.reason = Some(reason);
+            self.overflow_count = 1;
+        } else {
+            self.overflow_count += 1;
+            if self.reason.is_none() {
+                self.reason = Some(reason);
+            }
+        }
+        self.last_at = Some(now);
+    }
+
+    fn due_at(&self) -> Option<std::time::Instant> {
+        if !self.pending {
+            return None;
+        }
+        let first = self.first_at?;
+        let last = self.last_at?;
+        let mut target = (last + RESCAN_DEBOUNCE).min(first + RESCAN_MAX_DELAY);
+        if let Some(finished) = self.last_finished {
+            let cool = finished + RESCAN_COOLDOWN;
+            if cool > target {
+                target = cool;
+            }
+        }
+        Some(target)
+    }
+
+    fn next_wait(&self, now: std::time::Instant) -> Option<Duration> {
+        self.due_at().map(|t| t.saturating_duration_since(now))
+    }
+
+    fn take_if_due(&mut self, now: std::time::Instant) -> Option<(String, usize)> {
+        let due = self.due_at()?;
+        if now < due {
+            return None;
+        }
+        self.take_now()
+    }
+
+    fn take_now(&mut self) -> Option<(String, usize)> {
+        if !self.pending {
+            return None;
+        }
+        let reason = self
+            .reason
+            .take()
+            .unwrap_or_else(|| String::from("rescan requested"));
+        let count = self.overflow_count;
+        self.pending = false;
+        self.overflow_count = 0;
+        self.first_at = None;
+        self.last_at = None;
+        Some((reason, count))
+    }
+
+    fn mark_finished(&mut self, now: std::time::Instant) {
+        self.last_finished = Some(now);
+    }
+}
+
+#[derive(Default)]
+struct WatchState {
+    events: Vec<rgy_discovery::UsnRecord>,
+    position: Option<u64>,
+    schedule: RescanSchedule,
+    stopped: Option<String>,
+    no_feed: bool,
+}
+
+struct RescanStats {
+    folders: usize,
+    skipped_dead: usize,
+    skipped_excluded: usize,
+    elapsed_ms: u64,
+}
+
+#[cfg(windows)]
+struct BackgroundGuard {
+    active: bool,
+}
+
+#[cfg(windows)]
+impl BackgroundGuard {
+    fn enter() -> BackgroundGuard {
+        const THREAD_MODE_BACKGROUND_BEGIN: i32 = 0x0001_0000;
+        unsafe extern "system" {
+            fn GetCurrentThread() -> *mut core::ffi::c_void;
+            fn SetThreadPriority(thread: *mut core::ffi::c_void, priority: i32) -> i32;
+        }
+        // SAFETY: `GetCurrentThread` returns the calling thread's pseudo-handle, and
+        // `each_owned` creates and drops `BackgroundGuard` on that same worker thread.
+        let active =
+            unsafe { SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN) != 0 };
+        BackgroundGuard { active }
+    }
+}
+
+#[cfg(windows)]
+impl Drop for BackgroundGuard {
+    fn drop(&mut self) {
+        if self.active {
+            const THREAD_MODE_BACKGROUND_END: i32 = 0x0002_0000;
+            unsafe extern "system" {
+                fn GetCurrentThread() -> *mut core::ffi::c_void;
+                fn SetThreadPriority(thread: *mut core::ffi::c_void, priority: i32) -> i32;
+            }
+            unsafe {
+                let _ = SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_END);
+            }
+        }
+    }
+}
+
+#[cfg(not(windows))]
+struct BackgroundGuard;
+
+#[cfg(not(windows))]
+impl BackgroundGuard {
+    fn enter() -> BackgroundGuard {
+        BackgroundGuard
+    }
+}
+
 fn spawn_watch_root(
     ctx: &std::sync::Arc<Ctx>,
     root: Vec<u8>,
@@ -3244,37 +3425,171 @@ fn spawn_watch_root(
                 None => &ctx.live,
                 Some(idx) => &ctx.extra_roots[idx].live,
             };
-            let Some(feed) = open_watch(&root, &journal, watermark) else {
-                rgy_engine::errln!(
-                    "searchd: no live feed for this tree: the index is a snapshot until the next rebuild"
-                );
-                let _ = armed.send(());
-                return;
-            };
-            if target.is_none() {
-                ctx.feed.store(FEED_LIVE, Ordering::Relaxed);
-            }
-            rgy_engine::errln!("searchd: following the tree with {}", feed.name);
-            let _ = armed.send(());
-            let mut watch = feed.watch;
-            // A feed that cannot see all of the tree is re-listed on a clock.
-            let mut relisted = std::time::Instant::now();
-            let mut said_the_clock = false;
-            loop {
-                let answered = turn_of(watch.next_batch());
-                let turn = on_the_clock(answered, watch.incomplete(), relisted.elapsed());
-                if matches!(&turn, Turn::Rescan) && watch.incomplete() && !said_the_clock {
-                    said_the_clock = true;
-                    rgy_engine::errln!(
-                        "searchd: the watch does not cover the whole tree: re-listing it every {} s",
-                        INCOMPLETE_RELIST_EVERY.as_secs()
-                    );
-                }
-                match turn {
-                    Turn::Wait => {
-                        std::thread::sleep(EMPTY_BATCH_WAIT);
+            let shared = std::sync::Arc::new((
+                std::sync::Mutex::new(WatchState::default()),
+                std::sync::Condvar::new(),
+            ));
+            let reader_shared = std::sync::Arc::clone(&shared);
+            let reader_ctx = ctx.clone();
+            let reader_root = root.clone();
+            let armed_fallback = armed.clone();
+            let reader_spawn = std::thread::Builder::new()
+                .name("searchd-watch-reader".into())
+                .spawn(move || {
+                    let Some(feed) = open_watch(&reader_root, &journal, watermark) else {
+                        rgy_engine::errln!(
+                            "searchd: no live feed for this tree: the index is a snapshot until the next rebuild"
+                        );
+                        let (lock, cvar) = &*reader_shared;
+                        let mut state = lock.lock().unwrap_or_else(|e| e.into_inner());
+                        state.no_feed = true;
+                        cvar.notify_one();
+                        let _ = armed.send(());
+                        return;
+                    };
+                    let mut watch = feed.watch;
+                    if let Some(notice) = watch.take_notice() {
+                        rgy_engine::errln!("searchd: {notice}");
                     }
-                    Turn::Change(events) => {
+                    if target.is_none() {
+                        reader_ctx.feed.store(FEED_LIVE, Ordering::Relaxed);
+                    }
+                    rgy_engine::errln!("searchd: following the tree with {}", feed.name);
+                    let _ = armed.send(());
+                    // A feed that cannot see all of the tree is re-listed on a clock.
+                    let mut relisted = std::time::Instant::now();
+                    let mut said_the_clock = false;
+                    loop {
+                        let answered = turn_of(watch.next_batch());
+                        if let Some(notice) = watch.take_notice() {
+                            rgy_engine::errln!("searchd: {notice}");
+                        }
+                        let incomplete = watch.incomplete();
+                        let was_wait = matches!(&answered, Turn::Wait);
+                        let turn = on_the_clock(answered, incomplete, relisted.elapsed());
+                        let is_clock_rescan = was_wait && matches!(&turn, Turn::Rescan);
+                        if matches!(&turn, Turn::Rescan) && incomplete && !said_the_clock {
+                            said_the_clock = true;
+                            rgy_engine::errln!(
+                                "searchd: the watch does not cover the whole tree: re-listing it every {} s",
+                                INCOMPLETE_RELIST_EVERY.as_secs()
+                            );
+                        }
+                        let (lock, cvar) = &*reader_shared;
+                        match turn {
+                            Turn::Wait => {
+                                std::thread::sleep(EMPTY_BATCH_WAIT);
+                            }
+                            Turn::Change(events) => {
+                                let pos = watch.position();
+                                let mut state = lock.lock().unwrap_or_else(|e| e.into_inner());
+                                if let Some(p) = pos {
+                                    state.position = Some(p);
+                                }
+                                if !state.schedule.pending {
+                                    if state.events.len().saturating_add(events.len())
+                                        > WATCH_PENDING_EVENT_CAP
+                                    {
+                                        state.events.clear();
+                                        state.schedule.record_rescan(
+                                            std::time::Instant::now(),
+                                            format!(
+                                                "pending event queue exceeded {WATCH_PENDING_EVENT_CAP} events"
+                                            ),
+                                        );
+                                    } else {
+                                        state.events.extend(events);
+                                    }
+                                    cvar.notify_one();
+                                }
+                            }
+                            Turn::Rescan => {
+                                relisted = std::time::Instant::now();
+                                let reason = watch.take_rescan_reason().unwrap_or_else(|| {
+                                    if is_clock_rescan {
+                                        format!(
+                                            "incomplete watch periodic relist ({}s)",
+                                            INCOMPLETE_RELIST_EVERY.as_secs()
+                                        )
+                                    } else {
+                                        String::from("feed requested rescan")
+                                    }
+                                });
+                                let pos = watch.position();
+                                let mut state = lock.lock().unwrap_or_else(|e| e.into_inner());
+                                if let Some(p) = pos {
+                                    state.position = Some(p);
+                                }
+                                state.events.clear();
+                                state
+                                    .schedule
+                                    .record_rescan(std::time::Instant::now(), reason);
+                                cvar.notify_one();
+                            }
+                            Turn::Stopped(e) => {
+                                let mut state = lock.lock().unwrap_or_else(|e| e.into_inner());
+                                state.stopped = Some(e);
+                                cvar.notify_one();
+                                break;
+                            }
+                        }
+                    }
+                });
+            if let Err(e) = reader_spawn {
+                rgy_engine::errln!("searchd: cannot spawn watch reader thread: {e}");
+                if target.is_none() {
+                    ctx.set_feed_gone();
+                }
+                let _ = armed_fallback.send(());
+                return;
+            }
+
+            let (lock, cvar) = &*shared;
+            loop {
+                enum Action {
+                    Events(Vec<rgy_discovery::UsnRecord>, Option<u64>),
+                    Rescan(String, usize, Option<u64>),
+                    Stop(String),
+                    NoFeed,
+                }
+                let action = {
+                    let mut state = lock.lock().unwrap_or_else(|e| e.into_inner());
+                    loop {
+                        if state.no_feed {
+                            break Action::NoFeed;
+                        }
+                        let now = std::time::Instant::now();
+                        if state.schedule.pending {
+                            if state.stopped.is_some()
+                                && let Some((reason, count)) = state.schedule.take_now()
+                            {
+                                break Action::Rescan(reason, count, state.position.take());
+                            }
+                            if let Some((reason, count)) = state.schedule.take_if_due(now) {
+                                break Action::Rescan(reason, count, state.position.take());
+                            }
+                            if let Some(wait) = state.schedule.next_wait(now) {
+                                let (g, _) = cvar
+                                    .wait_timeout(state, wait)
+                                    .unwrap_or_else(|e| e.into_inner());
+                                state = g;
+                                continue;
+                            }
+                        }
+                        if !state.events.is_empty() {
+                            let events = std::mem::take(&mut state.events);
+                            break Action::Events(events, state.position.take());
+                        }
+                        if let Some(e) = state.stopped.take() {
+                            break Action::Stop(e);
+                        }
+                        state = cvar.wait(state).unwrap_or_else(|e| e.into_inner());
+                    }
+                };
+
+                match action {
+                    Action::NoFeed => break,
+                    Action::Events(events, pos) => {
                         if target.is_none()
                             && let Some(tx) = &ctx.tv_sync_tx
                         {
@@ -3291,34 +3606,47 @@ fn spawn_watch_root(
                         {
                             let mut live = live_lock.write().unwrap();
                             live.apply_fetched_events(fetched);
-                            if let Some(pos) = watch.position() {
-                                live.event_id = pos;
+                            if let Some(p) = pos {
+                                live.event_id = p;
                             }
                         }
                         ctx.changed.ring();
                     }
-                    Turn::Rescan => {
-                        relisted = std::time::Instant::now();
+                    Action::Rescan(reason, coalesced, pos) => {
                         if target.is_none()
                             && let Some(tx) = &ctx.tv_sync_tx
                             && tx.try_send(TvSyncEvent::Rescan).is_err()
                         {
                             ctx.tv_rescan_pending.store(true, Ordering::Release);
                         }
-                        let listed = {
+                        let (listed, stats) = {
                             let live = live_lock.read().unwrap();
                             list_all(&live, &root)
                         };
                         {
                             let mut live = live_lock.write().unwrap();
                             apply_all(&mut live, listed);
+                            if let Some(p) = pos {
+                                live.event_id = p;
+                            }
                         }
+                        {
+                            let mut state = lock.lock().unwrap_or_else(|e| e.into_inner());
+                            state.schedule.mark_finished(std::time::Instant::now());
+                        }
+                        rgy_engine::errln!(
+                            "searchd: rescanned tree (reason={reason}, coalesced={coalesced}, folders={}, skipped_dead={}, skipped_excluded={}, elapsed_ms={})",
+                            stats.folders,
+                            stats.skipped_dead,
+                            stats.skipped_excluded,
+                            stats.elapsed_ms
+                        );
                         if target.is_none() {
                             ctx.set_relisted();
                         }
                         ctx.changed.ring();
                     }
-                    Turn::Stopped(e) => {
+                    Action::Stop(e) => {
                         rgy_engine::errln!(
                             "searchd: the live feed stopped: {e} — the index is a snapshot from here on"
                         );
@@ -3333,9 +3661,21 @@ fn spawn_watch_root(
     signal
 }
 
-/// Re-list all indexed folders in parallel under the caller's read lock.
-fn list_all(live: &Live, root: &[u8]) -> Vec<rgy_name_core::live::Fetched> {
-    rgy_par::map_owned(folders_of(&live.base, root), |_, f| live.fetch(&f, false))
+/// Re-list all indexed, live, non-excluded folders in parallel under the caller's read lock.
+fn list_all(live: &Live, root: &[u8]) -> (Vec<rgy_name_core::live::Fetched>, RescanStats) {
+    let started = std::time::Instant::now();
+    let (folders, skipped_dead, skipped_excluded) = folders_of(live, root);
+    let folder_count = folders.len();
+    let listed = rgy_par::each_owned(folders, BackgroundGuard::enter, |_bg, _, f| {
+        live.fetch(&f, false)
+    });
+    let stats = RescanStats {
+        folders: folder_count,
+        skipped_dead,
+        skipped_excluded,
+        elapsed_ms: started.elapsed().as_millis() as u64,
+    };
+    (listed, stats)
 }
 
 fn apply_all(live: &mut Live, listed: Vec<rgy_name_core::live::Fetched>) {
@@ -3344,14 +3684,27 @@ fn apply_all(live: &mut Live, listed: Vec<rgy_name_core::live::Fetched>) {
     }
 }
 
-fn folders_of(base: &Index, root: &[u8]) -> Vec<Vec<u8>> {
+fn folders_of(live: &Live, root: &[u8]) -> (Vec<Vec<u8>>, usize, usize) {
+    let base = &live.base;
+    let check_excl = live.walk_options().is_active();
     let mut buf = Vec::new();
     let mut out = Vec::with_capacity(base.d);
+    let mut skipped_dead = 0usize;
+    let mut skipped_excluded = 0usize;
     for &entry in base.dir_entry() {
+        if (entry as usize) < base.n && live.is_dead(entry) {
+            skipped_dead += 1;
+            continue;
+        }
         base.path(entry as usize, &mut buf);
-        out.push(on_disk(root, &buf));
+        let full = on_disk(root, &buf);
+        if check_excl && live.is_path_excluded(&full, true) {
+            skipped_excluded += 1;
+            continue;
+        }
+        out.push(full);
     }
-    out
+    (out, skipped_dead, skipped_excluded)
 }
 
 fn on_disk(root: &[u8], rel: &[u8]) -> Vec<u8> {
@@ -5256,7 +5609,7 @@ mod tests {
         );
 
         std::fs::write(dir.join("new.txt"), b"new\n").unwrap();
-        let listed = list_all(&live, &root);
+        let (listed, _stats) = list_all(&live, &root);
         apply_all(&mut live, listed);
 
         let searcher = Searcher { live: &live };
@@ -6011,5 +6364,119 @@ mod tests {
             .expect("server exits cleanly after final idle");
         assert!(!sock.exists(), "socket removed after idle hibernation");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rescan_schedule_coalesces_caps_delay_and_respects_cooldown() {
+        let t0 = std::time::Instant::now();
+        let mut sched = RescanSchedule::default();
+
+        sched.record_rescan(t0, String::from("overflow 1"));
+        assert!(
+            sched
+                .take_if_due(t0 + Duration::from_millis(1900))
+                .is_none()
+        );
+
+        // Another overflow extends debounce, keeping the original reason and counting both.
+        sched.record_rescan(t0 + Duration::from_millis(1500), String::from("overflow 2"));
+        assert!(
+            sched
+                .take_if_due(t0 + Duration::from_millis(3400))
+                .is_none()
+        );
+        assert_eq!(
+            sched.take_if_due(t0 + Duration::from_millis(3500)),
+            Some((String::from("overflow 1"), 2))
+        );
+
+        // Continuous overflows are capped by RESCAN_MAX_DELAY from the first overflow.
+        sched.record_rescan(t0, String::from("storm"));
+        for step in [1500u64, 3000, 4500] {
+            sched.record_rescan(t0 + Duration::from_millis(step), String::from("storm"));
+        }
+        assert!(
+            sched
+                .take_if_due(t0 + Duration::from_millis(4999))
+                .is_none()
+        );
+        assert_eq!(
+            sched.take_if_due(t0 + RESCAN_MAX_DELAY),
+            Some((String::from("storm"), 4))
+        );
+
+        // Cooldown holds back the next rescan for RESCAN_COOLDOWN after mark_finished.
+        let done = t0 + Duration::from_secs(10);
+        sched.mark_finished(done);
+        sched.record_rescan(done + Duration::from_secs(1), String::from("after"));
+        assert!(
+            sched
+                .take_if_due(done + Duration::from_millis(4999))
+                .is_none()
+        );
+        assert_eq!(
+            sched.take_if_due(done + RESCAN_COOLDOWN),
+            Some((String::from("after"), 1))
+        );
+    }
+
+    #[test]
+    fn folders_of_and_list_all_skip_dead_and_excluded_dirs() {
+        let dir = TempTree::new("rescan-skip");
+        std::fs::create_dir_all(dir.join("keep")).unwrap();
+        std::fs::create_dir_all(dir.join("drop")).unwrap();
+        std::fs::create_dir_all(dir.join("excluded")).unwrap();
+        std::fs::write(dir.join("keep/a.txt"), b"ok").unwrap();
+        std::fs::write(dir.join("drop/b.txt"), b"gone").unwrap();
+        std::fs::write(dir.join("excluded/c.txt"), b"skip").unwrap();
+        let root = dir.as_os_str().as_encoded_bytes().to_vec();
+
+        let source = PortableSource::new(root.clone(), 2);
+        let mut live = Live::with_root(
+            Index::build(source.enumerate().expect("walk"), 0, 1, b"/"),
+            &root,
+        );
+        let opts = rgy_discovery::ignore::WalkOptions {
+            excludes: vec![b"excluded/".to_vec()],
+            ..Default::default()
+        };
+        live.set_walk_options(opts);
+
+        // Before refreshing root, `excluded/` is still alive in `base`, so `folders_of` skips it by rule.
+        let (before, before_dead, before_excluded) = folders_of(&live, &root);
+        assert_eq!(before_dead, 0);
+        assert_eq!(before_excluded, 1, "excluded folder should be skipped");
+        assert!(
+            !before.iter().any(|f| f.ends_with(b"/excluded")),
+            "excluded folder leaked: {before:?}"
+        );
+
+        // Remove `drop/` and refresh root: `apply_dir` kills both deleted `drop/` and newly excluded `excluded/`.
+        std::fs::remove_dir_all(dir.join("drop")).unwrap();
+        live.apply_dir(&root, false);
+
+        let (folders, skipped_dead, skipped_excluded) = folders_of(&live, &root);
+        assert_eq!(
+            skipped_dead, 2,
+            "deleted and pruned excluded base folders should be skipped"
+        );
+        assert_eq!(skipped_excluded, 0);
+        assert!(
+            folders.iter().any(|f| f.ends_with(b"/keep")),
+            "keep folder missing: {folders:?}"
+        );
+        assert!(
+            !folders.iter().any(|f| f.ends_with(b"/drop")),
+            "dead folder leaked: {folders:?}"
+        );
+        assert!(
+            !folders.iter().any(|f| f.ends_with(b"/excluded")),
+            "excluded folder leaked: {folders:?}"
+        );
+
+        let (_listed, stats) = list_all(&live, &root);
+        assert_eq!(stats.folders, folders.len());
+        assert_eq!(stats.skipped_dead, 2);
+        assert_eq!(stats.skipped_excluded, 0);
     }
 }

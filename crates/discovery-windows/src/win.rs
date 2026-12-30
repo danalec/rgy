@@ -61,6 +61,9 @@ pub const OPEN_EXISTING: DWORD = 3;
 /// opens the path as a file and fails.
 pub const FILE_FLAG_BACKUP_SEMANTICS: DWORD = 0x0200_0000;
 
+/// Open the handle for overlapped (asynchronous) I/O.
+pub const FILE_FLAG_OVERLAPPED: DWORD = 0x4000_0000;
+
 /// `FILE_LIST_DIRECTORY`: the right that reads a directory's names, and
 /// the one an ordinary process has.
 pub const FILE_LIST_DIRECTORY: DWORD = 0x0000_0001;
@@ -71,8 +74,18 @@ pub const FILE_NOTIFY_CHANGE_SIZE: DWORD = 0x0000_0008;
 pub const FILE_NOTIFY_CHANGE_LAST_WRITE: DWORD = 0x0000_0010;
 pub const FILE_NOTIFY_CHANGE_CREATION: DWORD = 0x0000_0040;
 
-/// `FILE_ACTION_ADDED`: the platform's record of a name that appeared.
+/// `FILE_ACTION_*` codes written by `ReadDirectoryChangesW`.
 pub const FILE_ACTION_ADDED: DWORD = 1;
+pub const FILE_ACTION_REMOVED: DWORD = 2;
+pub const FILE_ACTION_MODIFIED: DWORD = 3;
+pub const FILE_ACTION_RENAMED_OLD_NAME: DWORD = 4;
+pub const FILE_ACTION_RENAMED_NEW_NAME: DWORD = 5;
+
+/// Win32 error codes relevant to overlapped `ReadDirectoryChangesW`.
+pub const ERROR_INVALID_PARAMETER: DWORD = 87;
+pub const ERROR_OPERATION_ABORTED: DWORD = 995;
+pub const ERROR_IO_PENDING: DWORD = 997;
+pub const ERROR_NOTIFY_ENUM_DIR: DWORD = 1022;
 
 /// The control codes of the NTFS driver.
 ///
@@ -226,6 +239,20 @@ unsafe extern "system" {
         lpFileInformation: *mut c_void,
         dwBufferSize: DWORD,
     ) -> BOOL;
+    fn CreateEventW(
+        lpEventAttributes: *const c_void,
+        bManualReset: BOOL,
+        bInitialState: BOOL,
+        lpName: PCWSTR,
+    ) -> HANDLE;
+    fn ResetEvent(hEvent: HANDLE) -> BOOL;
+    fn GetOverlappedResult(
+        hFile: HANDLE,
+        lpOverlapped: *mut OVERLAPPED,
+        lpNumberOfBytesTransferred: *mut DWORD,
+        bWait: BOOL,
+    ) -> BOOL;
+    fn CancelIoEx(hFile: HANDLE, lpOverlapped: *mut OVERLAPPED) -> BOOL;
 }
 
 /// The error code of the call that just failed.
@@ -445,6 +472,60 @@ pub fn get_file_information_by_handle_ex(
         )
     };
     if ok == 0 {
+        return Err(last_error());
+    }
+    Ok(())
+}
+
+/// Create an anonymous Win32 event object for overlapped I/O.
+pub fn create_event_w(manual_reset: bool, initial_state: bool) -> Result<HANDLE, DWORD> {
+    let handle = unsafe {
+        CreateEventW(
+            core::ptr::null(),
+            if manual_reset { 1 } else { 0 },
+            if initial_state { 1 } else { 0 },
+            core::ptr::null(),
+        )
+    };
+    if is_invalid(handle) {
+        return Err(last_error());
+    }
+    Ok(handle)
+}
+
+/// Reset a manual-reset Win32 event object to nonsignaled.
+pub fn reset_event(event: HANDLE) -> Result<(), DWORD> {
+    if unsafe { ResetEvent(event) } == 0 {
+        return Err(last_error());
+    }
+    Ok(())
+}
+
+/// Wait for or query the result of an overlapped operation.
+pub fn get_overlapped_result(
+    handle: HANDLE,
+    overlapped: &mut OVERLAPPED,
+    wait: bool,
+) -> Result<DWORD, DWORD> {
+    let mut transferred: DWORD = 0;
+    let ok = unsafe {
+        GetOverlappedResult(
+            handle,
+            overlapped as *mut OVERLAPPED,
+            &mut transferred,
+            if wait { 1 } else { 0 },
+        )
+    };
+    if ok == 0 {
+        return Err(last_error());
+    }
+    Ok(transferred)
+}
+
+/// Cancel a pending overlapped operation issued on `handle` (from any thread).
+pub fn cancel_io_ex(handle: HANDLE, overlapped: Option<&mut OVERLAPPED>) -> Result<(), DWORD> {
+    let ptr = overlapped.map_or(core::ptr::null_mut(), |ov| ov as *mut OVERLAPPED);
+    if unsafe { CancelIoEx(handle, ptr) } == 0 {
         return Err(last_error());
     }
     Ok(())

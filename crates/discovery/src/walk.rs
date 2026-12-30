@@ -699,6 +699,29 @@ fn walk_parallel_with_mounts(
     cancel: &Cancel,
     on_progress: &(dyn Fn(Progress) + Sync),
 ) -> Result<Vec<Listing>, Cancelled> {
+    walk_parallel_seeded(
+        root,
+        Vec::new(),
+        options.root_ignore_scope(),
+        threads,
+        options,
+        remote_mounts,
+        cancel,
+        on_progress,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn walk_parallel_seeded(
+    root: &[u8],
+    root_rel: Vec<u8>,
+    root_scope: Option<Arc<IgnoreScope>>,
+    threads: usize,
+    options: &WalkOptions,
+    remote_mounts: &[Vec<u8>],
+    cancel: &Cancel,
+    on_progress: &(dyn Fn(Progress) + Sync),
+) -> Result<Vec<Listing>, Cancelled> {
     /// A discovered directory before DFS numbering.
     struct Node {
         listing: Listing,
@@ -711,8 +734,7 @@ fn walk_parallel_with_mounts(
     let mut nodes: Vec<Node> = Vec::new();
     let mut seen = 0u64;
     // (path, rel_path, scope, parent node, entry index in the parent's listing)
-    let mut pending: Vec<Frame> =
-        alloc::vec![(root.to_vec(), Vec::new(), options.root_ignore_scope(), None)];
+    let mut pending: Vec<Frame> = alloc::vec![(root.to_vec(), root_rel, root_scope, None)];
 
     while !pending.is_empty() {
         if cancel.is_cancelled() {
@@ -849,6 +871,41 @@ fn walk_parallel_with_mounts(
 /// `child == NONE`. Used by the live updater.
 pub fn list_one(path: &[u8]) -> Option<Listing> {
     list_dir(path)
+}
+
+/// List a single directory applying `options` and a root-anchored `parent_scope`
+/// at relative path `rel_dir` (no leading slash).
+pub fn list_one_with_scope(
+    dir_path: &[u8],
+    rel_dir: &[u8],
+    options: &WalkOptions,
+    parent_scope: Option<&Arc<IgnoreScope>>,
+) -> Option<Listing> {
+    list_dir_filtered(dir_path, rel_dir, options, parent_scope, &[]).map(|(l, _)| l)
+}
+
+/// Scan a subtree rooted at `dir` (whose path relative to the index root is
+/// `rel_dir`), keeping `parent_scope` anchored at the index root.
+pub fn scan_subtree_with_options(
+    dir: &[u8],
+    rel_dir: &[u8],
+    threads: usize,
+    options: &WalkOptions,
+    parent_scope: Option<&Arc<IgnoreScope>>,
+) -> Vec<Listing> {
+    let remote_mounts = linux_remote_mounts_under(dir);
+    let cancel = Cancel::new();
+    walk_parallel_seeded(
+        dir,
+        rel_dir.to_vec(),
+        parent_scope.cloned(),
+        threads.max(1),
+        options,
+        &remote_mounts,
+        &cancel,
+        &|_| {},
+    )
+    .expect("a fresh cancel token is never tripped")
 }
 
 #[cfg(all(test, feature = "std"))]

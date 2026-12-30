@@ -44,6 +44,7 @@ pub struct UsnWatch<'a> {
     pub journal_id: u64,
     pub max_records: usize,
     paths: Paths<'a>,
+    rescan_reason: Option<String>,
 }
 
 impl<'a> UsnWatch<'a> {
@@ -55,6 +56,7 @@ impl<'a> UsnWatch<'a> {
             journal_id: 0,
             max_records: 4096,
             paths,
+            rescan_reason: None,
         }
     }
 }
@@ -67,6 +69,7 @@ impl Watch for UsnWatch<'_> {
             .map_err(|e| format!("USN read failed: {e:?}"))?;
         if wrapped {
             self.paths.clear_cache();
+            self.rescan_reason = Some(String::from("USN journal wrapped or recreated"));
             return Ok(ChangeBatch::Rescan);
         }
         // Invalidate cached directory paths whenever a folder is renamed or deleted so child events under the renamed folder resolve to its new path.
@@ -98,5 +101,9 @@ impl Watch for UsnWatch<'_> {
     /// USN watermark read so far for resuming the journal.
     fn position(&self) -> Option<u64> {
         Some(self.start_usn.max(0) as u64)
+    }
+
+    fn take_rescan_reason(&mut self) -> Option<String> {
+        self.rescan_reason.take()
     }
 }
