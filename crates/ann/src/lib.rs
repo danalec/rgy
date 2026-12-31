@@ -47,6 +47,7 @@ extern crate alloc;
 extern crate std;
 
 pub mod binary;
+pub mod hadamard;
 pub mod hnsw;
 pub mod ivf;
 pub mod multivec;

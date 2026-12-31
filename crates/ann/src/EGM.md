@@ -82,6 +82,10 @@ module opens a file, reads a clock, spawns a thread, or names an OS type.
 - `[quant/matryoshka.rs:truncate_and_normalize]`,
   `[quant/matryoshka.rs:truncate_and_quantize_i8]` — `no_std` Matryoshka
   prefix truncation and L2 renormalization.
+- `[hadamard.rs:WhdRotator]`, `[hadamard.rs:HammingShellIndex]` — `no_std`
+  orthogonal `WH-D` (`|c| <= 1`) butterfly pre-rotator and exact Hamming-weight
+  popcount-shell index (`count_within_radius`) pruning binary ball queries via
+  `|popcount(q) - popcount(x)| <= d_H(q, x)`.
 
 ## Invariants
 
