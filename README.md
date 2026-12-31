@@ -56,10 +56,10 @@ to remove everything cleanly.
   Both install into Program Files and register `searchd` as a **Windows
   service** (one UAC prompt at install). See
   [MANUAL.md](MANUAL.md#windows-setup--msi-service).
-- **WinGet**: manifests live in `.winget/` (submission
-  [#512196](https://github.com/microsoft/winget-pkgs/pull/512196) awaiting
-  validation/moderator review). `winget install danalec.rgy-search` is not
-  available until it merges. See [MANUAL.md](MANUAL.md#package-managers).
+- **WinGet**: `winget install danalec.rgy-search` (accepted in
+  [#512196](https://github.com/microsoft/winget-pkgs/pull/512196); manifests for
+  the latest release live in `.winget/`). See
+  [MANUAL.md](MANUAL.md#package-managers).
 - **AUR variants**: `rgy-search-bin` (auto-selects CPU build),
   `rgy-search-avx2-bin` (pinned AVX2), and `rgy-search-znver4-bin` (pinned Zen
   4). All three conflict — pick one.
