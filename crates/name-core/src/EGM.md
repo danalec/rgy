@@ -119,11 +119,11 @@ and `content` were rewritten independently.
   `clock_gettime` on unix; `[clock.rs:GetSystemTimeAsFileTime]` — a
   hand-declared `unsafe extern "system"` clock on Windows.
 - `[content.rs:verify_paths_with]` — the content grep opens candidate files
-  on disk and reads their bytes through `std::fs` (std); it declares no
-  platform ABI.
+  on disk and reads their bytes through `std::fs` (std), on
+  `rgy_par::read_workers` workers; it declares no platform ABI.
 - `[scan_priority.rs:unsafe extern "C"]` — the platform's interactive-priority
   calls are declared by hand.
-- `[placeholder.rs:attributes]` — reads the OS file attributes for a path
+- `[placeholder.rs:attributes]`, `[placeholder.rs:attributes_of]` — reads the OS file attributes for a path
   (platform-specific `pub fn attributes` arms).
 - `[live.rs:lstat]` — `pub fn lstat(path)` reaches the platform's stat.
 - `[sync.rs:pub(crate) use rgy_par::sync::{Mutex, OnceCell}]` — the lock and

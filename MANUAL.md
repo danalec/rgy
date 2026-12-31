@@ -238,7 +238,7 @@ Setting `RGY_ADAPTERS=off` only in `rgxy`'s shell does **not** affect an already
 | `--count` / `--json` / `--explain` | Print match count, JSON lines (`path`, `score`, optional `match`, `folder`), or query plan on stderr. |
 | `--index <file>` / `--reindex` / `--max-age <dur>` | Index path, force full walk, cache TTL (default `30m`, `0` disables reuse). |
 | `--tv-dir <dir>` | Answer `grep:`/`regex:`/`sym:` queries directly from a prepared TV pack store (and default store in `--mcp`). |
-| `--threads <n>` | Worker threads for walk (default `4`) and query (default CPU cores); `RGY_NUM_THREADS` sets both. |
+| `--threads <n>` | Worker threads for walk (default `4`), query (default CPU cores) and file reads in content search (default CPU threads, up to `12`); `RGY_NUM_THREADS` sets all. |
 | `--gitignore` / `--exclude-profile <none\|dev>` | Honor `.gitignore` or exclusion presets during tree walks. |
 | `--pick` / `--fzf-binary <p>` / `--fzf-arg <arg>` | Pipe hits (`NUL`-delimited for `fzf`/`sk`, newline-delimited for `peco`/`fz`) and print selection. |
 | `--daemon` / `--listen <ep>` / `--log <file>` | Query running `searchd` (never falls back; incompatible with `--count`), or run resident server. |

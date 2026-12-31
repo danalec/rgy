@@ -293,9 +293,9 @@ fn usage_text() -> String {
            {\"op\":\"status\"}\n  \
          --serve: rgx compat — a JSON argv-array per line, answers framed\n  \
            by {\"rgx\":\"begin\"}/{\"rgx\":\"end\"} with rg --json match lines.\n\n\
-         --threads: workers for the scan and the query (default: 4 for the\n\
-         scan, the machine's cores for the query; RGY_NUM_THREADS sets\n\
-         both).\n\n\
+         --threads: workers for the scan, the query and the file reads\n\
+         (default: 4 for the scan, the machine's cores for the query, its\n\
+         threads up to 12 for the reads; RGY_NUM_THREADS sets all).\n\n\
          --index-once: the daemon's startup without the daemon — walk the tree,\n\
          build the index, save it, leave (exit 0). It is what a timer runs\n\
          where a login runs the daemon. A daemon that already answers on\n\
@@ -878,11 +878,11 @@ fn run() {
         std::path::PathBuf::from(expanded)
     });
 
-    // Read RGY_NUM_THREADS once so scan and query widths stay consistent.
-    let set = threads.or_else(rgy_par::configured);
-    let query_threads = set.unwrap_or_else(rgy_par::workers).max(1);
-    let scan_threads = set.unwrap_or(PortableSource::DEFAULT_THREADS).max(1);
-    rgy_par::set_workers(query_threads);
+    let scan_threads = threads
+        .or_else(rgy_par::configured)
+        .unwrap_or(PortableSource::DEFAULT_THREADS)
+        .max(1);
+    rgy_par::set_workers(threads.map_or(0, |n| n.max(1)));
 
     // Fail fast if another daemon owns the endpoint (pipe creation enforces atomicity under races).
     // Services skip this because they take over the pipe name.
