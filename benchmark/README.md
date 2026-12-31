@@ -9,6 +9,7 @@ on; a number without those two is a rumour.
 | [baseline-names.md](baseline-names.md) | the name-search baseline and the perf gate: the table, the host, the spread beside every number, and the A/B write-ups |
 | [baseline-names.csv](baseline-names.csv) | the source of truth for the table above — the Markdown is generated from it, and the gate compares against it |
 | [mmap-vs-read.md](mmap-vs-read.md) | mmap against `read()` for a sequential scan, and the cold and hot verdicts |
+| [agent-search/](agent-search/README.md) | the searches a coding agent runs, rgy and rgx beside ripgrep and fd: the container, the method and the results; not a baseline and not gated |
 | [rgy-name-transcript.md](rgy-name-transcript.md) | the name-tier protocol transcript, written by `scripts/rgy-name-protocol.*` |
 | [rgxy-windows.md](rgxy-windows.md) | Windows session observations for rgxy queries, a GUI fixture and live changes; not a baseline and not gated |
 | [rgxy-windows-warm.csv](rgxy-windows-warm.csv) | raw warm-query samples for the debug and release tables in the file above |
