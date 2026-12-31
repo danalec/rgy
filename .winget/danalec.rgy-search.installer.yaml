@@ -57,13 +57,13 @@ Installers:
   - Architecture: x64
     InstallerUrl: https://github.com/danalec/rgy/releases/download/rgy-v0.9.4/rgy-0.9.4-x86_64.msi
     InstallerSha256: EA034CFB7FFC85476878B1D0B7B46C34134596FFA20A7D59AF8440C3399BA924
-    ProductCode: '{6E0866A5-C0A3-7C53-B4C6-7C89698F2BD9}'
+    ProductCode: '{C0E1F715-6EBE-385A-BBE8-585E5337250A}'
     AppsAndFeaturesEntries:
       - UpgradeCode: '{B6F1A2C4-7D3E-4A19-9C58-2E0B6D4F8A31}'
   - Architecture: arm64
     InstallerUrl: https://github.com/danalec/rgy/releases/download/rgy-v0.9.4/rgy-0.9.4-aarch64.msi
     InstallerSha256: 7EC9DB1E9A7BF78ACD650E5CFD8D8F1B05D5F5B9CD9C5D18FD638F4B5EBD84B7
-    ProductCode: '{A07A762D-26D2-0F5D-9D2D-90C6D20311FD}'
+    ProductCode: '{0A3F819C-C5F1-B05E-8289-FAFF2195E1BB}'
     AppsAndFeaturesEntries:
       - UpgradeCode: '{1D5CC88E-33BE-40A3-B5C1-92144B7EE0A6}'
 ManifestType: installer
