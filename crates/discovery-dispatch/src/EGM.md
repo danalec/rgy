@@ -15,7 +15,7 @@ of them cannot live there without a dependency cycle.
 - `[lib.rs:Platform]` — enum `Windows`, `MacOs`, `Linux`, `FreeBsd`, `Other`; `[lib.rs:current_platform]`.
 - `[lib.rs:catch_up_for]` / `[lib.rs:catch_up]` — the restart catch-up capability returning `[lib.rs:rgy_proto::CatchUp]` (`Replayed` / `Relisted`).
 - `[lib.rs:AnySource]` — the selected `Source`; `[lib.rs:source_for]` builds it from a root and thread count, and `[lib.rs:source_for_with]` accepts `rgy_discovery::ignore::WalkOptions` (selecting `Kind::Portable` when exclusion rules are active).
-- `[lib.rs:impl AnySource]` — `backend_name`, `enumerate`, `enumerate_cancellable`, `fallback`.
+- `[lib.rs:impl AnySource]` — `backend_name`, `enumerate`, `enumerate_with_cancel`, `enumerate_cancellable`, `fallback`.
 - `[lib.rs:Kind]` — the internal backend pick (`Portable`, `Linux`, `Macos`, `FreeBsd`, `Mft`); `[lib.rs:MacSource]` — the thinnest adapter over `[lib.rs:rgy_discovery_macos::scan]`.
 - `[lib.rs:pick]` — the `cfg`-driven backend choice; `[lib.rs:try_mft]`, `[lib.rs:mft_indexer]`, `[lib.rs:is_volume_root]` — Windows MFT selection helpers behind `#[cfg(windows)]`.
 

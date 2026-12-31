@@ -398,11 +398,17 @@ impl AnySource {
         }
     }
 
-    /// The production path. The token is honoured at the boundaries of a
-    /// one-shot native walk (they enumerate in a single call); the portable
-    /// walk checks it per directory. A native backend that refuses falls
-    /// back to the portable walk rather than taking the daemon down — the
-    /// same contract `searchd`'s `open_watch` holds.
+    /// Convenience wrapper over [`Self::enumerate_cancellable`] when progress
+    /// callbacks are not needed.
+    pub fn enumerate_with_cancel(&self, cancel: &Cancel) -> Result<Vec<Listing>, Cancelled> {
+        self.enumerate_cancellable(cancel, &|_| {})
+    }
+
+    /// The production path. The token is honoured inside the portable and Linux
+    /// walks per directory and mid-directory, and at the boundaries of other
+    /// one-shot native walks. A native backend that refuses falls back to the
+    /// portable walk rather than taking the daemon down — the same contract
+    /// `searchd`'s `open_watch` holds.
     // On a bare-metal build there is no native backend, so the token and
     // the progress callback have nobody to hand: the parameters are still
     // part of the signature (the callers are the same everywhere), they
@@ -430,16 +436,10 @@ impl AnySource {
                 );
                 p.enumerate_cancellable(cancel, on_progress)
             }
-            // The native backends, where this build has one. The arm is
-            // gone where there is none — a bare-metal build, where the
-            // `Kind` enum has a single variant and a catch-all would be
-            // an unreachable pattern.
-            #[cfg(any(
-                windows,
-                target_os = "linux",
-                target_os = "macos",
-                target_os = "freebsd"
-            ))]
+            #[cfg(target_os = "linux")]
+            Kind::Linux(s) => s.enumerate_cancellable(cancel, on_progress),
+            // The remaining native backends, where this build has one.
+            #[cfg(any(windows, target_os = "macos", target_os = "freebsd"))]
             _ => {
                 if cancel.is_cancelled() {
                     return Err(Cancelled);
@@ -462,6 +462,10 @@ impl AnySource {
     ///
     /// The walk asks the operating system directly and needs no `std` to
     /// do it, so there is always something to fall back to.
+    #[cfg_attr(
+        not(any(windows, target_os = "macos", target_os = "freebsd")),
+        allow(dead_code)
+    )]
     fn fallback(
         &self,
         cancel: &Cancel,
@@ -700,6 +704,14 @@ mod tests {
             .enumerate_cancellable(&Cancel::new(), &|_| {})
             .expect("an uncancelled walk must answer");
         assert_eq!(want, normalize(&got));
+
+        let pre_tripped = Cancel::new();
+        pre_tripped.trip();
+        assert_eq!(
+            src.enumerate_with_cancel(&pre_tripped).err(),
+            Some(Cancelled),
+            "a pre-cancelled walk must abort immediately"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -21,7 +21,8 @@ use std::fmt::Write as _;
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Condvar, Mutex, OnceLock, RwLock, mpsc};
 use std::time::{Duration, Instant};
 
 use rgx_core::facts_index::{
@@ -62,8 +63,8 @@ use rgx_core::tv_runtime::{
     update_store, update_store_with,
 };
 use rgx_core::{Ctx, FactsSink, Field, Found, Registry};
-use rgy_discovery::ignore::{ExclusionProfile, WalkOptions};
-use rgy_discovery::walk::KIND_DIR;
+use rgy_discovery::ignore::{ExclusionProfile, IgnoreScope, WalkOptions};
+use rgy_discovery::walk::{Cancel, KIND_DIR, KIND_FILE, KIND_LINK, Listing, NONE, RawEnt};
 use rgy_discovery_dispatch::source_for_with;
 use rgy_name_core::name_index::Index;
 use rgy_name_core::name_query::{Alternatives, GrepMode, Searcher};
@@ -131,9 +132,8 @@ pub fn run_mcp(opts: &rgy_cli::Opts) -> Result<(), String> {
         .unwrap_or(default_inline);
 
     let mut server = McpServer::new(opts.clone(), policy, profile, max_inline_bytes)?;
-    let stdin = std::io::stdin();
+    let mut input = std::io::BufReader::new(std::io::stdin());
     let stdout = std::io::stdout();
-    let mut input = stdin.lock();
     let mut output = stdout.lock();
     server
         .serve(&mut input, &mut output)
@@ -146,24 +146,219 @@ fn shared_registry() -> Arc<Registry> {
         .clone()
 }
 
-/// Hardened `rgy` MCP server instance (callable in-process for tests or over stdio).
-pub struct McpServer {
-    base_opts: rgy_cli::Opts,
-    policy: SecurityPolicy,
+const MCP_WORKER_POOL_SIZE: usize = 4;
+const MAX_ACTIVE_WALK_WORKERS: usize = 16;
+const FAST_FS_MAX_DIR_ENTRIES: usize = 50_000;
+const SLOW_FS_MAX_DIR_ENTRIES: usize = 5_000;
+
+static ACTIVE_WALK_WORKERS: AtomicUsize = AtomicUsize::new(0);
+
+/// Request-scoped cooperative cancellation token triggered by MCP
+/// `notifications/cancelled`. Linked child discovery `Cancel` tokens and
+/// watchdog `Condvar`s are notified immediately when tripped.
+#[derive(Clone)]
+struct RequestCancel {
+    cancel: Cancel,
+    children: Arc<Mutex<Vec<Cancel>>>,
+    waiters: Arc<Mutex<Vec<Arc<Condvar>>>>,
+}
+
+impl RequestCancel {
+    fn new() -> Self {
+        Self {
+            cancel: Cancel::new(),
+            children: Arc::new(Mutex::new(Vec::new())),
+            waiters: Arc::new(Mutex::new(Vec::new())),
+        }
+    }
+
+    fn is_cancelled(&self) -> bool {
+        self.cancel.is_cancelled()
+    }
+
+    fn trip(&self) {
+        self.cancel.trip();
+        if let Ok(mut children) = self.children.lock() {
+            for c in children.drain(..) {
+                c.trip();
+            }
+        }
+        if let Ok(mut waiters) = self.waiters.lock() {
+            for cv in waiters.drain(..) {
+                cv.notify_all();
+            }
+        }
+    }
+
+    fn register_child(&self, child: Cancel) {
+        if self.is_cancelled() {
+            child.trip();
+            return;
+        }
+        if let Ok(mut children) = self.children.lock() {
+            if self.is_cancelled() {
+                child.trip();
+            } else {
+                children.push(child);
+            }
+        }
+    }
+
+    fn unregister_child(&self, child: &Cancel) {
+        if let Ok(mut children) = self.children.lock() {
+            children.retain(|c| c != child);
+        }
+    }
+
+    fn register_waiter(&self, cv: Arc<Condvar>) {
+        if self.is_cancelled() {
+            cv.notify_all();
+            return;
+        }
+        if let Ok(mut waiters) = self.waiters.lock() {
+            if self.is_cancelled() {
+                cv.notify_all();
+            } else {
+                waiters.push(cv);
+            }
+        }
+    }
+
+    fn unregister_waiter(&self, cv: &Arc<Condvar>) {
+        if let Ok(mut waiters) = self.waiters.lock() {
+            waiters.retain(|w| !Arc::ptr_eq(w, cv));
+        }
+    }
+}
+
+enum DispatchOutcome {
+    Ok(String, usize),
+    Err(String),
+    Cancelled,
+}
+
+enum RetrievalReq {
+    Query {
+        cache_key: String,
+        opts: Box<rgy_cli::Opts>,
+        query: String,
+        ask_limit: usize,
+        reply: mpsc::SyncSender<Result<Vec<rgy_cli::RenderedHit>, String>>,
+    },
+    ClearSessions,
+}
+
+/// Dedicated single-threaded actor owning `Rc<RetrievalSession>` instances so
+/// non-`Send` embedders stay on one thread while the rest of the MCP server
+/// serves requests concurrently.
+struct RetrievalActor {
+    tx: Mutex<Option<mpsc::Sender<RetrievalReq>>>,
+}
+
+impl RetrievalActor {
+    fn new() -> Self {
+        Self {
+            tx: Mutex::new(None),
+        }
+    }
+
+    fn sender(&self) -> mpsc::Sender<RetrievalReq> {
+        let mut guard = self.tx.lock().unwrap();
+        if let Some(ref tx) = *guard {
+            return tx.clone();
+        }
+        let (tx, rx) = mpsc::channel::<RetrievalReq>();
+        let _ = std::thread::Builder::new()
+            .name(String::from("rgy-mcp-retrieve"))
+            .spawn(move || {
+                let mut sessions: HashMap<String, Rc<RetrievalSession>> = HashMap::new();
+                while let Ok(req) = rx.recv() {
+                    match req {
+                        RetrievalReq::ClearSessions => {
+                            sessions.clear();
+                        }
+                        RetrievalReq::Query {
+                            cache_key,
+                            opts,
+                            query,
+                            ask_limit,
+                            reply,
+                        } => {
+                            let res = if let Some(existing) = sessions.get(&cache_key) {
+                                existing.answer(&query, ask_limit)
+                            } else {
+                                match RetrievalSession::open(&opts) {
+                                    Ok(opened) => {
+                                        let rc = Rc::new(opened);
+                                        let ans = rc.answer(&query, ask_limit);
+                                        sessions.insert(cache_key, rc);
+                                        ans
+                                    }
+                                    Err(e) => Err(e),
+                                }
+                            };
+                            let _ = reply.send(res);
+                        }
+                    }
+                }
+            });
+        *guard = Some(tx.clone());
+        tx
+    }
+
+    fn query(
+        &self,
+        cache_key: String,
+        opts: rgy_cli::Opts,
+        query: String,
+        ask_limit: usize,
+    ) -> Result<Vec<rgy_cli::RenderedHit>, String> {
+        let tx = self.sender();
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        tx.send(RetrievalReq::Query {
+            cache_key,
+            opts: Box::new(opts),
+            query,
+            ask_limit,
+            reply: reply_tx,
+        })
+        .map_err(|_| String::from("retrieval worker unavailable"))?;
+        reply_rx
+            .recv()
+            .map_err(|_| String::from("retrieval worker closed"))?
+    }
+
+    fn clear_sessions(&self) {
+        if let Ok(guard) = self.tx.lock()
+            && let Some(ref tx) = *guard
+        {
+            let _ = tx.send(RetrievalReq::ClearSessions);
+        }
+    }
+}
+
+/// Shared thread-safe core of the hardened `rgy` MCP server.
+struct McpCore {
+    base_opts: RwLock<rgy_cli::Opts>,
+    policy: RwLock<SecurityPolicy>,
     profile: String,
-    artifacts: ArtifactStore,
+    artifacts: Mutex<ArtifactStore>,
     tool_index: ToolIndex,
     tools: Vec<ToolSpec>,
     registry: Arc<Registry>,
     audit: AuditLog,
-    sessions: HashMap<String, Rc<RetrievalSession>>,
+    retrieval: RetrievalActor,
     default_tv_store: Option<PathBuf>,
-    tv_stores: std::cell::RefCell<HashMap<(PathBuf, bool), Arc<MappedStore>>>,
-    regex_cache: std::cell::RefCell<RegexLruCache>,
-    extract_cache: std::cell::RefCell<ExtractLruCache>,
-    files_cache: std::cell::RefCell<FilesLruCache>,
-    json_scratch: ParserScratch,
-    json_tape: Tape<'static>,
+    tv_stores: Mutex<HashMap<(PathBuf, bool), Arc<MappedStore>>>,
+    regex_cache: Mutex<RegexLruCache>,
+    extract_cache: Mutex<ExtractLruCache>,
+    files_cache: Mutex<FilesLruCache>,
+    inflight: Mutex<HashMap<String, RequestCancel>>,
+}
+
+/// Hardened `rgy` MCP server instance (callable in-process for tests or over stdio).
+pub struct McpServer {
+    core: Arc<McpCore>,
 }
 
 struct ToolSpec {
@@ -209,23 +404,275 @@ impl McpServer {
             .collect();
         let tool_index = ToolIndex::build(indexed);
         Ok(Self {
-            base_opts,
-            policy,
-            profile,
-            artifacts,
-            tool_index,
-            tools,
-            registry: shared_registry(),
-            audit,
-            sessions: HashMap::new(),
-            default_tv_store,
-            tv_stores: std::cell::RefCell::new(HashMap::new()),
-            regex_cache: std::cell::RefCell::new(RegexLruCache::new(64)),
-            extract_cache: std::cell::RefCell::new(ExtractLruCache::new(16 * 1024 * 1024)),
-            files_cache: std::cell::RefCell::new(FilesLruCache::new(4, Duration::from_secs(15))),
-            json_scratch: ParserScratch::new(),
-            json_tape: Tape::new(),
+            core: Arc::new(McpCore {
+                base_opts: RwLock::new(base_opts),
+                policy: RwLock::new(policy),
+                profile,
+                artifacts: Mutex::new(artifacts),
+                tool_index,
+                tools,
+                registry: shared_registry(),
+                audit,
+                retrieval: RetrievalActor::new(),
+                default_tv_store,
+                tv_stores: Mutex::new(HashMap::new()),
+                regex_cache: Mutex::new(RegexLruCache::new(64)),
+                extract_cache: Mutex::new(ExtractLruCache::new(16 * 1024 * 1024)),
+                files_cache: Mutex::new(FilesLruCache::new(8, Duration::from_secs(15))),
+                inflight: Mutex::new(HashMap::new()),
+            }),
         })
+    }
+
+    /// Serve JSON-RPC 2.0 frames concurrently over stdio:
+    /// - A dedicated reader thread parses bounded stdin lines without blocking
+    ///   on in-flight tool calls, handles `notifications/cancelled` immediately
+    ///   by tripping the target request's [`RequestCancel`], and answers fast
+    ///   control calls (`initialize`, `ping`, `rgy_policy`) inline.
+    /// - A bounded worker pool executes tool/resource/prompt requests in
+    ///   parallel and suppresses responses for client-cancelled requests.
+    /// - The calling thread serializes all outbound frames to `output`.
+    pub fn serve(
+        &mut self,
+        input: &mut (impl BufRead + Send),
+        output: &mut impl Write,
+    ) -> std::io::Result<()> {
+        struct QueuedJob {
+            line: String,
+            id_raw: String,
+            cancel: RequestCancel,
+        }
+
+        let core = Arc::clone(&self.core);
+        let max_frame_bytes = core.policy_snapshot().max_frame_bytes;
+        let (job_tx, job_rx) = mpsc::channel::<QueuedJob>();
+        let job_rx = Arc::new(Mutex::new(job_rx));
+        let (out_tx, out_rx) = mpsc::channel::<String>();
+
+        let mut io_err: Option<std::io::Error> = None;
+
+        std::thread::scope(|scope| {
+            // Spawn bounded worker pool.
+            for idx in 0..MCP_WORKER_POOL_SIZE {
+                let core_w = Arc::clone(&core);
+                let rx_w = Arc::clone(&job_rx);
+                let out_w = out_tx.clone();
+                let _ = std::thread::Builder::new()
+                    .name(format!("rgy-mcp-worker-{idx}"))
+                    .spawn_scoped(scope, move || {
+                        let mut scratch = ParserScratch::new();
+                        let mut tape = Tape::new();
+                        loop {
+                            let job = {
+                                let Ok(guard) = rx_w.lock() else {
+                                    break;
+                                };
+                                guard.recv()
+                            };
+                            let Ok(job) = job else {
+                                break;
+                            };
+                            if !job.cancel.is_cancelled()
+                                && let Some(resp) = core_w.handle_line_with(
+                                    &job.line,
+                                    &job.cancel,
+                                    &mut scratch,
+                                    &mut tape,
+                                )
+                                && !job.cancel.is_cancelled()
+                            {
+                                let _ = out_w.send(resp);
+                            }
+                            core_w.finish_inflight(&job.id_raw);
+                        }
+                    });
+            }
+
+            // Dedicated stdin reader thread (never blocked by tool execution).
+            let core_r = Arc::clone(&core);
+            let out_r = out_tx.clone();
+            let reader_handle = scope.spawn(move || -> std::io::Result<()> {
+                let mut scratch = ParserScratch::new();
+                let mut tape = Tape::new();
+                loop {
+                    match read_line_bounded(input, max_frame_bytes)? {
+                        BoundedLine::Eof => break,
+                        BoundedLine::TooLarge { limit } => {
+                            core_r
+                                .audit
+                                .record("frame/oversized", None, false, true, 0, 0, 0);
+                            let resp = McpCore::rpc_error(
+                                "null",
+                                INVALID_REQUEST,
+                                &format!("frame exceeds max_frame_bytes ({limit})"),
+                            );
+                            let _ = out_r.send(resp);
+                        }
+                        BoundedLine::Line(line) => {
+                            if line.trim().is_empty() {
+                                continue;
+                            }
+                            let mut t = std::mem::take(&mut tape).reset();
+                            let parsed_meta =
+                                match tanukijson::parse_tape_into(&line, &mut scratch, &mut t) {
+                                    Ok(()) => {
+                                        let root = t.root();
+                                        if !root.is_object() {
+                                            FrameClass::Inline
+                                        } else if let Some(method) =
+                                            root.get("method").and_then(|v| v.as_str())
+                                        {
+                                            if method == "notifications/cancelled" {
+                                                let target_id = root
+                                                    .get("params")
+                                                    .and_then(|p| p.get("requestId"))
+                                                    .map(|v| encode_id(&v));
+                                                FrameClass::CancelNotification(target_id)
+                                            } else if method.starts_with("notifications/")
+                                                || root.get("id").is_none()
+                                            {
+                                                FrameClass::IgnoreNotification
+                                            } else if matches!(method, "initialize" | "ping")
+                                                || (method == "tools/call"
+                                                    && root
+                                                        .get("params")
+                                                        .and_then(|p| p.get("name"))
+                                                        .and_then(|v| v.as_str())
+                                                        == Some("rgy_policy"))
+                                            {
+                                                FrameClass::Inline
+                                            } else {
+                                                let id_raw = encode_id(&root.get("id").unwrap());
+                                                FrameClass::Dispatch(id_raw)
+                                            }
+                                        } else {
+                                            FrameClass::Inline
+                                        }
+                                    }
+                                    Err(_) => FrameClass::Inline,
+                                };
+                            tape = t.reset();
+
+                            match parsed_meta {
+                                FrameClass::CancelNotification(Some(req_id)) => {
+                                    core_r.cancel_inflight(&req_id);
+                                }
+                                FrameClass::CancelNotification(None)
+                                | FrameClass::IgnoreNotification => {}
+                                FrameClass::Inline => {
+                                    let cancel = RequestCancel::new();
+                                    if let Some(resp) = core_r.handle_line_with(
+                                        &line,
+                                        &cancel,
+                                        &mut scratch,
+                                        &mut tape,
+                                    ) {
+                                        let _ = out_r.send(resp);
+                                    }
+                                }
+                                FrameClass::Dispatch(id_raw) => {
+                                    let cancel = RequestCancel::new();
+                                    core_r.register_inflight(id_raw.clone(), cancel.clone());
+                                    if job_tx
+                                        .send(QueuedJob {
+                                            line,
+                                            id_raw: id_raw.clone(),
+                                            cancel,
+                                        })
+                                        .is_err()
+                                    {
+                                        core_r.finish_inflight(&id_raw);
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                drop(job_tx);
+                drop(out_r);
+                Ok(())
+            });
+
+            // Drop the main thread's copy of `out_tx` so `out_rx` closes once
+            // reader + all workers finish.
+            drop(out_tx);
+
+            // Serialized stdout writer loop on the calling thread.
+            for resp in out_rx {
+                if let Err(e) = writeln!(output, "{resp}").and_then(|()| output.flush()) {
+                    io_err = Some(e);
+                    break;
+                }
+            }
+
+            match reader_handle.join() {
+                Ok(Err(e)) if io_err.is_none() => io_err = Some(e),
+                _ => {}
+            }
+        });
+
+        match io_err {
+            Some(e) => Err(e),
+            None => Ok(()),
+        }
+    }
+
+    #[allow(dead_code)]
+    pub fn handle_line(&mut self, line: &str) -> Option<String> {
+        let mut scratch = ParserScratch::new();
+        let mut tape = Tape::new();
+        let cancel = RequestCancel::new();
+        self.core
+            .handle_line_with(line, &cancel, &mut scratch, &mut tape)
+    }
+}
+
+enum FrameClass {
+    CancelNotification(Option<String>),
+    IgnoreNotification,
+    Inline,
+    Dispatch(String),
+}
+
+impl McpCore {
+    fn policy_snapshot(&self) -> SecurityPolicy {
+        self.policy.read().unwrap().clone()
+    }
+
+    fn register_inflight(&self, id_raw: String, cancel: RequestCancel) {
+        if let Ok(mut map) = self.inflight.lock() {
+            map.insert(id_raw, cancel);
+        }
+    }
+
+    fn finish_inflight(&self, id_raw: &str) {
+        if let Ok(mut map) = self.inflight.lock() {
+            map.remove(id_raw);
+        }
+    }
+
+    fn cancel_inflight(&self, id_raw: &str) -> bool {
+        let target = self
+            .inflight
+            .lock()
+            .ok()
+            .and_then(|mut map| map.remove(id_raw));
+        if let Some(cancel) = target {
+            cancel.trip();
+            self.audit.record(
+                "notifications/cancelled",
+                Some(id_raw),
+                true,
+                false,
+                0,
+                0,
+                0,
+            );
+            true
+        } else {
+            false
+        }
     }
 
     fn compile_cached_pattern(
@@ -236,7 +683,8 @@ impl McpServer {
         dot_all: bool,
     ) -> Result<Arc<ByteRegex>, String> {
         self.regex_cache
-            .borrow_mut()
+            .lock()
+            .unwrap()
             .get_or_compile(pattern, mode, case_mode, dot_all)
     }
 
@@ -250,17 +698,15 @@ impl McpServer {
         search_binary: bool,
     ) -> Result<Arc<MappedStore>, String> {
         let key = (Self::canonical_store_key(store_dir), search_binary);
-        let mut cache = self.tv_stores.borrow_mut();
-        if let Some(store) = cache.get(&key) {
-            return Ok(Arc::clone(store));
-        }
-        if cache.len() >= 8
-            && let Some(evict_key) = cache.keys().next().cloned()
         {
-            cache.remove(&evict_key);
+            let cache = self.tv_stores.lock().unwrap();
+            if let Some(store) = cache.get(&key) {
+                return Ok(Arc::clone(store));
+            }
         }
-        let max_mapped_bytes = if self.policy.resolved_memory_limit_bytes > 0 {
-            self.policy.resolved_memory_limit_bytes
+        let policy = self.policy_snapshot();
+        let max_mapped_bytes = if policy.resolved_memory_limit_bytes > 0 {
+            policy.resolved_memory_limit_bytes
         } else {
             PoolLimits::default().max_mapped_bytes
         };
@@ -273,66 +719,53 @@ impl McpServer {
             MappedStore::open(store_dir, limits)
                 .map_err(|e| format!("failed to open TV MappedStore: {e}"))?,
         );
+        let mut cache = self.tv_stores.lock().unwrap();
+        if cache.len() >= 8
+            && let Some(evict_key) = cache.keys().next().cloned()
+        {
+            cache.remove(&evict_key);
+        }
         cache.insert(key, Arc::clone(&store));
         Ok(store)
     }
 
     fn invalidate_tv_store(&self, store_dir: &Path) {
         let key = Self::canonical_store_key(store_dir);
-        let mut cache = self.tv_stores.borrow_mut();
+        let mut cache = self.tv_stores.lock().unwrap();
         cache.retain(|(path, _), _| path != store_dir && path != &key);
     }
 
-    pub fn serve(
-        &mut self,
-        input: &mut impl BufRead,
-        output: &mut impl Write,
-    ) -> std::io::Result<()> {
-        loop {
-            match read_line_bounded(input, self.policy.max_frame_bytes)? {
-                BoundedLine::Eof => break,
-                BoundedLine::TooLarge { limit } => {
-                    self.audit
-                        .record("frame/oversized", None, false, true, 0, 0, 0);
-                    let resp = Self::rpc_error(
-                        "null",
-                        INVALID_REQUEST,
-                        &format!("frame exceeds max_frame_bytes ({limit})"),
-                    );
-                    writeln!(output, "{resp}")?;
-                    output.flush()?;
-                }
-                BoundedLine::Line(line) => {
-                    if line.trim().is_empty() {
-                        continue;
-                    }
-                    if let Some(resp) = self.handle_line(&line) {
-                        writeln!(output, "{resp}")?;
-                        output.flush()?;
-                    }
-                }
-            }
-        }
-        Ok(())
-    }
-
-    pub fn handle_line(&mut self, line: &str) -> Option<String> {
-        let mut scratch = std::mem::take(&mut self.json_scratch);
-        let mut tape = std::mem::take(&mut self.json_tape).reset();
-        let response = match tanukijson::parse_tape_into(line, &mut scratch, &mut tape) {
+    fn handle_line_with(
+        &self,
+        line: &str,
+        req_cancel: &RequestCancel,
+        scratch: &mut ParserScratch,
+        tape_slot: &mut Tape<'static>,
+    ) -> Option<String> {
+        let mut tape = std::mem::take(tape_slot).reset();
+        let response = match tanukijson::parse_tape_into(line, scratch, &mut tape) {
             Ok(()) => {
                 let root = tape.root();
                 if !root.is_object() {
                     Some(Self::rpc_error("null", INVALID_REQUEST, "Invalid Request"))
                 } else if let Some(method) = root.get("method").and_then(|v| v.as_str()) {
-                    if let Some(id_val) = root.get("id") {
+                    if method == "notifications/cancelled" {
+                        if let Some(req_id) = root
+                            .get("params")
+                            .and_then(|p| p.get("requestId"))
+                            .map(|v| encode_id(&v))
+                        {
+                            self.cancel_inflight(&req_id);
+                        }
+                        None
+                    } else if let Some(id_val) = root.get("id") {
                         if method.starts_with("notifications/") {
                             None
                         } else {
                             let id_raw = encode_id(&id_val);
                             let params = root.get("params");
                             let started = Instant::now();
-                            let out = match method {
+                            match method {
                                 "initialize" => {
                                     let req_ver = params
                                         .and_then(|p| p.get("protocolVersion"))
@@ -347,11 +780,11 @@ impl McpServer {
                                         res.len(),
                                         0,
                                     );
-                                    Self::rpc_result(&id_raw, &res)
+                                    Some(Self::rpc_result(&id_raw, &res))
                                 }
                                 "ping" => {
                                     self.audit.record("ping", None, true, false, 0, 2, 0);
-                                    Self::rpc_result(&id_raw, "{}")
+                                    Some(Self::rpc_result(&id_raw, "{}"))
                                 }
                                 "tools/list" => {
                                     let res = self.tools_list_json();
@@ -364,9 +797,11 @@ impl McpServer {
                                         res.len(),
                                         0,
                                     );
-                                    Self::rpc_result(&id_raw, &res)
+                                    Some(Self::rpc_result(&id_raw, &res))
                                 }
-                                "tools/call" => self.handle_tools_call(&id_raw, params, started),
+                                "tools/call" => {
+                                    self.handle_tools_call(&id_raw, params, started, req_cancel)
+                                }
                                 "resources/list" => {
                                     let res = self.resources_list_json();
                                     self.audit.record(
@@ -378,7 +813,7 @@ impl McpServer {
                                         res.len(),
                                         0,
                                     );
-                                    Self::rpc_result(&id_raw, &res)
+                                    Some(Self::rpc_result(&id_raw, &res))
                                 }
                                 "resources/read" => {
                                     let uri = params
@@ -396,7 +831,7 @@ impl McpServer {
                                                 json.len(),
                                                 0,
                                             );
-                                            Self::rpc_result(&id_raw, &json)
+                                            Some(Self::rpc_result(&id_raw, &json))
                                         }
                                         Err(msg) => {
                                             self.audit.record(
@@ -408,7 +843,7 @@ impl McpServer {
                                                 msg.len(),
                                                 0,
                                             );
-                                            Self::rpc_error(&id_raw, INVALID_PARAMS, &msg)
+                                            Some(Self::rpc_error(&id_raw, INVALID_PARAMS, &msg))
                                         }
                                     }
                                 }
@@ -423,7 +858,7 @@ impl McpServer {
                                         res.len(),
                                         0,
                                     );
-                                    Self::rpc_result(&id_raw, &res)
+                                    Some(Self::rpc_result(&id_raw, &res))
                                 }
                                 "prompts/get" => {
                                     let name = params
@@ -442,7 +877,7 @@ impl McpServer {
                                                 json.len(),
                                                 0,
                                             );
-                                            Self::rpc_result(&id_raw, &json)
+                                            Some(Self::rpc_result(&id_raw, &json))
                                         }
                                         Err(msg) => {
                                             self.audit.record(
@@ -454,13 +889,16 @@ impl McpServer {
                                                 msg.len(),
                                                 0,
                                             );
-                                            Self::rpc_error(&id_raw, INVALID_PARAMS, &msg)
+                                            Some(Self::rpc_error(&id_raw, INVALID_PARAMS, &msg))
                                         }
                                     }
                                 }
-                                _ => Self::rpc_error(&id_raw, METHOD_NOT_FOUND, "Method not found"),
-                            };
-                            Some(out)
+                                _ => Some(Self::rpc_error(
+                                    &id_raw,
+                                    METHOD_NOT_FOUND,
+                                    "Method not found",
+                                )),
+                            }
                         }
                     } else {
                         // Notifications (no id) must not receive any response.
@@ -472,39 +910,54 @@ impl McpServer {
             }
             Err(_) => Some(Self::rpc_error("null", PARSE_ERROR, "Parse error")),
         };
-        self.json_scratch = scratch;
-        self.json_tape = tape.reset();
+        *tape_slot = tape.reset();
         response
     }
 
     fn handle_tools_call(
-        &mut self,
+        &self,
         id_raw: &str,
         params: Option<TapeValue<'_, '_>>,
         started: Instant,
-    ) -> String {
+        req_cancel: &RequestCancel,
+    ) -> Option<String> {
         let Some(params) = params else {
-            return Self::rpc_error(id_raw, INVALID_PARAMS, "Invalid params");
+            return Some(Self::rpc_error(id_raw, INVALID_PARAMS, "Invalid params"));
         };
         let Some(tool_name) = params.get("name").and_then(|v| v.as_str()) else {
-            return Self::rpc_error(id_raw, INVALID_PARAMS, "Missing tool name");
+            return Some(Self::rpc_error(id_raw, INVALID_PARAMS, "Missing tool name"));
         };
         let args = params.get("arguments");
         let force_inline = arg_bool(args, "inline", false)
             || (tool_name == "tool_call"
                 && arg_bool(args.and_then(|v| v.get("arguments")), "inline", false));
-        let outcome = self.dispatch_tool(tool_name, args, false);
+        let outcome = self.dispatch_tool(tool_name, args, false, req_cancel);
         let elapsed_ms = started.elapsed().as_millis() as u64;
 
         match outcome {
-            Ok((raw_text, mut redacted_count)) => {
+            DispatchOutcome::Cancelled => {
+                self.audit.record(
+                    "tools/call/cancelled",
+                    Some(tool_name),
+                    false,
+                    false,
+                    elapsed_ms,
+                    0,
+                    0,
+                );
+                None
+            }
+            DispatchOutcome::Ok(raw_text, mut redacted_count) => {
+                let policy = self.policy_snapshot();
                 // Defense in depth: guarantee output secrets are scrubbed even for tools
                 // whose inner builders didn't redact individually.
-                let (safe_text, extra_redacted) = self.policy.redact_text(&raw_text);
+                let (safe_text, extra_redacted) = policy.redact_text(&raw_text);
                 redacted_count += extra_redacted;
 
                 let final_text = self
                     .artifacts
+                    .lock()
+                    .unwrap()
                     .maybe_spill(tool_name, &safe_text, force_inline)
                     .unwrap_or(safe_text);
                 self.audit.record(
@@ -516,9 +969,12 @@ impl McpServer {
                     final_text.len(),
                     redacted_count,
                 );
-                Self::rpc_result(id_raw, &Self::tool_result_json(&final_text, false))
+                Some(Self::rpc_result(
+                    id_raw,
+                    &Self::tool_result_json(&final_text, false),
+                ))
             }
-            Err(err_msg) => {
+            DispatchOutcome::Err(err_msg) => {
                 let denied = err_msg.contains("security:")
                     || err_msg.contains("blocked by --mcp-lock-config");
                 self.audit.record(
@@ -530,42 +986,59 @@ impl McpServer {
                     err_msg.len(),
                     0,
                 );
-                Self::rpc_result(id_raw, &Self::tool_result_json(&err_msg, true))
+                Some(Self::rpc_result(
+                    id_raw,
+                    &Self::tool_result_json(&err_msg, true),
+                ))
             }
         }
     }
 
     fn dispatch_tool(
-        &mut self,
+        &self,
         name: &str,
         args: Option<TapeValue<'_, '_>>,
         from_tool_call: bool,
-    ) -> Result<(String, usize), String> {
+        req_cancel: &RequestCancel,
+    ) -> DispatchOutcome {
+        if req_cancel.is_cancelled() {
+            return DispatchOutcome::Cancelled;
+        }
+        let wrap = |res: Result<(String, usize), String>| -> DispatchOutcome {
+            if req_cancel.is_cancelled() {
+                return DispatchOutcome::Cancelled;
+            }
+            match res {
+                Ok((s, r)) => DispatchOutcome::Ok(s, r),
+                Err(e) => DispatchOutcome::Err(e),
+            }
+        };
         match name {
-            "rgx_grep" | "search" => self.tool_rgx_grep(args),
-            "rgx_multi_search" | "multi_search" => self.tool_rgx_multi_search(args),
-            "rgx_outline" | "outline" => self.tool_rgx_outline(args),
-            "rgx_inspect" | "inspect" => self.tool_rgx_inspect(args),
-            "rgx_formats" | "formats" => self.tool_rgx_formats(args),
-            "rgx_tv" | "tv" => self.tool_rgx_tv(args),
-            "rgx_facts" | "facts" => self.tool_rgx_facts(args),
-            "rgx_extract" => self.tool_rgx_extract(args),
-            "rgy_files" => self.tool_rgy_files(args),
-            "rgy_retrieve" => self.tool_rgy_retrieve(args),
-            "rgy_status" => self.tool_rgy_status().map(|s| (s, 0)),
-            "rgy_policy" => self.tool_rgy_policy(args).map(|s| (s, 0)),
-            "artifact_query" => self.tool_artifact_query(args).map(|s| (s, 0)),
-            "tool_search" => self.tool_search(args).map(|s| (s, 0)),
+            "rgx_grep" | "search" => self.tool_rgx_grep(args, req_cancel),
+            "rgx_multi_search" | "multi_search" => self.tool_rgx_multi_search(args, req_cancel),
+            "rgx_outline" | "outline" => wrap(self.tool_rgx_outline(args)),
+            "rgx_inspect" | "inspect" => wrap(self.tool_rgx_inspect(args)),
+            "rgx_formats" | "formats" => wrap(self.tool_rgx_formats(args)),
+            "rgx_tv" | "tv" => wrap(self.tool_rgx_tv(args)),
+            "rgx_facts" | "facts" => wrap(self.tool_rgx_facts(args, req_cancel)),
+            "rgx_extract" => wrap(self.tool_rgx_extract(args)),
+            "rgy_files" => self.tool_rgy_files(args, req_cancel),
+            "rgy_retrieve" => wrap(self.tool_rgy_retrieve(args)),
+            "rgy_status" => wrap(self.tool_rgy_status().map(|s| (s, 0))),
+            "rgy_policy" => wrap(self.tool_rgy_policy(args).map(|s| (s, 0))),
+            "artifact_query" => wrap(self.tool_artifact_query(args).map(|s| (s, 0))),
+            "tool_search" => wrap(self.tool_search(args).map(|s| (s, 0))),
             "tool_call" => {
                 if from_tool_call {
-                    return Err(String::from("recursive tool_call is forbidden"));
+                    return DispatchOutcome::Err(String::from("recursive tool_call is forbidden"));
                 }
-                let target = arg_str(args, "name")
-                    .ok_or_else(|| String::from("tool_call requires 'name'"))?;
+                let Some(target) = arg_str(args, "name") else {
+                    return DispatchOutcome::Err(String::from("tool_call requires 'name'"));
+                };
                 let sub_args = args.and_then(|v| v.get("arguments"));
-                self.dispatch_tool(target, sub_args, true)
+                self.dispatch_tool(target, sub_args, true, req_cancel)
             }
-            other => Err(format!("unknown tool: {other}")),
+            other => DispatchOutcome::Err(format!("unknown tool: {other}")),
         }
     }
 
@@ -707,7 +1180,33 @@ impl McpServer {
     // Embedded rgx + rgy tools
     // -------------------------------------------------------------------------
 
-    fn tool_rgx_grep(&self, args: Option<TapeValue<'_, '_>>) -> Result<(String, usize), String> {
+    fn tool_rgx_grep(
+        &self,
+        args: Option<TapeValue<'_, '_>>,
+        req_cancel: &RequestCancel,
+    ) -> DispatchOutcome {
+        match self.tool_rgx_grep_inner(args, req_cancel) {
+            Ok((text, r)) => {
+                if req_cancel.is_cancelled() {
+                    DispatchOutcome::Cancelled
+                } else {
+                    DispatchOutcome::Ok(text, r)
+                }
+            }
+            Err(e) if req_cancel.is_cancelled() => {
+                let _ = e;
+                DispatchOutcome::Cancelled
+            }
+            Err(e) => DispatchOutcome::Err(e),
+        }
+    }
+
+    fn tool_rgx_grep_inner(
+        &self,
+        args: Option<TapeValue<'_, '_>>,
+        req_cancel: &RequestCancel,
+    ) -> Result<(String, usize), String> {
+        let policy = self.policy_snapshot();
         reject_unknown_args("rgx_grep", args, RGX_GREP_ALLOWED_ARGS)?;
         let pattern =
             arg_str(args, "pattern").ok_or_else(|| String::from("rgx_grep requires 'pattern'"))?;
@@ -720,7 +1219,8 @@ impl McpServer {
             ));
         }
 
-        let targets = self.resolve_search_targets(args)?;
+        let targets = self.resolve_search_targets(&policy, args)?;
+        let excludes = parse_exclude_args(args)?;
         let explicit_tv = arg_str(args, "tv_store")
             .map(str::trim)
             .filter(|s| !s.is_empty());
@@ -788,8 +1288,8 @@ impl McpServer {
         let files_only = arg_bool(args, "files_only", false);
         let count_only = !files_only && arg_bool(args, "count_only", false);
         let respect_gitignore = arg_bool(args, "respect_gitignore", true);
-        let requested_adapters = arg_bool(args, "adapters", self.policy.adapters_enabled);
-        let use_adapters = self.policy.adapters_enabled && requested_adapters;
+        let requested_adapters = arg_bool(args, "adapters", policy.adapters_enabled);
+        let use_adapters = policy.adapters_enabled && requested_adapters;
         let max_matches = arg_u64(args, "max_matches", 50).clamp(1, 500) as usize;
         let max_per_file = arg_u64(args, "max_per_file", 10).clamp(1, 100) as usize;
         let max_tokens = arg_opt_usize(args, "max_tokens");
@@ -826,8 +1326,9 @@ impl McpServer {
                     "rgx_grep: tv_store cannot be combined with filter DSL; omit tv_store for adapter-fact filtering",
                 ));
             }
-            let store_dir = self.policy.resolve_confined_path(Some(raw_store))?;
+            let store_dir = policy.resolve_confined_path(Some(raw_store))?;
             return self.run_tv_search_for_mcp(
+                &policy,
                 "rgx_grep",
                 &store_dir,
                 Some(&targets[0]),
@@ -857,12 +1358,14 @@ impl McpServer {
             && targets[0].is_dir()
             && filter_expr.is_none()
             && json_proj.is_none()
+            && excludes.is_empty()
             && mode != "fuzzy"
             && !matches!(matcher, GrepMatcher::Lookaround(_))
             && !rank
             && !multiline
         {
             return self.run_tv_search_for_mcp(
+                &policy,
                 "rgx_grep",
                 store_dir,
                 Some(&targets[0]),
@@ -887,17 +1390,24 @@ impl McpServer {
         }
 
         let began = Instant::now();
-        let timeout = Duration::from_millis(self.policy.timeout_ms);
-        let mut timed_out = false;
-        let candidates = self.resolve_multi_candidates(
+        let timeout = Duration::from_millis(policy.timeout_ms);
+        let walk_res = self.resolve_multi_candidates_watched(
+            &policy,
             &targets,
             respect_gitignore,
+            &excludes,
             glob_pat,
             &exts,
             &began,
             timeout,
-            &mut timed_out,
+            req_cancel,
         )?;
+        let candidates = walk_res.files;
+        let mut timed_out = walk_res.timed_out;
+        let mut partial = walk_res.partial || timed_out;
+        let last_dir = walk_res.last_dir;
+        let slow_fs = walk_res.slow_fs;
+        let warnings = walk_res.warnings;
 
         let mut total_matches = 0usize;
         let mut files_matched = 0usize;
@@ -924,19 +1434,27 @@ impl McpServer {
             const MAX_RANK_POOL: usize = 2000;
 
             for file_path in candidates {
+                if req_cancel.is_cancelled() {
+                    return Err(String::from("cancelled"));
+                }
                 if pool.len() >= MAX_RANK_POOL {
                     pool_truncated = true;
                     break;
                 }
                 if began.elapsed() >= timeout {
                     timed_out = true;
+                    partial = true;
                     break;
                 }
                 let scanned_one = self.stream_search_file(
+                    &policy,
                     &file_path,
                     use_adapters,
                     filter_expr.as_ref(),
                     &mut |doc_path, doc_bytes, doc_via, adapter_claimed| {
+                        if req_cancel.is_cancelled() {
+                            return false;
+                        }
                         if pool.len() >= MAX_RANK_POOL {
                             pool_truncated = true;
                             return false;
@@ -1027,7 +1545,7 @@ impl McpServer {
 
             let token_budget = max_tokens.unwrap_or(usize::MAX);
             let mut used_tokens = 0usize;
-            let mut budget_truncated = pool_truncated || timed_out;
+            let mut budget_truncated = pool_truncated || timed_out || partial;
             struct EmitGroup {
                 path: String,
                 via: &'static str,
@@ -1052,19 +1570,19 @@ impl McpServer {
                 used_tokens = used_tokens.saturating_add(cand.tokens);
                 total_matches += 1;
 
-                let (safe_line, r1) = self.policy.redact_text(&cand.text);
+                let (safe_line, r1) = policy.redact_text(&cand.text);
                 redacted_count += r1;
                 let sec_json = match cand.section.as_deref() {
                     Some(sec) => {
-                        let (safe_sec, rs) = self.policy.redact_text(sec);
+                        let (safe_sec, rs) = policy.redact_text(sec);
                         redacted_count += rs;
                         format!(",\"section\":\"{}\"", escape_json_string(&safe_sec))
                     }
                     None => String::new(),
                 };
                 let hit_json = if context_lines > 0 {
-                    let (before_json, r2) = self.redact_string_slice(&cand.before);
-                    let (after_json, r3) = self.redact_string_slice(&cand.after);
+                    let (before_json, r2) = Self::redact_string_slice(&policy, &cand.before);
+                    let (after_json, r3) = Self::redact_string_slice(&policy, &cand.after);
                     redacted_count += r2 + r3;
                     format_mcp_hit_json(
                         cand.line_no,
@@ -1128,15 +1646,22 @@ impl McpServer {
             file_entries_json.push(']');
 
             let ml_json = if multiline { ",\"multiline\":true" } else { "" };
-            let mut out =
-                String::with_capacity(file_entries_json.len() + pattern.len() + mode.len() + 256);
+            let extra_json = format_walk_diagnostics_json(
+                partial,
+                last_dir.as_deref(),
+                slow_fs.as_deref(),
+                &warnings,
+            );
+            let mut out = String::with_capacity(
+                file_entries_json.len() + pattern.len() + mode.len() + extra_json.len() + 256,
+            );
             out.push_str("{\"tool\":\"rgx_grep\",\"pattern\":");
             push_quoted_json(&mut out, pattern);
             out.push_str(",\"mode\":");
             push_quoted_json(&mut out, mode);
             let _ = write!(
                 out,
-                "{ml_json},\"ranked\":true,\"candidatesTotal\":{candidates_total},\"estimatedTokens\":{used_tokens},\"filesMatched\":{files_matched},\"totalMatches\":{total_matches},\"filesScanned\":{files_scanned},\"truncated\":{budget_truncated},\"timedOut\":{timed_out},\"redactedCount\":{redacted_count},\"files\":{file_entries_json}}}"
+                "{ml_json},\"ranked\":true,\"candidatesTotal\":{candidates_total},\"estimatedTokens\":{used_tokens},\"filesMatched\":{files_matched},\"totalMatches\":{total_matches},\"filesScanned\":{files_scanned},\"truncated\":{budget_truncated},\"timedOut\":{timed_out}{extra_json},\"redactedCount\":{redacted_count},\"files\":{file_entries_json}}}"
             );
             return Ok((out, redacted_count));
         }
@@ -1146,15 +1671,27 @@ impl McpServer {
         let mut cut = false;
         let line_budget = if count_only { usize::MAX } else { max_matches };
 
-        if !timed_out {
-            let max_file_bytes = self.policy.max_file_bytes;
-            let batch_size = if candidates.len() >= 16 { 32 } else { 1 };
+        if !timed_out || !candidates.is_empty() {
+            let max_file_bytes = policy.max_file_bytes;
+            // On slow/remote filesystems (e.g. WSL2 9p), avoid parallel file
+            // prefetch fan-out so we do not saturate the 9p RPC queue.
+            let batch_size = if slow_fs.is_some() {
+                1
+            } else if candidates.len() >= 16 {
+                32
+            } else {
+                1
+            };
             for chunk in candidates.chunks(batch_size) {
+                if req_cancel.is_cancelled() {
+                    return Err(String::from("cancelled"));
+                }
                 if total_matches >= line_budget {
                     break;
                 }
                 if began.elapsed() >= timeout {
                     timed_out = true;
+                    partial = true;
                     break;
                 }
                 let prefetched: Vec<Option<LoadedFile>> = if batch_size > 1 {
@@ -1173,7 +1710,7 @@ impl McpServer {
                         for _ in 0..workers {
                             s.spawn(|| {
                                 loop {
-                                    if began.elapsed() >= timeout {
+                                    if req_cancel.is_cancelled() || began.elapsed() >= timeout {
                                         break;
                                     }
                                     let idx =
@@ -1199,11 +1736,15 @@ impl McpServer {
                 };
 
                 for (file_path, pre_bytes) in chunk.iter().zip(prefetched) {
+                    if req_cancel.is_cancelled() {
+                        return Err(String::from("cancelled"));
+                    }
                     if total_matches >= line_budget {
                         break;
                     }
                     if began.elapsed() >= timeout {
                         timed_out = true;
+                        partial = true;
                         break;
                     }
                     let on_hit =
@@ -1211,7 +1752,7 @@ impl McpServer {
                               doc_bytes: &[u8],
                               doc_via: &'static str,
                               adapter_claimed: bool| {
-                            if total_matches >= line_budget {
+                            if req_cancel.is_cancelled() || total_matches >= line_budget {
                                 return false;
                             }
                             let is_ndjson = is_ndjson_path(Path::new(doc_path));
@@ -1330,19 +1871,21 @@ impl McpServer {
                                     if idx > 0 {
                                         lines_json.push(',');
                                     }
-                                    let (safe_line, r1) = self.policy.redact_text(&h.text);
+                                    let (safe_line, r1) = policy.redact_text(&h.text);
                                     redacted_count += r1;
                                     let mut sec_json = String::new();
                                     if let Some(sec) = section_for_offset(&sections, h.byte_offset)
                                     {
-                                        let (safe_sec, rs) = self.policy.redact_text(&sec.label);
+                                        let (safe_sec, rs) = policy.redact_text(&sec.label);
                                         redacted_count += rs;
                                         sec_json.push_str(",\"section\":");
                                         push_quoted_json(&mut sec_json, &safe_sec);
                                     }
                                     if context_lines > 0 {
-                                        let (before_json, r2) = self.redact_string_slice(&h.before);
-                                        let (after_json, r3) = self.redact_string_slice(&h.after);
+                                        let (before_json, r2) =
+                                            Self::redact_string_slice(&policy, &h.before);
+                                        let (after_json, r3) =
+                                            Self::redact_string_slice(&policy, &h.after);
                                         redacted_count += r2 + r3;
                                         lines_json.push_str(&format_mcp_hit_json(
                                             h.line_no,
@@ -1371,6 +1914,7 @@ impl McpServer {
                         };
                     let scanned_one = match pre_bytes {
                         Some(raw) => self.stream_search_raw_bytes(
+                            &policy,
                             file_path,
                             raw,
                             use_adapters,
@@ -1378,6 +1922,7 @@ impl McpServer {
                             on_hit,
                         ),
                         None => self.stream_search_file(
+                            &policy,
                             file_path,
                             use_adapters,
                             filter_expr.as_ref(),
@@ -1392,17 +1937,24 @@ impl McpServer {
         }
         file_entries_json.push(']');
 
-        let truncated = cut || total_matches >= line_budget || timed_out;
+        let truncated = cut || total_matches >= line_budget || timed_out || partial;
         let ml_json = if multiline { ",\"multiline\":true" } else { "" };
-        let mut out =
-            String::with_capacity(file_entries_json.len() + pattern.len() + mode.len() + 256);
+        let extra_json = format_walk_diagnostics_json(
+            partial,
+            last_dir.as_deref(),
+            slow_fs.as_deref(),
+            &warnings,
+        );
+        let mut out = String::with_capacity(
+            file_entries_json.len() + pattern.len() + mode.len() + extra_json.len() + 256,
+        );
         out.push_str("{\"tool\":\"rgx_grep\",\"pattern\":");
         push_quoted_json(&mut out, pattern);
         out.push_str(",\"mode\":");
         push_quoted_json(&mut out, mode);
         let _ = write!(
             out,
-            "{ml_json},\"filesMatched\":{files_matched},\"totalMatches\":{total_matches},\"filesScanned\":{files_scanned},\"truncated\":{truncated},\"timedOut\":{timed_out},\"redactedCount\":{redacted_count},\"files\":{file_entries_json}}}"
+            "{ml_json},\"filesMatched\":{files_matched},\"totalMatches\":{total_matches},\"filesScanned\":{files_scanned},\"truncated\":{truncated},\"timedOut\":{timed_out}{extra_json},\"redactedCount\":{redacted_count},\"files\":{file_entries_json}}}"
         );
         Ok((out, redacted_count))
     }
@@ -1410,6 +1962,7 @@ impl McpServer {
     #[allow(clippy::too_many_arguments)]
     fn run_tv_search_for_mcp(
         &self,
+        policy: &SecurityPolicy,
         tool_name: &str,
         store_dir: &Path,
         scope_target: Option<&Path>,
@@ -1514,7 +2067,7 @@ impl McpServer {
         let canon_manifest_root = std::fs::canonicalize(&root_path_str).map_err(|_| {
             String::from("security: TV store root escapes confined workspace or does not exist")
         })?;
-        if !self.policy.is_canonical_under_roots(&canon_manifest_root) {
+        if !policy.is_canonical_under_roots(&canon_manifest_root) {
             return Err(String::from(
                 "security: TV store root escapes confined workspace",
             ));
@@ -1548,7 +2101,7 @@ impl McpServer {
             if let Some(&ok) = cache.get(dir) {
                 return ok;
             }
-            let ok = self.policy.is_confined_and_safe(dir);
+            let ok = policy.is_confined_and_safe(dir);
             cache.insert(dir.to_path_buf(), ok);
             ok
         };
@@ -1559,17 +2112,17 @@ impl McpServer {
             if let Some(&ok) = file_cache.get(path) {
                 return ok;
             }
-            let ok = if self.policy.is_sensitive_path(path) {
+            let ok = if policy.is_sensitive_path(path) {
                 false
             } else {
                 match std::fs::symlink_metadata(path) {
                     Ok(meta) => {
                         if meta.file_type().is_symlink() {
-                            self.policy.is_confined_and_safe(path)
+                            policy.is_confined_and_safe(path)
                         } else if let Some(parent) = path.parent() {
                             check_dir_confined(parent, dir_cache)
                         } else {
-                            self.policy.is_confined_and_safe(path)
+                            policy.is_confined_and_safe(path)
                         }
                     }
                     Err(_) => {
@@ -1633,7 +2186,7 @@ impl McpServer {
             let abs_path = canon_manifest_root.join(rel_path);
             let owner_abs = canon_manifest_root.join(owner_rel);
             if owner_abs != abs_path {
-                if self.policy.is_sensitive_path(&abs_path)
+                if policy.is_sensitive_path(&abs_path)
                     || !check_file_safe_and_confined(
                         &owner_abs,
                         &mut canon_dirs,
@@ -1756,7 +2309,7 @@ impl McpServer {
                     if lidx > 0 {
                         lines_json.push(',');
                     }
-                    let (safe_line, r) = self.policy.redact_text(text);
+                    let (safe_line, r) = policy.redact_text(text);
                     redacted_count += r;
                     lines_json.push_str(&format!(
                         "{{\"line\":{},\"text\":\"{}\"}}",
@@ -1865,7 +2418,30 @@ impl McpServer {
     fn tool_rgx_multi_search(
         &self,
         args: Option<TapeValue<'_, '_>>,
+        req_cancel: &RequestCancel,
+    ) -> DispatchOutcome {
+        match self.tool_rgx_multi_search_inner(args, req_cancel) {
+            Ok((text, r)) => {
+                if req_cancel.is_cancelled() {
+                    DispatchOutcome::Cancelled
+                } else {
+                    DispatchOutcome::Ok(text, r)
+                }
+            }
+            Err(e) if req_cancel.is_cancelled() => {
+                let _ = e;
+                DispatchOutcome::Cancelled
+            }
+            Err(e) => DispatchOutcome::Err(e),
+        }
+    }
+
+    fn tool_rgx_multi_search_inner(
+        &self,
+        args: Option<TapeValue<'_, '_>>,
+        req_cancel: &RequestCancel,
     ) -> Result<(String, usize), String> {
+        let policy = self.policy_snapshot();
         reject_unknown_args("rgx_multi_search", args, RGX_MULTI_ALLOWED_ARGS)?;
         let patterns = arg_str_array(args, "patterns")?;
         if patterns.is_empty() {
@@ -1891,7 +2467,8 @@ impl McpServer {
             }
         }
 
-        let targets = self.resolve_search_targets(args)?;
+        let targets = self.resolve_search_targets(&policy, args)?;
+        let excludes = parse_exclude_args(args)?;
         let mode = arg_str(args, "mode").unwrap_or("regex");
         let case_mode = resolve_case_mode(args);
         let multiline_dotall = arg_bool(args, "multiline_dotall", false);
@@ -1962,8 +2539,8 @@ impl McpServer {
         let files_only = arg_bool(args, "files_only", false);
         let count_only = !files_only && arg_bool(args, "count_only", false);
         let respect_gitignore = arg_bool(args, "respect_gitignore", true);
-        let requested_adapters = arg_bool(args, "adapters", self.policy.adapters_enabled);
-        let use_adapters = self.policy.adapters_enabled && requested_adapters;
+        let requested_adapters = arg_bool(args, "adapters", policy.adapters_enabled);
+        let use_adapters = policy.adapters_enabled && requested_adapters;
         let max_matches = arg_u64(args, "max_matches", 50).clamp(1, 500) as usize;
         let max_per_file = arg_u64(args, "max_per_file", 10).clamp(1, 100) as usize;
         let max_tokens = arg_opt_usize(args, "max_tokens");
@@ -1988,17 +2565,24 @@ impl McpServer {
         };
 
         let began = Instant::now();
-        let timeout = Duration::from_millis(self.policy.timeout_ms);
-        let mut timed_out = false;
-        let candidates = self.resolve_multi_candidates(
+        let timeout = Duration::from_millis(policy.timeout_ms);
+        let walk_res = self.resolve_multi_candidates_watched(
+            &policy,
             &targets,
             respect_gitignore,
+            &excludes,
             glob_pat,
             &exts,
             &began,
             timeout,
-            &mut timed_out,
+            req_cancel,
         )?;
+        let candidates = walk_res.files;
+        let mut timed_out = walk_res.timed_out;
+        let mut partial = walk_res.partial || timed_out;
+        let last_dir = walk_res.last_dir;
+        let slow_fs = walk_res.slow_fs;
+        let warnings = walk_res.warnings;
 
         struct MultiFileHits {
             path: String,
@@ -2031,19 +2615,26 @@ impl McpServer {
         };
 
         for file_path in candidates {
+            if req_cancel.is_cancelled() {
+                return Err(String::from("cancelled"));
+            }
             if accums.iter().all(|a| a.total_matches >= line_budget) {
                 break;
             }
             if began.elapsed() >= timeout {
                 timed_out = true;
+                partial = true;
                 break;
             }
             let scanned_one = self.stream_search_file(
+                &policy,
                 &file_path,
                 use_adapters,
                 filter_expr.as_ref(),
                 &mut |doc_path, doc_bytes, doc_via, adapter_claimed| {
-                    if accums.iter().all(|a| a.total_matches >= line_budget) {
+                    if req_cancel.is_cancelled()
+                        || accums.iter().all(|a| a.total_matches >= line_budget)
+                    {
                         return false;
                     }
                     let mut sections_cache: Option<Vec<rgx_core::semantic::Section>> = None;
@@ -2359,19 +2950,19 @@ impl McpServer {
                     }
                     file_lines_emitted += 1;
                     pat_hits_emitted += 1;
-                    let (safe_line, r1) = self.policy.redact_text(&h.text);
+                    let (safe_line, r1) = policy.redact_text(&h.text);
                     redacted_count += r1;
                     let sec_json = match sec_opt.as_deref() {
                         Some(sec) => {
-                            let (safe_sec, rs) = self.policy.redact_text(sec);
+                            let (safe_sec, rs) = policy.redact_text(sec);
                             redacted_count += rs;
                             format!(",\"section\":\"{}\"", escape_json_string(&safe_sec))
                         }
                         None => String::new(),
                     };
                     if context_lines > 0 {
-                        let (before_json, r2) = self.redact_string_slice(&h.before);
-                        let (after_json, r3) = self.redact_string_slice(&h.after);
+                        let (before_json, r2) = Self::redact_string_slice(&policy, &h.before);
+                        let (after_json, r3) = Self::redact_string_slice(&policy, &h.after);
                         redacted_count += r2 + r3;
                         lines_json.push_str(&format_mcp_hit_json(
                             h.line_no,
@@ -2417,14 +3008,22 @@ impl McpServer {
         results_json.push(']');
 
         let ml_json = if multiline { ",\"multiline\":true" } else { "" };
+        let extra_json = format_walk_diagnostics_json(
+            partial,
+            last_dir.as_deref(),
+            slow_fs.as_deref(),
+            &warnings,
+        );
+        let budget_truncated = budget_truncated || partial;
         let out = format!(
-            "{{\"tool\":\"rgx_multi_search\",\"mode\":\"{}\"{},\"filesScanned\":{},\"estimatedTokens\":{},\"truncated\":{},\"timedOut\":{},\"redactedCount\":{},\"results\":{}}}",
+            "{{\"tool\":\"rgx_multi_search\",\"mode\":\"{}\"{},\"filesScanned\":{},\"estimatedTokens\":{},\"truncated\":{},\"timedOut\":{}{},\"redactedCount\":{},\"results\":{}}}",
             escape_json_string(mode),
             ml_json,
             files_scanned,
             used_tokens,
             budget_truncated,
             timed_out,
+            extra_json,
             redacted_count,
             results_json
         );
@@ -2432,7 +3031,9 @@ impl McpServer {
     }
 
     fn tool_rgx_outline(&self, args: Option<TapeValue<'_, '_>>) -> Result<(String, usize), String> {
-        let inspected = self.inspect_file_confined(arg_str(args, "path"), "rgx_outline")?;
+        let policy = self.policy_snapshot();
+        let inspected =
+            self.inspect_file_confined(&policy, arg_str(args, "path"), "rgx_outline")?;
         let outline = build_outline(
             &inspected.path_str,
             inspected.data.len(),
@@ -2441,7 +3042,7 @@ impl McpServer {
         );
         let format_mode = arg_str(args, "format").unwrap_or("json");
         let (safe_text, redacted) = if format_mode == "text" {
-            self.policy.redact_text(&outline.render_text())
+            policy.redact_text(&outline.render_text())
         } else {
             // Render sections/facts cleanly and redact any inline secrets inside labels/facts.
             let raw_json = outline.render_json();
@@ -2449,7 +3050,7 @@ impl McpServer {
                 "{{\"tool\":\"rgx_outline\",{}",
                 raw_json.strip_prefix('{').unwrap_or(&raw_json)
             );
-            self.policy.redact_text(&inner)
+            policy.redact_text(&inner)
         };
         Ok((safe_text, redacted))
     }
@@ -2458,7 +3059,9 @@ impl McpServer {
         if arg_bool(args, "outline", false) {
             return self.tool_rgx_outline(args);
         }
-        let inspected = self.inspect_file_confined(arg_str(args, "path"), "rgx_inspect")?;
+        let policy = self.policy_snapshot();
+        let inspected =
+            self.inspect_file_confined(&policy, arg_str(args, "path"), "rgx_inspect")?;
         let mut adapters: Vec<&'static str> = Vec::new();
         for u in &inspected.units {
             if !adapters.contains(&u.via) {
@@ -2521,7 +3124,7 @@ impl McpServer {
                     text.push('\n');
                 }
             }
-            let (safe, redacted) = self.policy.redact_text(&text);
+            let (safe, redacted) = policy.redact_text(&text);
             return Ok((safe, redacted));
         }
 
@@ -2531,7 +3134,7 @@ impl McpServer {
             if i > 0 {
                 facts_json.push(',');
             }
-            let (safe_val, r) = self.policy.redact_text(&f.value);
+            let (safe_val, r) = policy.redact_text(&f.value);
             redacted_count += r;
             facts_json.push_str(&format!(
                 "{{\"name\":\"{}\",\"value\":\"{}\"}}",
@@ -2540,7 +3143,7 @@ impl McpServer {
             ));
         }
         facts_json.push(']');
-        let (preview_json, r_prev) = self.redact_string_slice(&preview_lines);
+        let (preview_json, r_prev) = Self::redact_string_slice(&policy, &preview_lines);
         redacted_count += r_prev;
 
         let adapters_json: Vec<String> = adapters
@@ -2605,9 +3208,10 @@ impl McpServer {
         }
         list_json.push(']');
 
+        let policy = self.policy_snapshot();
         let out = format!(
             "{{\"tool\":\"rgx_formats\",\"adaptersEnabled\":{},\"count\":{},\"adapters\":{}}}",
-            self.policy.adapters_enabled,
+            policy.adapters_enabled,
             rows.len(),
             list_json
         );
@@ -2615,6 +3219,7 @@ impl McpServer {
     }
 
     fn tool_rgx_tv(&self, args: Option<TapeValue<'_, '_>>) -> Result<(String, usize), String> {
+        let policy = self.policy_snapshot();
         let action = arg_str(args, "action")
             .map(str::trim)
             .filter(|s| !s.is_empty())
@@ -2630,9 +3235,9 @@ impl McpServer {
         let store_dir = match (raw_store, self.default_tv_store.as_ref()) {
             (Some(raw), _) => {
                 if action == "build" {
-                    self.policy.resolve_confined_path_allow_new(Some(raw))?
+                    policy.resolve_confined_path_allow_new(Some(raw))?
                 } else {
-                    self.policy.resolve_confined_path(Some(raw))?
+                    policy.resolve_confined_path(Some(raw))?
                 }
             }
             (None, Some(default_dir)) => default_dir.clone(),
@@ -2646,13 +3251,13 @@ impl McpServer {
         match action {
             "build" | "update" => {
                 self.invalidate_tv_store(&store_dir);
-                let root_dir = self.policy.resolve_confined_path(arg_str(args, "root"))?;
+                let root_dir = policy.resolve_confined_path(arg_str(args, "root"))?;
                 let pack_size_mb = arg_u64(args, "pack_size_mb", 16).clamp(1, 1024);
                 let hidden = arg_bool(args, "hidden", false);
                 let no_ignore = arg_bool(args, "no_ignore", false);
                 let compact = arg_bool(args, "compact", false);
                 let pre_extract = arg_bool(args, "pre_extract", false);
-                if pre_extract && !self.policy.adapters_enabled {
+                if pre_extract && !policy.adapters_enabled {
                     return Err(String::from(
                         "security: rgx_tv pre_extract=true is blocked when adapters are disabled (--mcp-no-adapters)",
                     ));
@@ -2661,7 +3266,7 @@ impl McpServer {
                     .and_then(|v| v.get("max_depth"))
                     .and_then(|v| v.as_u64())
                     .map(|n| n as usize);
-                let mut globs = mcp_sensitive_exclude_globs(self.policy.allow_sensitive_files);
+                let mut globs = mcp_sensitive_exclude_globs(policy.allow_sensitive_files);
                 if let Some(g) = arg_str(args, "glob")
                     .map(str::trim)
                     .filter(|s| !s.is_empty())
@@ -2701,7 +3306,7 @@ impl McpServer {
                             None,
                             fp,
                         )
-                    } else if self.policy.adapters_enabled {
+                    } else if policy.adapters_enabled {
                         let signer = crate::tv_cmd::make_adapter_unit_signer(self.registry.clone());
                         build_store_with_extractor(
                             &root_dir,
@@ -2735,7 +3340,7 @@ impl McpServer {
                         let extractor =
                             crate::tv_cmd::make_adapter_pre_extractor(self.registry.clone());
                         update_store_with(&root_dir, &store_dir, &cfg, Some(&*extractor), None, fp)
-                    } else if self.policy.adapters_enabled {
+                    } else if policy.adapters_enabled {
                         let signer = crate::tv_cmd::make_adapter_unit_signer(self.registry.clone());
                         update_store_with(&root_dir, &store_dir, &cfg, None, Some(&*signer), 0)
                     } else {
@@ -2844,6 +3449,7 @@ impl McpServer {
                 let max_per_file = arg_u64(args, "max_per_file", 10).clamp(1, 100) as usize;
                 let max_tokens = arg_opt_usize(args, "max_tokens");
                 self.run_tv_search_for_mcp(
+                    &policy,
                     "rgx_tv",
                     &store_dir,
                     None,
@@ -2913,8 +3519,8 @@ impl McpServer {
             "hot_tail" => {
                 let raw_file = arg_str(args, "path")
                     .ok_or_else(|| String::from("rgx_tv action='hot_tail' requires 'path'"))?;
-                let file = self.policy.resolve_confined_path(Some(raw_file))?;
-                if self.policy.is_sensitive_path(&file) {
+                let file = policy.resolve_confined_path(Some(raw_file))?;
+                if policy.is_sensitive_path(&file) {
                     return Err(format!(
                         "security: access denied for sensitive file '{}'",
                         file.display()
@@ -2925,10 +3531,10 @@ impl McpServer {
                 if !meta.is_file() {
                     return Err(format!("not a regular file: {}", file.display()));
                 }
-                if meta.len() > self.policy.max_file_bytes {
+                if meta.len() > policy.max_file_bytes {
                     return Err(format!(
                         "file exceeds max_file_bytes ({} bytes): {}",
-                        self.policy.max_file_bytes,
+                        policy.max_file_bytes,
                         file.display()
                     ));
                 }
@@ -2944,7 +3550,7 @@ impl McpServer {
                         "security: TV store root escapes confined workspace or does not exist",
                     )
                 })?;
-                if !self.policy.is_canonical_under_roots(&canon_root) {
+                if !policy.is_canonical_under_roots(&canon_root) {
                     return Err(String::from(
                         "security: TV store root escapes confined workspace",
                     ));
@@ -3013,11 +3619,16 @@ impl McpServer {
         }
     }
 
-    fn tool_rgx_facts(&self, args: Option<TapeValue<'_, '_>>) -> Result<(String, usize), String> {
+    fn tool_rgx_facts(
+        &self,
+        args: Option<TapeValue<'_, '_>>,
+        req_cancel: &RequestCancel,
+    ) -> Result<(String, usize), String> {
+        let policy = self.policy_snapshot();
         let raw_path =
             arg_str(args, "path").ok_or_else(|| String::from("rgx_facts requires 'path'"))?;
-        let target = self.policy.resolve_confined_path(Some(raw_path))?;
-        if self.policy.is_sensitive_path(&target) {
+        let target = policy.resolve_confined_path(Some(raw_path))?;
+        if policy.is_sensitive_path(&target) {
             return Err(format!(
                 "security: access denied for sensitive file '{}'",
                 target.display()
@@ -3026,7 +3637,7 @@ impl McpServer {
         let meta = std::fs::metadata(&target)
             .map_err(|e| format!("cannot stat '{}': {e}", target.display()))?;
         if meta.is_dir() {
-            return self.tool_rgx_facts_dir(&target, args);
+            return self.tool_rgx_facts_dir(&policy, &target, args, req_cancel);
         }
         if !meta.is_file() {
             return Err(format!(
@@ -3034,17 +3645,17 @@ impl McpServer {
                 target.display()
             ));
         }
-        if meta.len() > self.policy.max_file_bytes {
+        if meta.len() > policy.max_file_bytes {
             return Err(format!(
                 "file exceeds max_file_bytes ({} bytes): {}",
-                self.policy.max_file_bytes,
+                policy.max_file_bytes,
                 target.display()
             ));
         }
         let data =
             std::fs::read(&target).map_err(|e| format!("cannot read {}: {e}", target.display()))?;
         let path_str = display_path(&target);
-        let (format_name, reported) = if self.policy.adapters_enabled {
+        let (format_name, reported) = if policy.adapters_enabled {
             crate::rgx_cmd::claimed_by(&self.registry, &path_str, &data)
         } else {
             ("raw", Vec::new())
@@ -3064,7 +3675,7 @@ impl McpServer {
             if i > 0 {
                 facts_json.push(',');
             }
-            let (safe_val, r) = self.policy.redact_text(&f.value);
+            let (safe_val, r) = policy.redact_text(&f.value);
             redacted_count += r;
             facts_json.push_str(&format!(
                 "{{\"name\":\"{}\",\"value\":\"{}\"}}",
@@ -3083,7 +3694,7 @@ impl McpServer {
             escape_json_string(&path_str),
             meta.len(),
             escape_json_string(format_name),
-            self.policy.adapters_enabled,
+            policy.adapters_enabled,
             redacted_count,
             filter_field,
             facts_json
@@ -3093,17 +3704,19 @@ impl McpServer {
 
     fn tool_rgx_facts_dir(
         &self,
+        policy: &SecurityPolicy,
         dir: &Path,
         args: Option<TapeValue<'_, '_>>,
+        req_cancel: &RequestCancel,
     ) -> Result<(String, usize), String> {
         let index_path = match arg_str(args, "index_path")
             .map(str::trim)
             .filter(|s| !s.is_empty())
         {
-            Some(raw) => self.policy.resolve_confined_path_allow_new(Some(raw))?,
+            Some(raw) => policy.resolve_confined_path_allow_new(Some(raw))?,
             None => dir.join(".rgx-facts.jsonl"),
         };
-        if self.policy.is_sensitive_path(&index_path) {
+        if policy.is_sensitive_path(&index_path) {
             return Err(format!(
                 "security: access denied for sensitive index path '{}'",
                 index_path.display()
@@ -3121,13 +3734,14 @@ impl McpServer {
             .map(str::trim)
             .filter(|s| !s.is_empty());
         let exts = parse_ext_list(arg_str(args, "ext"));
+        let excludes = parse_exclude_args(args)?;
         let respect_gitignore = arg_bool(args, "respect_gitignore", true);
 
         let mut built = false;
         let mut timed_out = false;
         if build_index {
             let began = Instant::now();
-            let timeout = Duration::from_millis(self.policy.timeout_ms);
+            let timeout = Duration::from_millis(policy.timeout_ms);
             let existing = if index_path.is_file() {
                 std::fs::read_to_string(&index_path)
                     .ok()
@@ -3135,27 +3749,37 @@ impl McpServer {
             } else {
                 None
             };
-            let candidates = collect_confined_files(
+            let walk_res = self.collect_confined_files_watched(
                 dir,
-                &self.policy,
+                policy,
                 respect_gitignore,
+                ExclusionProfile::Dev,
+                &excludes,
                 glob_pat,
                 &exts,
-                self.policy.max_files_scanned,
+                policy.max_files_scanned,
+                &began,
+                timeout,
+                req_cancel,
             )?;
+            timed_out |= walk_res.timed_out;
+            let candidates = walk_res.files;
             let mut records = Vec::with_capacity(candidates.len());
             for file_path in candidates {
+                if req_cancel.is_cancelled() {
+                    return Err(String::from("cancelled"));
+                }
                 if began.elapsed() >= timeout {
                     timed_out = true;
                     break;
                 }
-                if self.policy.is_sensitive_path(&file_path) || file_path == index_path {
+                if policy.is_sensitive_path(&file_path) || file_path == index_path {
                     continue;
                 }
                 let Ok(meta) = std::fs::metadata(&file_path) else {
                     continue;
                 };
-                if !meta.is_file() || meta.len() > self.policy.max_file_bytes {
+                if !meta.is_file() || meta.len() > policy.max_file_bytes {
                     continue;
                 }
                 let mtime = meta
@@ -3178,7 +3802,7 @@ impl McpServer {
                     continue;
                 };
                 let mut dedup_facts: Vec<Field> = Vec::new();
-                if self.policy.adapters_enabled {
+                if policy.adapters_enabled {
                     let collector = Arc::new(McpFactsCollector::default());
                     let ctx = Ctx {
                         facts_sink: Some(Arc::clone(&collector) as Arc<dyn FactsSink>),
@@ -3236,11 +3860,11 @@ impl McpServer {
                 return false;
             }
             let full = dir.join(rel);
-            if self.policy.is_sensitive_path(&full) {
+            if policy.is_sensitive_path(&full) {
                 return false;
             }
             match std::fs::canonicalize(&full) {
-                Ok(canon) => self.policy.is_canonical_under_roots(&canon),
+                Ok(canon) => policy.is_canonical_under_roots(&canon),
                 Err(_) => true,
             }
         };
@@ -3397,7 +4021,7 @@ impl McpServer {
                 if fi > 0 {
                     recs_json.push(',');
                 }
-                let (safe_val, r) = self.policy.redact_text(&f.value);
+                let (safe_val, r) = policy.redact_text(&f.value);
                 redacted_count += r;
                 push_quoted_json(&mut recs_json, &f.name);
                 recs_json.push(':');
@@ -3429,10 +4053,11 @@ impl McpServer {
     }
 
     fn tool_rgx_extract(&self, args: Option<TapeValue<'_, '_>>) -> Result<(String, usize), String> {
+        let policy = self.policy_snapshot();
         let raw_path =
             arg_str(args, "path").ok_or_else(|| String::from("rgx_extract requires 'path'"))?;
-        let file = self.policy.resolve_confined_path(Some(raw_path))?;
-        if self.policy.is_sensitive_path(&file) {
+        let file = policy.resolve_confined_path(Some(raw_path))?;
+        if policy.is_sensitive_path(&file) {
             return Err(format!(
                 "security: access denied for sensitive file '{}'",
                 file.display()
@@ -3443,10 +4068,10 @@ impl McpServer {
         if !meta.is_file() {
             return Err(format!("not a file: {}", file.display()));
         }
-        if meta.len() > self.policy.max_file_bytes {
+        if meta.len() > policy.max_file_bytes {
             return Err(format!(
                 "file exceeds max_file_bytes ({} bytes)",
-                self.policy.max_file_bytes
+                policy.max_file_bytes
             ));
         }
         let raw =
@@ -3461,7 +4086,7 @@ impl McpServer {
         let json_paths = parse_json_paths_arg(args, "json_paths")?;
         let json_proj = json_paths.as_deref().map(JsonProjection::new).transpose()?;
 
-        let claimed = self.policy.adapters_enabled
+        let claimed = policy.adapters_enabled
             && (self.registry.may_claim_for_path(&path_str)
                 || (self.registry.has_magic_claimants() && self.registry.claims_magic(&raw)));
 
@@ -3514,7 +4139,7 @@ impl McpServer {
             };
             let truncated_chars = joined.chars().count() > max_chars || projected_truncated;
             let clipped: String = joined.chars().take(max_chars).collect();
-            let (safe_text, r) = self.policy.redact_text(&clipped);
+            let (safe_text, r) = policy.redact_text(&clipped);
             redacted_count += r;
             stream_total_chars = stream_total_chars.saturating_add(safe_text.len());
             if !first {
@@ -3580,7 +4205,33 @@ impl McpServer {
         Ok((out, redacted_count))
     }
 
-    fn tool_rgy_files(&self, args: Option<TapeValue<'_, '_>>) -> Result<(String, usize), String> {
+    fn tool_rgy_files(
+        &self,
+        args: Option<TapeValue<'_, '_>>,
+        req_cancel: &RequestCancel,
+    ) -> DispatchOutcome {
+        match self.tool_rgy_files_inner(args, req_cancel) {
+            Ok((text, r)) => {
+                if req_cancel.is_cancelled() {
+                    DispatchOutcome::Cancelled
+                } else {
+                    DispatchOutcome::Ok(text, r)
+                }
+            }
+            Err(e) if req_cancel.is_cancelled() => {
+                let _ = e;
+                DispatchOutcome::Cancelled
+            }
+            Err(e) => DispatchOutcome::Err(e),
+        }
+    }
+
+    fn tool_rgy_files_inner(
+        &self,
+        args: Option<TapeValue<'_, '_>>,
+        req_cancel: &RequestCancel,
+    ) -> Result<(String, usize), String> {
+        let policy = self.policy_snapshot();
         reject_unknown_args("rgy_files", args, RGY_FILES_ALLOWED_ARGS)?;
         let raw_query = arg_str(args, "query").unwrap_or("").trim();
         let pattern_arg = arg_str(args, "pattern")
@@ -3592,129 +4243,205 @@ impl McpServer {
             pattern_arg.unwrap_or("")
         };
         let path_arg = arg_str(args, "path").or_else(|| arg_str(args, "root"));
-        let target = self.policy.resolve_confined_path(path_arg)?;
+        let target = policy.resolve_confined_path(path_arg)?;
         let limit = arg_u64(args, "limit", 50).clamp(1, 500) as usize;
         let respect_gitignore = arg_bool(args, "respect_gitignore", true);
         let refresh = arg_bool(args, "refresh", false);
         let profile_arg = arg_str(args, "exclude_profile").unwrap_or("dev");
         let profile = ExclusionProfile::parse(profile_arg).unwrap_or(ExclusionProfile::Dev);
+        let excludes = parse_exclude_args(args)?;
         let glob_pat = arg_str(args, "glob")
             .map(str::trim)
             .filter(|s| !s.is_empty());
         let exts = parse_ext_or_type_list(args);
 
         let root_str = display_path(&target);
-        let live = self.get_or_build_files_live(&target, respect_gitignore, profile, refresh)?;
+        let began = Instant::now();
+        let timeout = Duration::from_millis(policy.timeout_ms);
+        let need_metadata = query_needs_metadata(query);
         let alts = Alternatives::parse(query, "")?;
-        let searcher = Searcher {
-            live: live.as_ref(),
-        };
-        let post_pattern = (!raw_query.is_empty()).then_some(pattern_arg).flatten();
-        let has_post_filter = glob_pat.is_some() || !exts.is_empty() || post_pattern.is_some();
-        let ask_limit = if has_post_filter {
-            live.base.n.max(limit)
-        } else {
-            limit.saturating_mul(2).max(limit)
-        };
-        let hits = searcher.search_alternatives(&alts.alts, ask_limit);
 
-        let mut buf = Vec::new();
-        let mut hits_json = String::with_capacity(hits.len().min(limit).saturating_mul(128) + 2);
-        hits_json.push('[');
+        let built = self.get_or_build_files_live_watched(
+            &target,
+            respect_gitignore,
+            profile,
+            &excludes,
+            need_metadata,
+            refresh,
+            &began,
+            timeout,
+            req_cancel,
+        )?;
+
+        let mut all_warnings: Vec<String> = alts.warnings.clone();
+        all_warnings.extend(built.warnings);
+
+        let mut hits_json = String::from("[");
         let mut emitted = 0usize;
-        let mut canon_dirs: HashMap<PathBuf, bool> = HashMap::new();
-        for h in &hits {
-            if emitted >= limit {
-                break;
-            }
-            let rel = match &h.over {
-                Some(p) => rgy_engine::console::spell(p),
-                None => {
-                    searcher.live.base.path(h.idx as usize, &mut buf);
-                    rgy_engine::console::spell(&buf)
+        let mut timed_out = built.timed_out;
+        let mut partial = built.partial || timed_out;
+
+        if let Some((live_root, live)) = built.live {
+            let subtree_prefix = target
+                .strip_prefix(&live_root)
+                .ok()
+                .map(display_path)
+                .map(|s| s.replace('\\', "/").trim_matches('/').to_string())
+                .filter(|s| !s.is_empty());
+            let exclude_scope = if !excludes.is_empty() && live_root != target {
+                WalkOptions {
+                    excludes: compile_exclude_patterns(&excludes),
+                    ..WalkOptions::default()
                 }
+                .root_ignore_scope()
+            } else {
+                None
             };
-            let rel_clean = rel.trim_start_matches(['/', '\\']);
-            let full = target.join(rel_clean);
-            if !exts.is_empty() {
-                let ext_ok = full
-                    .extension()
-                    .and_then(|e| e.to_str())
-                    .is_some_and(|e| exts.iter().any(|wanted| wanted.eq_ignore_ascii_case(e)));
-                if !ext_ok {
+
+            let searcher = Searcher {
+                live: live.as_ref(),
+            };
+            let post_pattern = (!raw_query.is_empty()).then_some(pattern_arg).flatten();
+            let has_post_filter = glob_pat.is_some()
+                || !exts.is_empty()
+                || post_pattern.is_some()
+                || subtree_prefix.is_some()
+                || exclude_scope.is_some();
+            let ask_limit = if has_post_filter {
+                live.base.n.max(limit)
+            } else {
+                limit.saturating_mul(2).max(limit)
+            };
+            let hits = searcher.search_alternatives(&alts.alts, ask_limit);
+
+            let mut buf = Vec::new();
+            hits_json.reserve(hits.len().min(limit).saturating_mul(128));
+            let mut canon_dirs: HashMap<PathBuf, bool> = HashMap::new();
+            for (idx, h) in hits.iter().enumerate() {
+                if idx & 0xFF == 0 {
+                    if req_cancel.is_cancelled() {
+                        return Err(String::from("cancelled"));
+                    }
+                    if began.elapsed() >= timeout {
+                        timed_out = true;
+                        partial = true;
+                        break;
+                    }
+                }
+                if emitted >= limit {
+                    break;
+                }
+                let rel = match &h.over {
+                    Some(p) => rgy_engine::console::spell(p),
+                    None => {
+                        searcher.live.base.path(h.idx as usize, &mut buf);
+                        rgy_engine::console::spell(&buf)
+                    }
+                };
+                let rel_norm = rel.replace('\\', "/");
+                let rel_from_live = rel_norm.trim_start_matches('/');
+                let rel_clean = if let Some(ref prefix) = subtree_prefix {
+                    if let Some(rest) = rel_from_live.strip_prefix(prefix.as_str()) {
+                        if let Some(after_slash) = rest.strip_prefix('/') {
+                            after_slash
+                        } else {
+                            continue;
+                        }
+                    } else {
+                        continue;
+                    }
+                } else {
+                    rel_from_live
+                };
+                if rel_clean.is_empty() {
                     continue;
                 }
-            }
-            if let Some(pat) = glob_pat
-                && !glob_matches(pat, rel_clean)
-                && !full
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .is_some_and(|n| glob_matches(pat, n))
-            {
-                continue;
-            }
-            if let Some(pat) = post_pattern {
-                let base = full
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or(rel_clean);
-                if !rel_clean
-                    .to_ascii_lowercase()
-                    .contains(&pat.to_ascii_lowercase())
-                    && !glob_matches(pat, rel_clean)
-                    && !glob_matches(pat, base)
+                let is_dir = match &h.over {
+                    Some(path) => live
+                        .over
+                        .get(path.as_slice())
+                        .is_some_and(|o| o.kind & 3 == KIND_DIR),
+                    None => live.base.kind()[h.idx as usize] & 3 == KIND_DIR,
+                };
+                if let Some(ref scope) = exclude_scope
+                    && scope.is_ignored(rel_clean.as_bytes(), is_dir)
                 {
                     continue;
                 }
-            }
-            if self.policy.is_sensitive_path(&full) {
-                continue;
-            }
-            let is_dir = match &h.over {
-                Some(path) => live
-                    .over
-                    .get(path.as_slice())
-                    .is_some_and(|o| o.kind & 3 == KIND_DIR),
-                None => live.base.kind()[h.idx as usize] & 3 == KIND_DIR,
-            };
-            let is_link = match &h.over {
-                Some(path) => live
-                    .over
-                    .get(path.as_slice())
-                    .is_some_and(|o| o.kind & 3 == 2),
-                None => live.base.kind()[h.idx as usize] & 3 == 2,
-            };
-            let safe = if is_link {
-                self.policy.is_confined_and_safe(&full)
-            } else if let Some(parent) = full.parent() {
-                if let Some(&ok) = canon_dirs.get(parent) {
-                    ok
-                } else {
-                    let ok = self.policy.is_confined_and_safe(parent);
-                    canon_dirs.insert(parent.to_path_buf(), ok);
-                    ok
+                let full = target.join(rel_clean);
+                if !exts.is_empty() {
+                    let ext_ok = full
+                        .extension()
+                        .and_then(|e| e.to_str())
+                        .is_some_and(|e| exts.iter().any(|wanted| wanted.eq_ignore_ascii_case(e)));
+                    if !ext_ok {
+                        continue;
+                    }
                 }
-            } else {
-                self.policy.is_confined_and_safe(&full)
-            };
-            if !safe {
-                continue;
+                if let Some(pat) = glob_pat
+                    && !glob_matches(pat, rel_clean)
+                    && !full
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .is_some_and(|n| glob_matches(pat, n))
+                {
+                    continue;
+                }
+                if let Some(pat) = post_pattern {
+                    let base = full
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or(rel_clean);
+                    if !rel_clean
+                        .to_ascii_lowercase()
+                        .contains(&pat.to_ascii_lowercase())
+                        && !glob_matches(pat, rel_clean)
+                        && !glob_matches(pat, base)
+                    {
+                        continue;
+                    }
+                }
+                if policy.is_sensitive_path(&full) {
+                    continue;
+                }
+                let is_link = match &h.over {
+                    Some(path) => live
+                        .over
+                        .get(path.as_slice())
+                        .is_some_and(|o| o.kind & 3 == 2),
+                    None => live.base.kind()[h.idx as usize] & 3 == 2,
+                };
+                let safe = if is_link {
+                    policy.is_confined_and_safe(&full)
+                } else if let Some(parent) = full.parent() {
+                    if let Some(&ok) = canon_dirs.get(parent) {
+                        ok
+                    } else {
+                        let ok = policy.is_confined_and_safe(parent);
+                        canon_dirs.insert(parent.to_path_buf(), ok);
+                        ok
+                    }
+                } else {
+                    policy.is_confined_and_safe(&full)
+                };
+                if !safe {
+                    continue;
+                }
+                if emitted > 0 {
+                    hits_json.push(',');
+                }
+                emitted += 1;
+                hits_json.push_str("{\"path\":");
+                push_quoted_json(&mut hits_json, &display_path(&full));
+                hits_json.push_str(",\"rel\":");
+                push_quoted_json(&mut hits_json, rel_clean);
+                let _ = write!(hits_json, ",\"isDir\":{is_dir}}}");
             }
-            if emitted > 0 {
-                hits_json.push(',');
-            }
-            emitted += 1;
-            hits_json.push_str("{\"path\":");
-            push_quoted_json(&mut hits_json, &display_path(&full));
-            hits_json.push_str(",\"rel\":");
-            push_quoted_json(&mut hits_json, rel_clean);
-            let _ = write!(hits_json, ",\"isDir\":{is_dir}}}");
         }
         hits_json.push(']');
 
         let mut warn_json = String::from("[");
-        for (i, w) in alts.warnings.iter().enumerate() {
+        for (i, w) in all_warnings.iter().enumerate() {
             if i > 0 {
                 warn_json.push(',');
             }
@@ -3722,8 +4449,27 @@ impl McpServer {
         }
         warn_json.push(']');
 
+        let mut extra_fields = String::new();
+        let _ = write!(
+            extra_fields,
+            ",\"timedOut\":{timed_out},\"partial\":{partial}"
+        );
+        if let Some(ref ld) = built.last_dir {
+            extra_fields.push_str(",\"lastDir\":");
+            push_quoted_json(&mut extra_fields, ld);
+        }
+        if let Some(ref sfs) = built.slow_fs {
+            extra_fields.push_str(",\"slowFs\":");
+            push_quoted_json(&mut extra_fields, sfs);
+        }
+
         let mut out = String::with_capacity(
-            hits_json.len() + warn_json.len() + root_str.len() + query.len() + 96,
+            hits_json.len()
+                + warn_json.len()
+                + root_str.len()
+                + query.len()
+                + extra_fields.len()
+                + 96,
         );
         out.push_str("{\"tool\":\"rgy_files\",\"root\":");
         push_quoted_json(&mut out, &root_str);
@@ -3731,15 +4477,17 @@ impl McpServer {
         push_quoted_json(&mut out, query);
         let _ = write!(
             out,
-            ",\"total\":{emitted},\"warnings\":{warn_json},\"hits\":{hits_json}}}"
+            ",\"total\":{emitted}{extra_fields},\"warnings\":{warn_json},\"hits\":{hits_json}}}"
         );
         Ok((out, 0))
     }
 
     fn tool_rgy_retrieve(
-        &mut self,
+        &self,
         args: Option<TapeValue<'_, '_>>,
     ) -> Result<(String, usize), String> {
+        let policy = self.policy_snapshot();
+        let base_opts = self.base_opts.read().unwrap().clone();
         let query =
             arg_str(args, "query").ok_or_else(|| String::from("rgy_retrieve requires 'query'"))?;
         if query.trim().is_empty() {
@@ -3759,12 +4507,11 @@ impl McpServer {
         };
         let lang_order = arg_str(args, "lang_order")
             .map(str::to_string)
-            .or_else(|| self.base_opts.lang_order.clone());
+            .or_else(|| base_opts.lang_order.clone());
         let rerank = arg_bool(args, "rerank", false);
         let limit = arg_u64(args, "limit", 20).clamp(1, 100) as usize;
 
-        let tv_key = self
-            .base_opts
+        let tv_key = base_opts
             .tv_dir
             .as_deref()
             .map(str::to_string)
@@ -3778,26 +4525,21 @@ impl McpServer {
             "{mode_str}|{rerank}|{}|{tv_key}",
             lang_order.as_deref().unwrap_or("")
         );
-        let session = if let Some(existing) = self.sessions.get(&cache_key) {
-            existing.clone()
-        } else {
-            let mut opts = self.base_opts.clone();
-            opts.mode = mode;
-            opts.rerank = rerank;
-            opts.lang_order = lang_order.clone();
-            opts.root = display_path(&self.policy.allowed_roots[0]);
-            if opts.tv_dir.is_none()
-                && let Some(ref tv_path) = self.default_tv_store
-            {
-                opts.tv_dir = Some(tv_path.display().to_string());
-            }
-            let opened = Rc::new(RetrievalSession::open(&opts)?);
-            self.sessions.insert(cache_key, opened.clone());
-            opened
-        };
+        let mut opts = base_opts;
+        opts.mode = mode;
+        opts.rerank = rerank;
+        opts.lang_order = lang_order.clone();
+        opts.root = display_path(&policy.allowed_roots[0]);
+        if opts.tv_dir.is_none()
+            && let Some(ref tv_path) = self.default_tv_store
+        {
+            opts.tv_dir = Some(tv_path.display().to_string());
+        }
 
         let ask_limit = limit.saturating_mul(2).max(limit);
-        let hits = session.answer(query, ask_limit)?;
+        let hits = self
+            .retrieval
+            .query(cache_key, opts, query.to_string(), ask_limit)?;
 
         let mut redacted_count = 0usize;
         let mut hits_json = String::from("[");
@@ -3808,10 +4550,10 @@ impl McpServer {
             }
             let path_text = String::from_utf8_lossy(&h.path);
             let p = Path::new(path_text.as_ref());
-            if !self.policy.is_confined_and_safe(p) {
+            if !policy.is_confined_and_safe(p) {
                 continue;
             }
-            let (safe_section, r) = self.policy.redact_text(&h.section);
+            let (safe_section, r) = policy.redact_text(&h.section);
             redacted_count += r;
             if emitted > 0 {
                 hits_json.push(',');
@@ -3849,23 +4591,25 @@ impl McpServer {
     }
 
     fn tool_rgy_status(&self) -> Result<String, String> {
-        let mut status_opts = self.base_opts.clone();
-        status_opts.root = display_path(&self.policy.allowed_roots[0]);
+        let policy = self.policy_snapshot();
+        let mut status_opts = self.base_opts.read().unwrap().clone();
+        status_opts.root = display_path(&policy.allowed_roots[0]);
         let report = crate::commands::status_report(&status_opts)?;
         let report_json = rgy_cli::to_json_string(&rgy_cli::render_status_json(&report));
+        let artifacts_stats = self.artifacts.lock().unwrap().stats_json();
         Ok(format!(
             "{{\"tool\":\"rgy_status\",\"server\":\"{}\",\"version\":\"{}\",\"profile\":\"{}\",\"security\":{},\"artifacts\":{},\"index\":{},\"embeddedRgxAdapters\":{}}}",
             escape_json_string(SERVER_NAME),
             escape_json_string(SERVER_VERSION),
             escape_json_string(&self.profile),
             self.security_summary_json(),
-            self.artifacts.stats_json(),
+            artifacts_stats,
             report_json,
             self.adapters_summary_json()
         ))
     }
 
-    fn tool_rgy_policy(&mut self, args: Option<TapeValue<'_, '_>>) -> Result<String, String> {
+    fn tool_rgy_policy(&self, args: Option<TapeValue<'_, '_>>) -> Result<String, String> {
         let action = arg_str(args, "action").unwrap_or("get");
         match action {
             "get" => Ok(format!(
@@ -3873,39 +4617,45 @@ impl McpServer {
                 self.security_summary_json()
             )),
             "set" => {
-                if self.policy.lock_config {
-                    return Err(String::from(
-                        "blocked by --mcp-lock-config: runtime policy mutations are disabled",
-                    ));
+                {
+                    let mut policy = self.policy.write().unwrap();
+                    if policy.lock_config {
+                        return Err(String::from(
+                            "blocked by --mcp-lock-config: runtime policy mutations are disabled",
+                        ));
+                    }
+                    if let Some(t) = args
+                        .and_then(|v| v.get("timeout_ms"))
+                        .and_then(|v| v.as_u64())
+                    {
+                        policy.timeout_ms = t.clamp(
+                            crate::mcp_security::MIN_TIMEOUT_MS,
+                            crate::mcp_security::MAX_TIMEOUT_MS,
+                        );
+                    }
+                    if let Some(ae) = args
+                        .and_then(|v| v.get("adapters_enabled"))
+                        .and_then(|v| v.as_bool())
+                    {
+                        policy.adapters_enabled = ae;
+                    }
                 }
                 if let Some(inline) = args
                     .and_then(|v| v.get("max_inline_bytes"))
                     .and_then(|v| v.as_u64())
                 {
-                    self.artifacts.set_max_inline_bytes(inline as usize);
-                }
-                if let Some(t) = args
-                    .and_then(|v| v.get("timeout_ms"))
-                    .and_then(|v| v.as_u64())
-                {
-                    self.policy.timeout_ms = t.clamp(
-                        crate::mcp_security::MIN_TIMEOUT_MS,
-                        crate::mcp_security::MAX_TIMEOUT_MS,
-                    );
+                    self.artifacts
+                        .lock()
+                        .unwrap()
+                        .set_max_inline_bytes(inline as usize);
                 }
                 if let Some(lo) = arg_str(args, "default_lang_order") {
-                    self.base_opts.lang_order = if lo.trim().is_empty() {
+                    self.base_opts.write().unwrap().lang_order = if lo.trim().is_empty() {
                         None
                     } else {
                         Some(lo.to_string())
                     };
-                    self.sessions.clear();
-                }
-                if let Some(ae) = args
-                    .and_then(|v| v.get("adapters_enabled"))
-                    .and_then(|v| v.as_bool())
-                {
-                    self.policy.adapters_enabled = ae;
+                    self.retrieval.clear_sessions();
                 }
                 Ok(format!(
                     "{{\"ok\":true,\"action\":\"set\",\"security\":{}}}",
@@ -3918,7 +4668,7 @@ impl McpServer {
         }
     }
 
-    fn tool_artifact_query(&mut self, args: Option<TapeValue<'_, '_>>) -> Result<String, String> {
+    fn tool_artifact_query(&self, args: Option<TapeValue<'_, '_>>) -> Result<String, String> {
         reject_unknown_args("artifact_query", args, ARTIFACT_QUERY_ALLOWED_ARGS)?;
         let id = arg_str(args, "id");
         let mode = match arg_str(args, "mode") {
@@ -3947,7 +4697,7 @@ impl McpServer {
         let query = arg_str(args, "query");
         let is_regex = arg_bool(args, "regex", false);
         let case_insensitive = arg_bool(args, "case_insensitive", false);
-        self.artifacts.query(
+        self.artifacts.lock().unwrap().query(
             target_id,
             mode,
             path,
@@ -3972,12 +4722,13 @@ impl McpServer {
 
     fn inspect_file_confined(
         &self,
+        policy: &SecurityPolicy,
         raw_path: Option<&str>,
         action: &str,
     ) -> Result<ConfinedFileUnits, String> {
         let path = raw_path.ok_or_else(|| format!("{action} requires 'path'"))?;
-        let file = self.policy.resolve_confined_path(Some(path))?;
-        if self.policy.is_sensitive_path(&file) {
+        let file = policy.resolve_confined_path(Some(path))?;
+        if policy.is_sensitive_path(&file) {
             return Err(format!(
                 "security: access denied for sensitive file '{}'",
                 file.display()
@@ -3988,17 +4739,17 @@ impl McpServer {
         if !meta.is_file() {
             return Err(format!("not a file: {}", file.display()));
         }
-        if meta.len() > self.policy.max_file_bytes {
+        if meta.len() > policy.max_file_bytes {
             return Err(format!(
                 "file exceeds max_file_bytes ({} bytes): {}",
-                self.policy.max_file_bytes,
+                policy.max_file_bytes,
                 file.display()
             ));
         }
         let data =
             std::fs::read(&file).map_err(|e| format!("cannot read {}: {e}", file.display()))?;
         let path_str = display_path(&file);
-        if !self.policy.adapters_enabled {
+        if !policy.adapters_enabled {
             let facts = filter::facts_with(&path_str, "raw", &[]);
             let units = vec![Found {
                 path: path_str.clone(),
@@ -4018,7 +4769,7 @@ impl McpServer {
         let ctx = Ctx {
             max_depth: 4,
             max_members: 4096,
-            max_file_size: self.policy.max_file_bytes as usize,
+            max_file_size: policy.max_file_bytes as usize,
             filter: None,
             facts_sink: Some(Arc::clone(&collector) as Arc<dyn FactsSink>),
         };
@@ -4045,7 +4796,10 @@ impl McpServer {
         use_adapters: bool,
         filter_expr: Option<&Filter>,
     ) -> bool {
-        if !use_adapters || filter_expr.is_some() || self.extract_cache.borrow().is_empty() {
+        if !use_adapters || filter_expr.is_some() {
+            return false;
+        }
+        if self.extract_cache.lock().unwrap().is_empty() {
             return false;
         }
         let Ok(fmeta) = std::fs::metadata(file_path) else {
@@ -4062,42 +4816,176 @@ impl McpServer {
             len: fmeta.len(),
             mtime_nanos,
         };
-        self.extract_cache.borrow().peek_contains(&cache_key)
+        self.extract_cache.lock().unwrap().peek_contains(&cache_key)
     }
 
-    fn get_or_build_files_live(
+    #[allow(clippy::too_many_arguments)]
+    fn get_or_build_files_live_watched(
         &self,
         target: &Path,
         respect_gitignore: bool,
         profile: ExclusionProfile,
+        excludes: &[String],
+        need_metadata: bool,
         refresh: bool,
-    ) -> Result<Arc<rgy_name_core::live::Live>, String> {
+        began: &Instant,
+        timeout: Duration,
+        req_cancel: &RequestCancel,
+    ) -> Result<BuiltFilesLive, String> {
         let root_str = display_path(target);
-        let dir_mtime_nanos = std::fs::metadata(target)
-            .ok()
-            .and_then(|m| m.modified().ok())
-            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-            .map(|d| d.as_nanos())
-            .unwrap_or(0);
-        let cache_key = FilesCacheKey {
-            root: target.to_path_buf(),
-            respect_gitignore,
-            profile: format!("{profile:?}"),
-            dir_mtime_nanos,
+        let slow_fs = detect_slow_fs_for_path(target);
+        let mut warnings = Vec::new();
+        if let Some(ref fs) = slow_fs {
+            warnings.push(slow_fs_warning(fs));
+        }
+
+        let dir_mtime_nanos = dir_mtime_nanos_of(target);
+        if !refresh {
+            let cached = self.files_cache.lock().unwrap().find_covering_live(
+                target,
+                respect_gitignore,
+                profile,
+                excludes,
+                need_metadata,
+            );
+            if let Some((live_root, live)) = cached {
+                return Ok(BuiltFilesLive {
+                    live: Some((live_root, live)),
+                    timed_out: false,
+                    partial: false,
+                    last_dir: None,
+                    slow_fs,
+                    warnings,
+                });
+            }
+        }
+
+        let remaining = timeout.saturating_sub(began.elapsed());
+        if remaining.is_zero() {
+            return Ok(BuiltFilesLive {
+                live: None,
+                timed_out: true,
+                partial: true,
+                last_dir: Some(root_str),
+                slow_fs,
+                warnings,
+            });
+        }
+
+        let compiled_excludes = compile_exclude_patterns(excludes);
+        let max_dir_entries = if slow_fs.is_some() {
+            SLOW_FS_MAX_DIR_ENTRIES
+        } else {
+            FAST_FS_MAX_DIR_ENTRIES
         };
-        self.files_cache
-            .borrow_mut()
-            .get_or_build(cache_key, refresh, || {
+        let last_dir_slot = Arc::new(Mutex::new(Some(root_str.clone())));
+        let warnings_slot = Arc::new(Mutex::new(Vec::<String>::new()));
+        let partial_listings = Arc::new(Mutex::new(Vec::<Listing>::new()));
+        let dir_mtimes_slot = Arc::new(Mutex::new(vec![(target.to_path_buf(), dir_mtime_nanos)]));
+        let max_tracked_dirs = if slow_fs.is_some() { 8 } else { 64 };
+
+        let root_buf = target.to_path_buf();
+        let root_bytes = root_str.as_bytes().to_vec();
+        let slow_flag = slow_fs.is_some();
+        let last_dir_w = Arc::clone(&last_dir_slot);
+        let warnings_w = Arc::clone(&warnings_slot);
+        let partial_w = Arc::clone(&partial_listings);
+        let mtimes_w = Arc::clone(&dir_mtimes_slot);
+
+        let wd = run_with_watchdog(remaining, req_cancel, move |walk_cancel| {
+            if need_metadata {
+                let threads = if slow_flag { 1 } else { 2 };
                 let source = source_for_with(
-                    root_str.as_bytes().to_vec(),
-                    2,
+                    root_bytes.clone(),
+                    threads,
                     WalkOptions {
                         gitignore: respect_gitignore,
                         profile,
+                        excludes: compiled_excludes,
                         ..WalkOptions::default()
                     },
                 );
-                let listings = source.enumerate()?;
+                let listings = source
+                    .enumerate_with_cancel(&walk_cancel)
+                    .map_err(|_| String::from("walk cancelled"))?;
+                Ok((listings, false))
+            } else {
+                walk_listings_fast(
+                    &root_buf,
+                    respect_gitignore,
+                    profile,
+                    &compiled_excludes,
+                    max_dir_entries,
+                    max_tracked_dirs,
+                    &walk_cancel,
+                    &last_dir_w,
+                    &warnings_w,
+                    &partial_w,
+                    &mtimes_w,
+                )
+            }
+        });
+
+        if let Ok(mut w) = warnings_slot.lock() {
+            warnings.append(&mut *w);
+        }
+
+        match wd {
+            WatchdogOutcome::Cancelled => Err(String::from("cancelled")),
+            WatchdogOutcome::Busy => {
+                warnings.push(String::from(
+                    "walk worker limit reached due to prior blocked filesystem calls; returning immediately",
+                ));
+                Ok(BuiltFilesLive {
+                    live: None,
+                    timed_out: true,
+                    partial: true,
+                    last_dir: Some(root_str),
+                    slow_fs,
+                    warnings,
+                })
+            }
+            WatchdogOutcome::TimedOut => {
+                let last_dir = last_dir_slot.lock().ok().and_then(|g| g.clone());
+                warnings.push(format!(
+                    "directory walk timed out after {}ms{} — narrow 'path', add 'exclude' globs, or use a 'tv_store'",
+                    timeout.as_millis(),
+                    last_dir
+                        .as_deref()
+                        .map(|d| format!(" (lastDir: {d})"))
+                        .unwrap_or_default()
+                ));
+                let partial_live = partial_listings
+                    .lock()
+                    .ok()
+                    .filter(|ls| !ls.is_empty())
+                    .map(|mut ls| {
+                        let owned = std::mem::take(&mut *ls);
+                        let idx = Index::build_with_rules(
+                            owned,
+                            0,
+                            crate::now_secs(),
+                            root_str.as_bytes(),
+                            &Rules::default(),
+                        );
+                        (
+                            target.to_path_buf(),
+                            Arc::new(rgy_name_core::live::Live::with_root(
+                                idx,
+                                root_str.as_bytes(),
+                            )),
+                        )
+                    });
+                Ok(BuiltFilesLive {
+                    live: partial_live,
+                    timed_out: true,
+                    partial: true,
+                    last_dir,
+                    slow_fs,
+                    warnings,
+                })
+            }
+            WatchdogOutcome::Done(Ok((listings, hit_guard))) => {
                 let idx = Index::build_with_rules(
                     listings,
                     0,
@@ -4105,15 +4993,45 @@ impl McpServer {
                     root_str.as_bytes(),
                     &Rules::default(),
                 );
-                Ok(Arc::new(rgy_name_core::live::Live::with_root(
+                let live = Arc::new(rgy_name_core::live::Live::with_root(
                     idx,
                     root_str.as_bytes(),
-                )))
-            })
+                ));
+                if !hit_guard {
+                    let tracked = dir_mtimes_slot
+                        .lock()
+                        .map(|mut g| std::mem::take(&mut *g))
+                        .unwrap_or_else(|_| vec![(target.to_path_buf(), dir_mtime_nanos)]);
+                    self.files_cache.lock().unwrap().insert_live(
+                        target.to_path_buf(),
+                        respect_gitignore,
+                        profile,
+                        excludes.to_vec(),
+                        need_metadata,
+                        tracked,
+                        Arc::clone(&live),
+                    );
+                }
+                Ok(BuiltFilesLive {
+                    live: Some((target.to_path_buf(), live)),
+                    timed_out: false,
+                    partial: hit_guard,
+                    last_dir: if hit_guard {
+                        last_dir_slot.lock().ok().and_then(|g| g.clone())
+                    } else {
+                        None
+                    },
+                    slow_fs,
+                    warnings,
+                })
+            }
+            WatchdogOutcome::Done(Err(e)) => Err(e),
+        }
     }
 
     fn resolve_search_targets(
         &self,
+        policy: &SecurityPolicy,
         args: Option<TapeValue<'_, '_>>,
     ) -> Result<Vec<PathBuf>, String> {
         let mut out: Vec<PathBuf> = Vec::new();
@@ -4123,7 +5041,7 @@ impl McpServer {
         let has_multi = args.and_then(|v| v.get("paths")).is_some();
 
         if let Some(raw) = single {
-            match self.policy.resolve_confined_path(Some(raw)) {
+            match policy.resolve_confined_path(Some(raw)) {
                 Ok(p) => out.push(p),
                 Err(e) if raw.contains('|') => {
                     return Err(format!(
@@ -4135,42 +5053,59 @@ impl McpServer {
         }
         if has_multi {
             for raw in arg_str_array(args, "paths")? {
-                let p = self.policy.resolve_confined_path(Some(raw))?;
+                let p = policy.resolve_confined_path(Some(raw))?;
                 if !out.iter().any(|existing| existing == &p) {
                     out.push(p);
                 }
             }
         }
         if out.is_empty() {
-            out.push(self.policy.resolve_confined_path(None)?);
+            out.push(policy.resolve_confined_path(None)?);
         }
         Ok(out)
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn resolve_multi_candidates(
+    fn resolve_multi_candidates_watched(
         &self,
+        policy: &SecurityPolicy,
         targets: &[PathBuf],
         respect_gitignore: bool,
+        excludes: &[String],
         glob_pat: Option<&str>,
         exts: &[String],
         began: &Instant,
         timeout: Duration,
-        timed_out: &mut bool,
-    ) -> Result<Vec<PathBuf>, String> {
+        req_cancel: &RequestCancel,
+    ) -> Result<WatchedFilesResult, String> {
         let mut all_files: Vec<PathBuf> = Vec::new();
-        let cap = self.policy.max_files_scanned;
+        let mut timed_out = false;
+        let mut partial = false;
+        let mut last_dir: Option<String> = None;
+        let mut slow_fs: Option<String> = None;
+        let mut warnings: Vec<String> = Vec::new();
+        let cap = policy.max_files_scanned;
+
         for target in targets {
-            if all_files.len() >= cap || began.elapsed() >= timeout {
-                if began.elapsed() >= timeout {
-                    *timed_out = true;
+            if req_cancel.is_cancelled() {
+                return Err(String::from("cancelled"));
+            }
+            if all_files.len() >= cap {
+                partial = true;
+                break;
+            }
+            if began.elapsed() >= timeout {
+                timed_out = true;
+                partial = true;
+                if last_dir.is_none() {
+                    last_dir = Some(display_path(target));
                 }
                 break;
             }
             let meta = std::fs::metadata(target)
                 .map_err(|e| format!("cannot stat '{}': {e}", target.display()))?;
             if meta.is_file() {
-                if self.policy.is_sensitive_path(target) {
+                if policy.is_sensitive_path(target) {
                     return Err(format!(
                         "security: access denied for sensitive file '{}'",
                         target.display()
@@ -4188,34 +5123,262 @@ impl McpServer {
                 ));
             }
             let remaining = cap.saturating_sub(all_files.len());
-            let dir_files = collect_confined_files_with_budget(
+            let dir_res = self.collect_confined_files_watched(
                 target,
-                &self.policy,
+                policy,
                 respect_gitignore,
+                ExclusionProfile::Dev,
+                excludes,
                 glob_pat,
                 exts,
                 remaining,
-                Some((began, timeout, timed_out)),
+                began,
+                timeout,
+                req_cancel,
             )?;
+            timed_out |= dir_res.timed_out;
+            partial |= dir_res.partial;
+            if dir_res.last_dir.is_some() {
+                last_dir = dir_res.last_dir;
+            }
+            if slow_fs.is_none() && dir_res.slow_fs.is_some() {
+                slow_fs = dir_res.slow_fs;
+            }
+            for w in dir_res.warnings {
+                if !warnings.contains(&w) {
+                    warnings.push(w);
+                }
+            }
             if targets.len() == 1 {
-                all_files = dir_files;
+                all_files = dir_res.files;
             } else {
-                for f in dir_files {
+                for f in dir_res.files {
                     if !all_files.iter().any(|p| p == &f) {
                         all_files.push(f);
                     }
                 }
+            }
+            if timed_out {
+                break;
             }
         }
         if targets.len() > 1 {
             all_files.sort();
             all_files.truncate(cap);
         }
-        Ok(all_files)
+        Ok(WatchedFilesResult {
+            files: all_files,
+            timed_out,
+            partial,
+            last_dir,
+            slow_fs,
+            warnings,
+        })
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn collect_confined_files_watched(
+        &self,
+        dir: &Path,
+        policy: &SecurityPolicy,
+        respect_gitignore: bool,
+        profile: ExclusionProfile,
+        excludes: &[String],
+        glob_pat: Option<&str>,
+        exts: &[String],
+        cap: usize,
+        began: &Instant,
+        timeout: Duration,
+        req_cancel: &RequestCancel,
+    ) -> Result<WatchedFilesResult, String> {
+        let slow_fs = detect_slow_fs_for_path(dir);
+        let mut warnings = Vec::new();
+        if let Some(ref fs) = slow_fs {
+            warnings.push(slow_fs_warning(fs));
+        }
+
+        let dir_mtime = dir_mtime_nanos_of(dir);
+        let cached = self.files_cache.lock().unwrap().find_covering_files_source(
+            dir,
+            respect_gitignore,
+            profile,
+            excludes,
+        );
+        if let Some(src) = cached {
+            let mut timed_out = false;
+            let files = match src {
+                CachedFilesSource::Live { root, live } => collect_confined_files_from_live_subtree(
+                    dir,
+                    &root,
+                    &live,
+                    policy,
+                    excludes,
+                    glob_pat,
+                    exts,
+                    cap,
+                    began,
+                    timeout,
+                    req_cancel,
+                    &mut timed_out,
+                )?,
+                CachedFilesSource::FileList { root, files } => filter_cached_file_list(
+                    dir,
+                    &root,
+                    &files,
+                    policy,
+                    excludes,
+                    glob_pat,
+                    exts,
+                    cap,
+                    began,
+                    timeout,
+                    req_cancel,
+                    &mut timed_out,
+                )?,
+            };
+            return Ok(WatchedFilesResult {
+                files,
+                timed_out,
+                partial: timed_out,
+                last_dir: if timed_out {
+                    Some(display_path(dir))
+                } else {
+                    None
+                },
+                slow_fs,
+                warnings,
+            });
+        }
+
+        let remaining = timeout.saturating_sub(began.elapsed());
+        if remaining.is_zero() {
+            return Ok(WatchedFilesResult {
+                files: Vec::new(),
+                timed_out: true,
+                partial: true,
+                last_dir: Some(display_path(dir)),
+                slow_fs,
+                warnings,
+            });
+        }
+
+        let max_dir_entries = if slow_fs.is_some() {
+            SLOW_FS_MAX_DIR_ENTRIES
+        } else {
+            FAST_FS_MAX_DIR_ENTRIES
+        };
+        let max_tracked_dirs = if slow_fs.is_some() { 8 } else { 64 };
+        let compiled_excludes = compile_exclude_patterns(excludes);
+        let accum = Arc::new(Mutex::new(WalkFilesAccum {
+            files: Vec::new(),
+            last_dir: Some(display_path(dir)),
+            warnings: Vec::new(),
+            dir_mtimes: vec![(dir.to_path_buf(), dir_mtime)],
+            hit_guard: false,
+            hit_cap: false,
+        }));
+
+        let dir_owned = dir.to_path_buf();
+        let policy_owned = policy.clone();
+        let glob_owned = glob_pat.map(str::to_string);
+        let exts_owned = exts.to_vec();
+        let accum_w = Arc::clone(&accum);
+
+        let wd = run_with_watchdog(remaining, req_cancel, move |walk_cancel| {
+            walk_confined_files_direct(
+                &dir_owned,
+                &policy_owned,
+                respect_gitignore,
+                profile,
+                &compiled_excludes,
+                glob_owned.as_deref(),
+                &exts_owned,
+                cap,
+                max_dir_entries,
+                max_tracked_dirs,
+                &walk_cancel,
+                &accum_w,
+            );
+            Ok(())
+        });
+
+        let mut acc = accum.lock().unwrap();
+        let mut files = std::mem::take(&mut acc.files);
+        let last_dir = acc.last_dir.clone();
+        let tracked_mtimes = std::mem::take(&mut acc.dir_mtimes);
+        let hit_guard = acc.hit_guard;
+        let hit_cap = acc.hit_cap;
+        warnings.append(&mut acc.warnings);
+        drop(acc);
+
+        match wd {
+            WatchdogOutcome::Cancelled => Err(String::from("cancelled")),
+            WatchdogOutcome::Busy => {
+                warnings.push(String::from(
+                    "walk worker limit reached due to prior blocked filesystem calls; returning immediately",
+                ));
+                Ok(WatchedFilesResult {
+                    files,
+                    timed_out: true,
+                    partial: true,
+                    last_dir: last_dir.or_else(|| Some(display_path(dir))),
+                    slow_fs,
+                    warnings,
+                })
+            }
+            WatchdogOutcome::TimedOut => {
+                files.sort();
+                warnings.push(format!(
+                    "directory walk timed out after {}ms{} — returning {} partial files; narrow 'path', add 'exclude' globs, or use a 'tv_store'",
+                    timeout.as_millis(),
+                    last_dir
+                        .as_deref()
+                        .map(|d| format!(" (lastDir: {d})"))
+                        .unwrap_or_default(),
+                    files.len(),
+                ));
+                Ok(WatchedFilesResult {
+                    files,
+                    timed_out: true,
+                    partial: true,
+                    last_dir,
+                    slow_fs,
+                    warnings,
+                })
+            }
+            WatchdogOutcome::Done(Ok(())) => {
+                files.sort();
+                if glob_pat.is_none()
+                    && exts.is_empty()
+                    && !hit_guard
+                    && !hit_cap
+                    && files.len() <= cap
+                {
+                    self.files_cache.lock().unwrap().insert_files(
+                        dir.to_path_buf(),
+                        respect_gitignore,
+                        profile,
+                        excludes.to_vec(),
+                        tracked_mtimes,
+                        Arc::new(files.clone()),
+                    );
+                }
+                Ok(WatchedFilesResult {
+                    files,
+                    timed_out: false,
+                    partial: hit_guard,
+                    last_dir: if hit_guard { last_dir } else { None },
+                    slow_fs,
+                    warnings,
+                })
+            }
+            WatchdogOutcome::Done(Err(e)) => Err(e),
+        }
     }
 
     fn stream_search_file(
         &self,
+        policy: &SecurityPolicy,
         file_path: &Path,
         use_adapters: bool,
         filter_expr: Option<&Filter>,
@@ -4225,8 +5388,7 @@ impl McpServer {
         if placeholder::is_placeholder_path(path_bytes.as_bytes()) {
             return false;
         }
-        let Some(loaded) = read_confined_file_with_meta(file_path, self.policy.max_file_bytes)
-        else {
+        let Some(loaded) = read_confined_file_with_meta(file_path, policy.max_file_bytes) else {
             return false;
         };
         self.stream_search_loaded(file_path, loaded, use_adapters, filter_expr, on_unit)
@@ -4234,6 +5396,7 @@ impl McpServer {
 
     fn stream_search_raw_bytes(
         &self,
+        _policy: &SecurityPolicy,
         file_path: &Path,
         loaded: LoadedFile,
         use_adapters: bool,
@@ -4265,17 +5428,16 @@ impl McpServer {
             len,
             mtime_nanos,
         };
-        if use_adapters
-            && filter_expr.is_none()
-            && let Some((adapter_claimed, cached_units)) =
-                self.extract_cache.borrow_mut().get(&cache_key)
-        {
-            for u in cached_units.iter() {
-                if !on_unit(&u.path, &u.bytes, u.via, adapter_claimed) {
-                    break;
+        if use_adapters && filter_expr.is_none() {
+            let hit = self.extract_cache.lock().unwrap().get(&cache_key);
+            if let Some((adapter_claimed, cached_units)) = hit {
+                for u in cached_units.iter() {
+                    if !on_unit(&u.path, &u.bytes, u.via, adapter_claimed) {
+                        break;
+                    }
                 }
+                return true;
             }
-            return true;
         }
 
         let path_disp = display_path(file_path);
@@ -4319,7 +5481,8 @@ impl McpServer {
             rgx_core::process_each(&self.registry, &path_disp, &raw, 0, &ctx, &mut cb);
             if can_cache && !stopped && !cached_buf.is_empty() {
                 self.extract_cache
-                    .borrow_mut()
+                    .lock()
+                    .unwrap()
                     .insert(cache_key, true, Arc::new(cached_buf));
             }
             // Note: when `filter_expr` is `Some`, `process_each` returns nothing if the filter rejected.
@@ -4339,8 +5502,10 @@ impl McpServer {
     }
 
     fn security_summary_json(&self) -> String {
+        let policy = self.policy_snapshot();
+        let max_inline_bytes = self.artifacts.lock().unwrap().max_inline_bytes();
         let mut roots = String::from("[");
-        for (i, r) in self.policy.allowed_roots.iter().enumerate() {
+        for (i, r) in policy.allowed_roots.iter().enumerate() {
             if i > 0 {
                 roots.push(',');
             }
@@ -4349,8 +5514,7 @@ impl McpServer {
             roots.push('"');
         }
         roots.push(']');
-        let exposed_env_count =
-            crate::mcp_security::sanitized_env_pairs(self.policy.sanitize_env).len();
+        let exposed_env_count = crate::mcp_security::sanitized_env_pairs(policy.sanitize_env).len();
         let tv_store_json = match self.default_tv_store.as_ref() {
             Some(p) => format!("\"{}\"", escape_json_string(&display_path(p))),
             None => String::from("null"),
@@ -4359,24 +5523,25 @@ impl McpServer {
             "{{\"confinedRoots\":{},\"tvStore\":{},\"lockConfig\":{},\"adaptersEnabled\":{},\"redactSecrets\":{},\"allowSensitiveFiles\":{},\"sanitizeEnv\":{},\"sanitizedEnvCount\":{},\"maxFrameBytes\":{},\"maxInlineBytes\":{},\"timeoutMs\":{},\"memoryLimit\":\"{}\",\"resolvedMemoryLimitMB\":{},\"totalHostRAMMB\":{},\"availHostRAMMB\":{},\"auditLogEnabled\":{}}}",
             roots,
             tv_store_json,
-            self.policy.lock_config,
-            self.policy.adapters_enabled,
-            self.policy.redact_secrets,
-            self.policy.allow_sensitive_files,
-            self.policy.sanitize_env,
+            policy.lock_config,
+            policy.adapters_enabled,
+            policy.redact_secrets,
+            policy.allow_sensitive_files,
+            policy.sanitize_env,
             exposed_env_count,
-            self.policy.max_frame_bytes,
-            self.artifacts.max_inline_bytes(),
-            self.policy.timeout_ms,
-            escape_json_string(&self.policy.memory_limit_spec),
-            self.policy.resolved_memory_limit_bytes / (1024 * 1024),
-            self.policy.total_host_ram_bytes / (1024 * 1024),
-            self.policy.avail_host_ram_bytes / (1024 * 1024),
+            policy.max_frame_bytes,
+            max_inline_bytes,
+            policy.timeout_ms,
+            escape_json_string(&policy.memory_limit_spec),
+            policy.resolved_memory_limit_bytes / (1024 * 1024),
+            policy.total_host_ram_bytes / (1024 * 1024),
+            policy.avail_host_ram_bytes / (1024 * 1024),
             self.audit.is_enabled(),
         )
     }
 
     fn adapters_summary_json(&self) -> String {
+        let policy = self.policy_snapshot();
         let probe_exts = [
             "zip",
             "tar",
@@ -4430,18 +5595,18 @@ impl McpServer {
         let ready_adapters = catalog.iter().filter(|a| a.available).count();
         format!(
             "{{\"enabled\":{},\"registeredCount\":{},\"readyCount\":{},\"probeExtensions\":{},\"families\":[\"archive\",\"office\",\"threed\",\"llm\",\"media\",\"tabular\",\"pdf\",\"mail\",\"docs\",\"inspect\"]}}",
-            self.policy.adapters_enabled, total_adapters, ready_adapters, claimed
+            policy.adapters_enabled, total_adapters, ready_adapters, claimed
         )
     }
 
-    fn redact_string_slice(&self, items: &[String]) -> (String, usize) {
+    fn redact_string_slice(policy: &SecurityPolicy, items: &[String]) -> (String, usize) {
         let mut total_r = 0usize;
         let mut out = String::from("[");
         for (i, s) in items.iter().enumerate() {
             if i > 0 {
                 out.push(',');
             }
-            let (safe, r) = self.policy.redact_text(s);
+            let (safe, r) = policy.redact_text(s);
             total_r += r;
             push_quoted_json(&mut out, &safe);
         }
@@ -4501,11 +5666,67 @@ struct FilesCacheKey {
     root: PathBuf,
     respect_gitignore: bool,
     profile: String,
-    dir_mtime_nanos: u128,
+    excludes: Vec<String>,
+}
+
+struct FilesCacheEntry {
+    built_at: Instant,
+    dir_mtimes: Vec<(PathBuf, u128)>,
+    with_metadata: bool,
+    live: Option<Arc<rgy_name_core::live::Live>>,
+    files: Option<Arc<Vec<PathBuf>>>,
+}
+
+impl FilesCacheEntry {
+    fn is_fresh(&self, ttl: Duration) -> bool {
+        self.built_at.elapsed() < ttl
+            && self
+                .dir_mtimes
+                .iter()
+                .all(|(p, m)| dir_mtime_nanos_of(p) == *m)
+    }
+}
+
+enum CachedFilesSource {
+    Live {
+        root: PathBuf,
+        live: Arc<rgy_name_core::live::Live>,
+    },
+    FileList {
+        root: PathBuf,
+        files: Arc<Vec<PathBuf>>,
+    },
+}
+
+struct BuiltFilesLive {
+    live: Option<(PathBuf, Arc<rgy_name_core::live::Live>)>,
+    timed_out: bool,
+    partial: bool,
+    last_dir: Option<String>,
+    slow_fs: Option<String>,
+    warnings: Vec<String>,
+}
+
+struct WatchedFilesResult {
+    files: Vec<PathBuf>,
+    timed_out: bool,
+    partial: bool,
+    last_dir: Option<String>,
+    slow_fs: Option<String>,
+    warnings: Vec<String>,
+}
+
+struct WalkFilesAccum {
+    files: Vec<PathBuf>,
+    last_dir: Option<String>,
+    warnings: Vec<String>,
+    dir_mtimes: Vec<(PathBuf, u128)>,
+    hit_guard: bool,
+    hit_cap: bool,
 }
 
 struct FilesLruCache {
-    entries: HashMap<FilesCacheKey, (Instant, Arc<rgy_name_core::live::Live>)>,
+    entries: HashMap<FilesCacheKey, FilesCacheEntry>,
     order: VecDeque<FilesCacheKey>,
     cap: usize,
     ttl: Duration,
@@ -4528,35 +5749,803 @@ impl FilesLruCache {
         self.order.push_back(key.clone());
     }
 
-    fn get_or_build<F>(
-        &mut self,
-        key: FilesCacheKey,
-        refresh: bool,
-        build: F,
-    ) -> Result<Arc<rgy_name_core::live::Live>, String>
-    where
-        F: FnOnce() -> Result<Arc<rgy_name_core::live::Live>, String>,
-    {
-        if !refresh
-            && let Some((built_at, live)) = self.entries.get(&key)
-            && built_at.elapsed() < self.ttl
-        {
-            let res = Arc::clone(live);
-            self.touch(&key);
-            return Ok(res);
-        }
-        let live = build()?;
-        if !self.entries.contains_key(&key)
+    fn evict_if_full(&mut self, key: &FilesCacheKey) {
+        if !self.entries.contains_key(key)
             && self.entries.len() >= self.cap
             && let Some(evict) = self.order.pop_front()
         {
             self.entries.remove(&evict);
         }
-        self.entries
-            .insert(key.clone(), (Instant::now(), Arc::clone(&live)));
-        self.touch(&key);
-        Ok(live)
     }
+
+    fn find_covering_live(
+        &mut self,
+        target: &Path,
+        respect_gitignore: bool,
+        profile: ExclusionProfile,
+        excludes: &[String],
+        need_metadata: bool,
+    ) -> Option<(PathBuf, Arc<rgy_name_core::live::Live>)> {
+        let profile_str = format!("{profile:?}");
+        let exact_key = FilesCacheKey {
+            root: target.to_path_buf(),
+            respect_gitignore,
+            profile: profile_str.clone(),
+            excludes: excludes.to_vec(),
+        };
+        if let Some(entry) = self.entries.get(&exact_key)
+            && entry.is_fresh(self.ttl)
+            && (!need_metadata || entry.with_metadata)
+            && let Some(ref live) = entry.live
+        {
+            let res = (exact_key.root.clone(), Arc::clone(live));
+            self.touch(&exact_key);
+            return Some(res);
+        }
+
+        // Subtree reuse: reuse an already-cached ancestor Live with matching
+        // gitignore/profile and empty excludes (caller applies subtree + excludes).
+        let mut best_key: Option<FilesCacheKey> = None;
+        let mut best_len = 0usize;
+        for (k, entry) in &self.entries {
+            if (need_metadata && !entry.with_metadata) || entry.live.is_none() {
+                continue;
+            }
+            if k.respect_gitignore != respect_gitignore
+                || k.profile != profile_str
+                || !k.excludes.is_empty()
+            {
+                continue;
+            }
+            if target.starts_with(&k.root) {
+                let len = k.root.as_os_str().len();
+                if len >= best_len && entry.is_fresh(self.ttl) {
+                    best_len = len;
+                    best_key = Some(k.clone());
+                }
+            }
+        }
+        if let Some(k) = best_key {
+            let live = self
+                .entries
+                .get(&k)
+                .and_then(|e| e.live.as_ref())
+                .cloned()?;
+            self.touch(&k);
+            return Some((k.root, live));
+        }
+        None
+    }
+
+    fn find_covering_files_source(
+        &mut self,
+        target: &Path,
+        respect_gitignore: bool,
+        profile: ExclusionProfile,
+        excludes: &[String],
+    ) -> Option<CachedFilesSource> {
+        let profile_str = format!("{profile:?}");
+        let exact_key = FilesCacheKey {
+            root: target.to_path_buf(),
+            respect_gitignore,
+            profile: profile_str.clone(),
+            excludes: excludes.to_vec(),
+        };
+        if let Some(entry) = self.entries.get(&exact_key)
+            && entry.is_fresh(self.ttl)
+        {
+            if let Some(ref files) = entry.files {
+                let out = CachedFilesSource::FileList {
+                    root: exact_key.root.clone(),
+                    files: Arc::clone(files),
+                };
+                self.touch(&exact_key);
+                return Some(out);
+            }
+            if let Some(ref live) = entry.live {
+                let out = CachedFilesSource::Live {
+                    root: exact_key.root.clone(),
+                    live: Arc::clone(live),
+                };
+                self.touch(&exact_key);
+                return Some(out);
+            }
+        }
+
+        // Subtree reuse from an ancestor entry (either FileList or Live).
+        let mut best_key: Option<FilesCacheKey> = None;
+        let mut best_len = 0usize;
+        for (k, entry) in &self.entries {
+            if k.respect_gitignore != respect_gitignore
+                || k.profile != profile_str
+                || !k.excludes.is_empty()
+            {
+                continue;
+            }
+            if target.starts_with(&k.root) {
+                let len = k.root.as_os_str().len();
+                if len >= best_len && entry.is_fresh(self.ttl) {
+                    best_len = len;
+                    best_key = Some(k.clone());
+                }
+            }
+        }
+        if let Some(k) = best_key {
+            let entry = self.entries.get(&k)?;
+            let out = if let Some(ref files) = entry.files {
+                CachedFilesSource::FileList {
+                    root: k.root.clone(),
+                    files: Arc::clone(files),
+                }
+            } else {
+                let live = entry.live.as_ref()?;
+                CachedFilesSource::Live {
+                    root: k.root.clone(),
+                    live: Arc::clone(live),
+                }
+            };
+            self.touch(&k);
+            return Some(out);
+        }
+        None
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn insert_live(
+        &mut self,
+        root: PathBuf,
+        respect_gitignore: bool,
+        profile: ExclusionProfile,
+        excludes: Vec<String>,
+        with_metadata: bool,
+        dir_mtimes: Vec<(PathBuf, u128)>,
+        live: Arc<rgy_name_core::live::Live>,
+    ) {
+        let key = FilesCacheKey {
+            root,
+            respect_gitignore,
+            profile: format!("{profile:?}"),
+            excludes,
+        };
+        self.evict_if_full(&key);
+        let prev_files = self.entries.get(&key).and_then(|e| e.files.clone());
+        self.entries.insert(
+            key.clone(),
+            FilesCacheEntry {
+                built_at: Instant::now(),
+                dir_mtimes,
+                with_metadata,
+                live: Some(live),
+                files: prev_files,
+            },
+        );
+        self.touch(&key);
+    }
+
+    fn insert_files(
+        &mut self,
+        root: PathBuf,
+        respect_gitignore: bool,
+        profile: ExclusionProfile,
+        excludes: Vec<String>,
+        dir_mtimes: Vec<(PathBuf, u128)>,
+        files: Arc<Vec<PathBuf>>,
+    ) {
+        let key = FilesCacheKey {
+            root,
+            respect_gitignore,
+            profile: format!("{profile:?}"),
+            excludes,
+        };
+        self.evict_if_full(&key);
+        let (prev_live, prev_meta) = self
+            .entries
+            .get(&key)
+            .map(|e| (e.live.clone(), e.with_metadata))
+            .unwrap_or((None, false));
+        self.entries.insert(
+            key.clone(),
+            FilesCacheEntry {
+                built_at: Instant::now(),
+                dir_mtimes,
+                with_metadata: prev_meta,
+                live: prev_live,
+                files: Some(files),
+            },
+        );
+        self.touch(&key);
+    }
+}
+
+enum WatchdogOutcome<T> {
+    Done(Result<T, String>),
+    TimedOut,
+    Cancelled,
+    Busy,
+}
+
+struct WalkWorkerGuard;
+
+impl Drop for WalkWorkerGuard {
+    fn drop(&mut self) {
+        ACTIVE_WALK_WORKERS.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
+/// Run a potentially blocking filesystem walk in a bounded worker thread with
+/// a wall-clock deadline and instant wake-up on completion, timeout, or MCP
+/// `notifications/cancelled`. Protects the caller even when a syscall is stuck
+/// in uninterruptible kernel D-state (e.g. WSL2 `p9_client_rpc`).
+fn run_with_watchdog<T, F>(
+    timeout: Duration,
+    req_cancel: &RequestCancel,
+    work: F,
+) -> WatchdogOutcome<T>
+where
+    T: Send + 'static,
+    F: FnOnce(Cancel) -> Result<T, String> + Send + 'static,
+{
+    if req_cancel.is_cancelled() {
+        return WatchdogOutcome::Cancelled;
+    }
+
+    // Reserve a worker slot without exceeding MAX_ACTIVE_WALK_WORKERS.
+    loop {
+        let cur = ACTIVE_WALK_WORKERS.load(Ordering::Acquire);
+        if cur >= MAX_ACTIVE_WALK_WORKERS {
+            return WatchdogOutcome::Busy;
+        }
+        if ACTIVE_WALK_WORKERS
+            .compare_exchange(cur, cur + 1, Ordering::AcqRel, Ordering::Acquire)
+            .is_ok()
+        {
+            break;
+        }
+    }
+
+    let walk_cancel = Cancel::new();
+    req_cancel.register_child(walk_cancel.clone());
+
+    let state = Arc::new(Mutex::new(Option::<Result<T, String>>::None));
+    let cvar = Arc::new(Condvar::new());
+    req_cancel.register_waiter(Arc::clone(&cvar));
+
+    let state_w = Arc::clone(&state);
+    let cvar_w = Arc::clone(&cvar);
+    let cancel_w = walk_cancel.clone();
+
+    let spawned = std::thread::Builder::new()
+        .name(String::from("rgy-mcp-walk"))
+        .spawn(move || {
+            let _guard = WalkWorkerGuard;
+            let res = work(cancel_w);
+            if let Ok(mut slot) = state_w.lock() {
+                *slot = Some(res);
+            }
+            cvar_w.notify_all();
+        });
+
+    if spawned.is_err() {
+        ACTIVE_WALK_WORKERS.fetch_sub(1, Ordering::AcqRel);
+        req_cancel.unregister_waiter(&cvar);
+        req_cancel.unregister_child(&walk_cancel);
+        return WatchdogOutcome::Busy;
+    }
+
+    let deadline = Instant::now() + timeout;
+    let mut guard = state.lock().unwrap();
+    loop {
+        if let Some(res) = guard.take() {
+            drop(guard);
+            req_cancel.unregister_waiter(&cvar);
+            req_cancel.unregister_child(&walk_cancel);
+            return if req_cancel.is_cancelled() {
+                WatchdogOutcome::Cancelled
+            } else {
+                WatchdogOutcome::Done(res)
+            };
+        }
+        if req_cancel.is_cancelled() {
+            walk_cancel.trip();
+            drop(guard);
+            req_cancel.unregister_waiter(&cvar);
+            req_cancel.unregister_child(&walk_cancel);
+            return WatchdogOutcome::Cancelled;
+        }
+        let now = Instant::now();
+        if now >= deadline {
+            walk_cancel.trip();
+            drop(guard);
+            req_cancel.unregister_waiter(&cvar);
+            req_cancel.unregister_child(&walk_cancel);
+            return WatchdogOutcome::TimedOut;
+        }
+        let wait_for = deadline.saturating_duration_since(now);
+        let (new_guard, _wait_res) = cvar.wait_timeout(guard, wait_for).unwrap();
+        guard = new_guard;
+    }
+}
+
+fn dir_mtime_nanos_of(path: &Path) -> u128 {
+    std::fs::metadata(path)
+        .ok()
+        .and_then(|m| m.modified().ok())
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_nanos())
+        .unwrap_or(0)
+}
+
+fn detect_slow_fs_for_path(path: &Path) -> Option<String> {
+    let s = display_path(path);
+    rgy_discovery::walk::detect_slow_fs(s.as_bytes())
+}
+
+fn slow_fs_warning(fstype: &str) -> String {
+    format!(
+        "path sits on slow/remote filesystem '{fstype}'; fan-out is throttled — narrow 'path', pass 'exclude' globs, or build a 'tv_store' via rgx_tv for fast repeated searches"
+    )
+}
+
+fn query_needs_metadata(query: &str) -> bool {
+    let low = query.to_ascii_lowercase();
+    low.contains("size:")
+        || low.contains("mtime:")
+        || low.contains("dm:")
+        || low.contains("sort:size")
+        || low.contains("sort:mtime")
+}
+
+fn format_walk_diagnostics_json(
+    partial: bool,
+    last_dir: Option<&str>,
+    slow_fs: Option<&str>,
+    warnings: &[String],
+) -> String {
+    let mut out = String::new();
+    let _ = write!(out, ",\"partial\":{partial}");
+    if let Some(ld) = last_dir {
+        out.push_str(",\"lastDir\":");
+        push_quoted_json(&mut out, ld);
+    }
+    if let Some(fs) = slow_fs {
+        out.push_str(",\"slowFs\":");
+        push_quoted_json(&mut out, fs);
+    }
+    if !warnings.is_empty() {
+        out.push_str(",\"warnings\":[");
+        for (i, w) in warnings.iter().enumerate() {
+            if i > 0 {
+                out.push(',');
+            }
+            push_quoted_json(&mut out, w);
+        }
+        out.push(']');
+    }
+    out
+}
+
+fn parse_exclude_args(args: Option<TapeValue<'_, '_>>) -> Result<Vec<String>, String> {
+    let mut out: Vec<String> = Vec::new();
+    for key in ["exclude", "exclude_globs"] {
+        let Some(val) = args.and_then(|v| v.get(key)) else {
+            continue;
+        };
+        if let Some(s) = val.as_str() {
+            for part in s.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+                let norm = part.replace('\\', "/");
+                if !out.contains(&norm) {
+                    out.push(norm);
+                }
+            }
+        } else if val.is_array() {
+            for item in val.array_iter() {
+                let Some(s) = item.as_str() else {
+                    return Err(format!("parameter '{key}' items must all be strings"));
+                };
+                let norm = s.trim().replace('\\', "/");
+                if !norm.is_empty() && !out.contains(&norm) {
+                    out.push(norm);
+                }
+            }
+        } else {
+            return Err(format!(
+                "parameter '{key}' must be a string or array of strings"
+            ));
+        }
+    }
+    Ok(out)
+}
+
+fn compile_exclude_patterns(raw: &[String]) -> Vec<Vec<u8>> {
+    let mut out = Vec::with_capacity(raw.len() * 2);
+    for pat in raw {
+        let trimmed = pat.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        out.push(trimmed.as_bytes().to_vec());
+        // If a non-negated pattern ends with `/**`, also add `<prefix>/` so the
+        // directory itself is pruned BEFORE opening/reading it.
+        if !trimmed.starts_with('!')
+            && let Some(dir_prefix) = trimmed.strip_suffix("/**")
+            && !dir_prefix.is_empty()
+        {
+            out.push(format!("{dir_prefix}/").into_bytes());
+        }
+    }
+    out
+}
+
+/// Fast `d_type`-first directory walk for `rgx_grep`/`rgx_multi_search` that
+/// pushes `exclude`, `.gitignore`, `profile`, `ext`, `glob`, `cap`, and
+/// `max_dir_entries` fan-out guards directly into the walk, checks `cancel`
+/// every 64 entries, and streams partial files into `accum` so a D-state
+/// watchdog timeout returns partial results + `lastDir` immediately.
+#[allow(clippy::too_many_arguments)]
+fn walk_confined_files_direct(
+    root: &Path,
+    policy: &SecurityPolicy,
+    respect_gitignore: bool,
+    profile: ExclusionProfile,
+    excludes: &[Vec<u8>],
+    glob_pat: Option<&str>,
+    exts: &[String],
+    cap: usize,
+    max_dir_entries: usize,
+    max_tracked_dirs: usize,
+    cancel: &Cancel,
+    accum: &Arc<Mutex<WalkFilesAccum>>,
+) {
+    let walk_opts = WalkOptions {
+        gitignore: respect_gitignore,
+        rgyignore: true,
+        profile,
+        excludes: excludes.to_vec(),
+        ..WalkOptions::default()
+    };
+    let root_scope = walk_opts.root_ignore_scope();
+    let mut stack: Vec<(PathBuf, String, Option<Arc<IgnoreScope>>)> =
+        vec![(root.to_path_buf(), String::new(), root_scope)];
+    let mut collected_total = 0usize;
+
+    while let Some((dir, rel_dir, parent_scope)) = stack.pop() {
+        if cancel.is_cancelled() || collected_total >= cap {
+            break;
+        }
+        let dir_disp = display_path(&dir);
+        if rgy_discovery::walk::blocked(dir_disp.as_bytes()) {
+            continue;
+        }
+        if !policy.is_confined_and_safe(&dir) {
+            continue;
+        }
+        if let Ok(mut g) = accum.lock() {
+            g.last_dir = Some(dir_disp.clone());
+            if g.dir_mtimes.len() < max_tracked_dirs && !g.dir_mtimes.iter().any(|(p, _)| p == &dir)
+            {
+                g.dir_mtimes.push((dir.clone(), dir_mtime_nanos_of(&dir)));
+            }
+        }
+
+        let mut scope = parent_scope;
+        if respect_gitignore {
+            let ig = dir.join(".gitignore");
+            if let Ok(bytes) = std::fs::read(&ig) {
+                scope = Some(IgnoreScope::child(
+                    rel_dir.as_bytes().to_vec(),
+                    &bytes,
+                    scope,
+                ));
+            }
+        }
+        {
+            let rgyig = dir.join(".rgyignore");
+            if let Ok(bytes) = std::fs::read(&rgyig) {
+                scope = Some(IgnoreScope::child(
+                    rel_dir.as_bytes().to_vec(),
+                    &bytes,
+                    scope,
+                ));
+            }
+        }
+
+        let Ok(rd) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+
+        let mut subdirs: Vec<(PathBuf, String)> = Vec::new();
+        let mut dir_batch: Vec<PathBuf> = Vec::new();
+        let mut entries_in_dir = 0usize;
+        let mut fanout_exceeded = false;
+
+        for entry_res in rd {
+            if entries_in_dir & 0x3F == 0 && cancel.is_cancelled() {
+                break;
+            }
+            entries_in_dir += 1;
+            if max_dir_entries > 0 && entries_in_dir > max_dir_entries {
+                fanout_exceeded = true;
+                break;
+            }
+            let Ok(entry) = entry_res else {
+                continue;
+            };
+            let Ok(ft) = entry.file_type() else {
+                continue;
+            };
+            if ft.is_symlink() {
+                continue;
+            }
+            let is_dir = ft.is_dir();
+            if !is_dir && !ft.is_file() {
+                continue;
+            }
+            let file_name_os = entry.file_name();
+            let name_str = file_name_os.to_string_lossy();
+            let name_bytes = name_str.as_bytes();
+            if is_dir && profile.excludes_dir(name_bytes) {
+                continue;
+            }
+            if !is_dir && profile.excludes_file(name_bytes) {
+                continue;
+            }
+            let entry_rel = if rel_dir.is_empty() {
+                name_str.into_owned()
+            } else {
+                format!("{rel_dir}/{name_str}")
+            };
+            if let Some(ref sc) = scope
+                && sc.is_ignored(entry_rel.as_bytes(), is_dir)
+            {
+                continue;
+            }
+            let full = entry.path();
+            if is_dir {
+                subdirs.push((full, entry_rel));
+            } else {
+                if !exts.is_empty() {
+                    let ext_ok = full
+                        .extension()
+                        .and_then(|e| e.to_str())
+                        .is_some_and(|e| exts.iter().any(|w| w.eq_ignore_ascii_case(e)));
+                    if !ext_ok {
+                        continue;
+                    }
+                }
+                if let Some(pat) = glob_pat
+                    && !glob_matches(pat, &entry_rel)
+                    && !full
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .is_some_and(|n| glob_matches(pat, n))
+                {
+                    continue;
+                }
+                if policy.is_sensitive_path(&full) {
+                    continue;
+                }
+                dir_batch.push(full);
+                collected_total += 1;
+                if dir_batch.len() >= 64
+                    && let Ok(mut g) = accum.lock()
+                {
+                    g.files.append(&mut dir_batch);
+                }
+                if collected_total >= cap {
+                    if let Ok(mut g) = accum.lock() {
+                        g.hit_cap = true;
+                    }
+                    break;
+                }
+            }
+        }
+
+        if !dir_batch.is_empty()
+            && let Ok(mut g) = accum.lock()
+        {
+            g.files.append(&mut dir_batch);
+        }
+
+        if fanout_exceeded {
+            if let Ok(mut g) = accum.lock() {
+                g.hit_guard = true;
+                let rel_label = if rel_dir.is_empty() { "." } else { &rel_dir };
+                g.warnings.push(format!(
+                    "directory '{rel_label}' exceeded fan-out guard ({max_dir_entries} entries); skipped remainder — pass 'exclude' or narrow 'path' or use 'tv_store'"
+                ));
+            }
+            continue;
+        }
+
+        if cancel.is_cancelled() || collected_total >= cap {
+            break;
+        }
+        subdirs.sort_by(|a, b| a.1.cmp(&b.1));
+        for (sub_path, sub_rel) in subdirs.into_iter().rev() {
+            stack.push((sub_path, sub_rel, scope.clone()));
+        }
+    }
+}
+
+/// Fast zero-`stat` DFS listing builder for `rgy_files` (when `size:`/`mtime:`
+/// are not queried), applying `exclude` pruning, `max_dir_entries` fan-out
+/// guard, `last_dir` tracking, and mid-directory cancellation.
+#[allow(clippy::too_many_arguments)]
+fn walk_listings_fast(
+    root: &Path,
+    respect_gitignore: bool,
+    profile: ExclusionProfile,
+    excludes: &[Vec<u8>],
+    max_dir_entries: usize,
+    max_tracked_dirs: usize,
+    cancel: &Cancel,
+    last_dir_slot: &Arc<Mutex<Option<String>>>,
+    warnings_slot: &Arc<Mutex<Vec<String>>>,
+    partial_listings: &Arc<Mutex<Vec<Listing>>>,
+    dir_mtimes_slot: &Arc<Mutex<Vec<(PathBuf, u128)>>>,
+) -> Result<(Vec<Listing>, bool), String> {
+    let walk_opts = WalkOptions {
+        gitignore: respect_gitignore,
+        rgyignore: true,
+        profile,
+        excludes: excludes.to_vec(),
+        ..WalkOptions::default()
+    };
+    let root_scope = walk_opts.root_ignore_scope();
+    let mut out: Vec<Listing> = Vec::new();
+    let mut next_id = 1u32;
+    let mut hit_guard = false;
+    type FastFrame = (
+        PathBuf,
+        String,
+        Option<Arc<IgnoreScope>>,
+        Option<(usize, usize)>,
+    );
+    let mut stack: Vec<FastFrame> = vec![(root.to_path_buf(), String::new(), root_scope, None)];
+
+    while let Some((dir, rel_dir, parent_scope, fix)) = stack.pop() {
+        if cancel.is_cancelled() {
+            if let Ok(mut p) = partial_listings.lock() {
+                *p = out;
+            }
+            return Err(String::from("walk cancelled"));
+        }
+        let dir_disp = display_path(&dir);
+        if rgy_discovery::walk::blocked(dir_disp.as_bytes()) {
+            continue;
+        }
+        if let Ok(mut ld) = last_dir_slot.lock() {
+            *ld = Some(dir_disp);
+        }
+        if let Ok(mut dm) = dir_mtimes_slot.lock()
+            && dm.len() < max_tracked_dirs
+            && !dm.iter().any(|(p, _)| p == &dir)
+        {
+            dm.push((dir.clone(), dir_mtime_nanos_of(&dir)));
+        }
+
+        let mut scope = parent_scope;
+        if respect_gitignore {
+            let ig = dir.join(".gitignore");
+            if let Ok(bytes) = std::fs::read(&ig) {
+                scope = Some(IgnoreScope::child(
+                    rel_dir.as_bytes().to_vec(),
+                    &bytes,
+                    scope,
+                ));
+            }
+        }
+        {
+            let rgyig = dir.join(".rgyignore");
+            if let Ok(bytes) = std::fs::read(&rgyig) {
+                scope = Some(IgnoreScope::child(
+                    rel_dir.as_bytes().to_vec(),
+                    &bytes,
+                    scope,
+                ));
+            }
+        }
+
+        let Ok(rd) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+
+        let mut names = Vec::new();
+        let mut ents = Vec::new();
+        let mut kids: Vec<(PathBuf, String, usize)> = Vec::new();
+        let mut entries_in_dir = 0usize;
+        let mut fanout_exceeded = false;
+
+        for entry_res in rd {
+            if entries_in_dir & 0x3F == 0 && cancel.is_cancelled() {
+                if let Ok(mut p) = partial_listings.lock() {
+                    *p = out;
+                }
+                return Err(String::from("walk cancelled"));
+            }
+            entries_in_dir += 1;
+            if max_dir_entries > 0 && entries_in_dir > max_dir_entries {
+                fanout_exceeded = true;
+                break;
+            }
+            let Ok(entry) = entry_res else {
+                continue;
+            };
+            let Ok(ft) = entry.file_type() else {
+                continue;
+            };
+            let kind = if ft.is_symlink() {
+                KIND_LINK
+            } else if ft.is_dir() {
+                KIND_DIR
+            } else if ft.is_file() {
+                KIND_FILE
+            } else {
+                continue;
+            };
+            let is_dir = kind == KIND_DIR;
+            let file_name_os = entry.file_name();
+            let name_str = file_name_os.to_string_lossy();
+            let name_bytes = name_str.as_bytes();
+            if is_dir && profile.excludes_dir(name_bytes) {
+                continue;
+            }
+            if !is_dir && profile.excludes_file(name_bytes) {
+                continue;
+            }
+            let entry_rel = if rel_dir.is_empty() {
+                name_str.as_ref().to_string()
+            } else {
+                format!("{rel_dir}/{name_str}")
+            };
+            if let Some(ref sc) = scope
+                && sc.is_ignored(entry_rel.as_bytes(), is_dir)
+            {
+                continue;
+            }
+
+            let ei = ents.len();
+            let name_off = names.len() as u32;
+            names.extend_from_slice(name_bytes);
+            ents.push(RawEnt {
+                name_off,
+                name_len: name_bytes.len().min(u16::MAX as usize) as u16,
+                kind,
+                size: 0,
+                mtime: 0,
+                child: NONE,
+            });
+            if is_dir {
+                kids.push((entry.path(), entry_rel, ei));
+            }
+        }
+
+        let id = if fix.is_none() { 0 } else { next_id };
+        if fix.is_some() {
+            next_id += 1;
+        }
+        if let Some((li, ei)) = fix {
+            out[li].ents[ei].child = id;
+        }
+        let li = out.len();
+        out.push(Listing { id, names, ents });
+
+        if fanout_exceeded {
+            hit_guard = true;
+            if let Ok(mut w) = warnings_slot.lock() {
+                let rel_label = if rel_dir.is_empty() { "." } else { &rel_dir };
+                w.push(format!(
+                    "directory '{rel_label}' exceeded fan-out guard ({max_dir_entries} entries); skipped remainder — pass 'exclude' or narrow 'path' or use 'tv_store'"
+                ));
+            }
+            continue;
+        }
+
+        for (p, r, ei) in kids.into_iter().rev() {
+            stack.push((p, r, scope.clone(), Some((li, ei))));
+        }
+    }
+    Ok((out, hit_guard))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -5050,6 +7039,8 @@ const RGX_GREP_ALLOWED_ARGS: &[&str] = &[
     "multiline",
     "multiline_dotall",
     "glob",
+    "exclude",
+    "exclude_globs",
     "ext",
     "type",
     "filter",
@@ -5080,6 +7071,8 @@ const RGX_MULTI_ALLOWED_ARGS: &[&str] = &[
     "multiline",
     "multiline_dotall",
     "glob",
+    "exclude",
+    "exclude_globs",
     "ext",
     "type",
     "filter",
@@ -5099,6 +7092,8 @@ const RGY_FILES_ALLOWED_ARGS: &[&str] = &[
     "path",
     "root",
     "glob",
+    "exclude",
+    "exclude_globs",
     "pattern",
     "ext",
     "type",
@@ -5253,15 +7248,36 @@ fn parse_ext_list(raw: Option<&str>) -> Vec<String> {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn collect_confined_files_from_live(
+fn collect_confined_files_from_live_subtree(
     dir: &Path,
+    live_root: &Path,
     live: &rgy_name_core::live::Live,
     policy: &SecurityPolicy,
+    excludes: &[String],
     glob_pat: Option<&str>,
     exts: &[String],
     cap: usize,
-    mut budget: Option<(&Instant, Duration, &mut bool)>,
-) -> Vec<PathBuf> {
+    began: &Instant,
+    timeout: Duration,
+    req_cancel: &RequestCancel,
+    timed_out: &mut bool,
+) -> Result<Vec<PathBuf>, String> {
+    let subtree_prefix = dir
+        .strip_prefix(live_root)
+        .ok()
+        .map(display_path)
+        .map(|s| s.replace('\\', "/").trim_matches('/').to_string())
+        .filter(|s| !s.is_empty());
+    let exclude_scope = if !excludes.is_empty() {
+        WalkOptions {
+            excludes: compile_exclude_patterns(excludes),
+            ..WalkOptions::default()
+        }
+        .root_ignore_scope()
+    } else {
+        None
+    };
+
     let idx = &live.base;
     let kinds = idx.kind();
     let mut buf = Vec::new();
@@ -5276,20 +7292,49 @@ fn collect_confined_files_from_live(
         ok
     };
     for (i, &kind) in kinds.iter().enumerate().take(idx.n).skip(1) {
-        if i & 0xFF == 0
-            && let Some((began, timeout, timed_out)) = budget.as_mut()
-            && began.elapsed() >= *timeout
-        {
-            **timed_out = true;
-            break;
+        if i & 0xFF == 0 {
+            if req_cancel.is_cancelled() {
+                return Err(String::from("cancelled"));
+            }
+            if began.elapsed() >= timeout {
+                *timed_out = true;
+                break;
+            }
         }
         if kind & 3 != 0 {
             continue; // skip directories, symlinks, and special files
         }
         idx.path(i, &mut buf);
         let rel = rgy_engine::console::spell(&buf);
-        let rel_clean = rel.trim_start_matches(['/', '\\']);
+        let rel_norm = rel.replace('\\', "/");
+        let rel_from_live = rel_norm.trim_start_matches('/');
+        let rel_clean = if let Some(ref prefix) = subtree_prefix {
+            if let Some(rest) = rel_from_live.strip_prefix(prefix.as_str()) {
+                if let Some(after_slash) = rest.strip_prefix('/') {
+                    after_slash
+                } else {
+                    continue;
+                }
+            } else {
+                continue;
+            }
+        } else {
+            rel_from_live
+        };
         if rel_clean.is_empty() {
+            continue;
+        }
+        if let Some(ref sc) = exclude_scope
+            && rgy_discovery::ignore::is_excluded_rel(
+                &WalkOptions {
+                    excludes: compile_exclude_patterns(excludes),
+                    ..WalkOptions::default()
+                },
+                Some(sc.as_ref()),
+                rel_clean.as_bytes(),
+                false,
+            )
+        {
             continue;
         }
         let full = dir.join(rel_clean);
@@ -5328,52 +7373,87 @@ fn collect_confined_files_from_live(
         }
     }
     files.sort();
-    files
+    Ok(files)
 }
 
 #[allow(clippy::too_many_arguments)]
-fn collect_confined_files_with_budget(
+fn filter_cached_file_list(
     dir: &Path,
+    cache_root: &Path,
+    cached_files: &[PathBuf],
     policy: &SecurityPolicy,
-    respect_gitignore: bool,
+    excludes: &[String],
     glob_pat: Option<&str>,
     exts: &[String],
     cap: usize,
-    budget: Option<(&Instant, Duration, &mut bool)>,
+    began: &Instant,
+    timeout: Duration,
+    req_cancel: &RequestCancel,
+    timed_out: &mut bool,
 ) -> Result<Vec<PathBuf>, String> {
-    let dir_str = display_path(dir);
-    let source = source_for_with(
-        dir_str.as_bytes().to_vec(),
-        2,
-        WalkOptions {
-            gitignore: respect_gitignore,
-            profile: ExclusionProfile::Dev,
-            ..WalkOptions::default()
-        },
-    );
-    let listings = source.enumerate()?;
-    let idx = Index::build_with_rules(
-        listings,
-        0,
-        crate::now_secs(),
-        dir_str.as_bytes(),
-        &Rules::default(),
-    );
-    let live = rgy_name_core::live::Live::with_root(idx, dir_str.as_bytes());
-    Ok(collect_confined_files_from_live(
-        dir, &live, policy, glob_pat, exts, cap, budget,
-    ))
-}
-
-fn collect_confined_files(
-    dir: &Path,
-    policy: &SecurityPolicy,
-    respect_gitignore: bool,
-    glob_pat: Option<&str>,
-    exts: &[String],
-    cap: usize,
-) -> Result<Vec<PathBuf>, String> {
-    collect_confined_files_with_budget(dir, policy, respect_gitignore, glob_pat, exts, cap, None)
+    let exclude_opts = WalkOptions {
+        excludes: compile_exclude_patterns(excludes),
+        ..WalkOptions::default()
+    };
+    let exclude_scope = exclude_opts.root_ignore_scope();
+    let is_subtree = dir != cache_root;
+    let mut out = Vec::new();
+    for (idx, full) in cached_files.iter().enumerate() {
+        if idx & 0xFF == 0 {
+            if req_cancel.is_cancelled() {
+                return Err(String::from("cancelled"));
+            }
+            if began.elapsed() >= timeout {
+                *timed_out = true;
+                break;
+            }
+        }
+        if is_subtree && !full.starts_with(dir) {
+            continue;
+        }
+        let rel_clean = full
+            .strip_prefix(dir)
+            .ok()
+            .map(display_path)
+            .unwrap_or_else(|| display_path(full))
+            .replace('\\', "/");
+        if let Some(ref sc) = exclude_scope
+            && rgy_discovery::ignore::is_excluded_rel(
+                &exclude_opts,
+                Some(sc.as_ref()),
+                rel_clean.as_bytes(),
+                false,
+            )
+        {
+            continue;
+        }
+        if !exts.is_empty() {
+            let ext_ok = full
+                .extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| exts.iter().any(|wanted| wanted.eq_ignore_ascii_case(e)));
+            if !ext_ok {
+                continue;
+            }
+        }
+        if let Some(pat) = glob_pat
+            && !glob_matches(pat, &rel_clean)
+            && !full
+                .file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| glob_matches(pat, n))
+        {
+            continue;
+        }
+        if policy.is_sensitive_path(full) {
+            continue;
+        }
+        out.push(full.clone());
+        if out.len() >= cap {
+            break;
+        }
+    }
+    Ok(out)
 }
 
 fn glob_matches(pattern: &str, text: &str) -> bool {
@@ -6069,6 +8149,16 @@ fn build_tool_specs() -> Vec<ToolSpec> {
                     "Optional filename/relative path glob (*, ?).",
                 ),
                 (
+                    "exclude",
+                    "string[]",
+                    "Gitignore-style directory/file patterns pruned during walk (e.g. ['data/oeis/**', '*.min.js']).",
+                ),
+                (
+                    "exclude_globs",
+                    "string[]",
+                    "Alias for 'exclude': gitignore-style directory/file exclusion patterns.",
+                ),
+                (
                     "ext",
                     "string",
                     "Comma-separated extensions (e.g. 'rs,md,pdf').",
@@ -6201,6 +8291,16 @@ fn build_tool_specs() -> Vec<ToolSpec> {
                     "glob",
                     "string",
                     "Optional filename/relative path glob (*, ?).",
+                ),
+                (
+                    "exclude",
+                    "string[]",
+                    "Gitignore-style directory/file patterns pruned during walk (e.g. ['data/oeis/**', '*.min.js']).",
+                ),
+                (
+                    "exclude_globs",
+                    "string[]",
+                    "Alias for 'exclude': gitignore-style directory/file exclusion patterns.",
                 ),
                 (
                     "ext",
@@ -6538,6 +8638,16 @@ fn build_tool_specs() -> Vec<ToolSpec> {
                     "glob",
                     "string",
                     "Optional filename/relative path glob (*, ?).",
+                ),
+                (
+                    "exclude",
+                    "string[]",
+                    "Gitignore-style directory/file patterns pruned during walk (e.g. ['data/oeis/**', '*.min.js']).",
+                ),
+                (
+                    "exclude_globs",
+                    "string[]",
+                    "Alias for 'exclude': gitignore-style directory/file exclusion patterns.",
                 ),
                 (
                     "ext",
@@ -7250,6 +9360,148 @@ mod tests {
         assert!(
             aq_bad_mode.contains("not a JSON array"),
             "aq_bad_mode={aq_bad_mode}"
+        );
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn mcp_exclude_globs_fanout_guard_cache_reuse_and_watchdog_work() {
+        let base = std::env::temp_dir().join(format!("rgy-mcp-resilience-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(base.join("src/nested")).unwrap();
+        std::fs::create_dir_all(base.join("data/oeis/seq")).unwrap();
+        std::fs::write(
+            base.join("src/main.rs"),
+            "pub fn keep_marker() -> u32 { 1 }\n",
+        )
+        .unwrap();
+        std::fs::write(
+            base.join("src/nested/helper.rs"),
+            "pub fn nested_marker() -> u32 { 2 }\n",
+        )
+        .unwrap();
+        std::fs::write(
+            base.join("src/bundle.min.js"),
+            "function keep_marker(){return 9;}\n",
+        )
+        .unwrap();
+        for i in 0..25 {
+            std::fs::write(
+                base.join(format!("data/oeis/seq/A{i:06}.txt")),
+                "keep_marker oeis shard\n",
+            )
+            .unwrap();
+        }
+
+        let opts = rgy_cli::Opts {
+            root: base.to_string_lossy().into_owned(),
+            ..Default::default()
+        };
+        let policy = SecurityPolicy::from_opts(&opts).unwrap();
+        let mut srv = McpServer::new(opts, policy.clone(), String::from("full"), 65_536).unwrap();
+
+        // 1. exclude + exclude_globs prune data/oeis/** and *.min.js in rgx_grep, rgx_multi_search, rgy_files
+        let g = srv
+            .handle_line(r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"rgx_grep","arguments":{"pattern":"keep_marker","exclude":["data/oeis/**"],"exclude_globs":["*.min.js"]}}}"#)
+            .unwrap();
+        assert!(g.contains("main.rs"), "g={g}");
+        assert!(!g.contains("A000000.txt"), "oeis not pruned: g={g}");
+        assert!(!g.contains("bundle.min.js"), "min.js not pruned: g={g}");
+
+        let m = srv
+            .handle_line(r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"rgx_multi_search","arguments":{"patterns":["keep_marker","nested_marker"],"exclude":["data/oeis/**","*.min.js"]}}}"#)
+            .unwrap();
+        assert!(m.contains("main.rs") && m.contains("helper.rs"), "m={m}");
+        assert!(!m.contains("A000000.txt"), "oeis not pruned: m={m}");
+        assert!(!m.contains("bundle.min.js"), "min.js not pruned: m={m}");
+
+        let f = srv
+            .handle_line(r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"rgy_files","arguments":{"exclude":["data/oeis/**","*.min.js"]}}}"#)
+            .unwrap();
+        assert!(f.contains("main.rs") && f.contains("helper.rs"), "f={f}");
+        assert!(!f.contains("A000000.txt"), "oeis not pruned: f={f}");
+        assert!(!f.contains("bundle.min.js"), "min.js not pruned: f={f}");
+
+        // 2. Shared files_cache + subtree reuse between rgy_files and rgx_grep
+        let _ = srv
+            .handle_line(r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"rgy_files","arguments":{"query":".rs"}}}"#)
+            .unwrap();
+        let sub_grep = srv
+            .handle_line(r#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"rgx_grep","arguments":{"pattern":"nested_marker","path":"src/nested"}}}"#)
+            .unwrap();
+        assert!(sub_grep.contains("helper.rs"), "sub_grep={sub_grep}");
+        assert!(
+            sub_grep.contains("\\\"filesScanned\\\":1"),
+            "sub_grep={sub_grep}"
+        );
+
+        // 3. Fan-out guard caps huge directories and emits a warning
+        let accum = Arc::new(Mutex::new(WalkFilesAccum {
+            files: Vec::new(),
+            last_dir: None,
+            warnings: Vec::new(),
+            dir_mtimes: Vec::new(),
+            hit_guard: false,
+            hit_cap: false,
+        }));
+        walk_confined_files_direct(
+            &base.join("data/oeis/seq"),
+            &policy,
+            false,
+            ExclusionProfile::None,
+            &[],
+            None,
+            &[],
+            1000,
+            10, // small threshold to trigger fan-out guard deterministically
+            8,
+            &Cancel::new(),
+            &accum,
+        );
+        let acc = accum.lock().unwrap();
+        assert!(acc.hit_guard, "expected fan-out guard to trigger");
+        assert!(
+            acc.warnings
+                .iter()
+                .any(|w| w.contains("exceeded fan-out guard")),
+            "warnings={:?}",
+            acc.warnings
+        );
+        assert!(acc.files.len() <= 10, "files={}", acc.files.len());
+        drop(acc);
+
+        // 4. Watchdog returns TimedOut immediately even when worker blocks (D-state simulation)
+        let req_cancel = RequestCancel::new();
+        let t0 = Instant::now();
+        let wd = run_with_watchdog(Duration::from_millis(80), &req_cancel, |walk_cancel| {
+            std::thread::sleep(Duration::from_millis(600));
+            Ok(walk_cancel.is_cancelled())
+        });
+        assert!(matches!(wd, WatchdogOutcome::TimedOut));
+        assert!(
+            t0.elapsed() < Duration::from_millis(350),
+            "watchdog waited too long: {:?}",
+            t0.elapsed()
+        );
+
+        // 5. Watchdog wakes immediately on RequestCancel (notifications/cancelled)
+        let req_cancel2 = RequestCancel::new();
+        let tripper = req_cancel2.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(40));
+            tripper.trip();
+        });
+        let t1 = Instant::now();
+        let wd2 = run_with_watchdog(Duration::from_secs(5), &req_cancel2, |_| {
+            std::thread::sleep(Duration::from_millis(600));
+            Ok(())
+        });
+        assert!(matches!(wd2, WatchdogOutcome::Cancelled));
+        assert!(
+            t1.elapsed() < Duration::from_millis(300),
+            "cancel wakeup too slow: {:?}",
+            t1.elapsed()
         );
 
         let _ = std::fs::remove_dir_all(&base);

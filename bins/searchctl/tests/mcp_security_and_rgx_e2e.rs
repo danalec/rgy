@@ -1458,3 +1458,80 @@ fn mcp_fuzzy_matches_exact_lines_without_newline_bleed_and_preserves_utf8_bounda
     drop(srv);
     let _ = std::fs::remove_dir_all(&base);
 }
+
+#[test]
+fn mcp_e2e_exclude_pruning_and_notifications_cancelled_nonblocking_ping() {
+    let base = temp_dir("cancel_excl");
+    std::fs::create_dir_all(base.join("src")).unwrap();
+    std::fs::create_dir_all(base.join("data/oeis/seq")).unwrap();
+    std::fs::write(base.join("src/app.rs"), "pub fn target_needle() {}\n").unwrap();
+    for i in 0..30 {
+        std::fs::write(
+            base.join(format!("data/oeis/seq/A{i:06}.txt")),
+            "target_needle shard\n",
+        )
+        .unwrap();
+    }
+
+    let mut srv = McpProc::spawn(&["--mcp", "--root", base.to_str().unwrap()]);
+    let _ = srv.rpc("initialize", r#"{"protocolVersion":"2025-03-26"}"#);
+
+    // 1. exclude prunes data/oeis/** across rgx_grep, rgx_multi_search, and rgy_files
+    let (err, grep_out) = srv.call_tool(
+        "rgx_grep",
+        r#"{"pattern":"target_needle","exclude":["data/oeis/**"],"inline":true}"#,
+    );
+    assert!(!err, "grep_out={grep_out}");
+    assert!(grep_out.contains("app.rs"), "grep_out={grep_out}");
+    assert!(!grep_out.contains("A000000.txt"), "grep_out={grep_out}");
+
+    let (err, multi_out) = srv.call_tool(
+        "rgx_multi_search",
+        r#"{"patterns":["target_needle"],"exclude":["data/oeis/**"],"inline":true}"#,
+    );
+    assert!(!err, "multi_out={multi_out}");
+    assert!(multi_out.contains("app.rs"), "multi_out={multi_out}");
+    assert!(!multi_out.contains("A000000.txt"), "multi_out={multi_out}");
+
+    let (err, files_out) =
+        srv.call_tool("rgy_files", r#"{"exclude":["data/oeis/**"],"inline":true}"#);
+    assert!(!err, "files_out={files_out}");
+    assert!(files_out.contains("app.rs"), "files_out={files_out}");
+    assert!(!files_out.contains("A000000.txt"), "files_out={files_out}");
+
+    // 2. notifications/cancelled is accepted without error and concurrent ping responds immediately
+    srv.stdin
+        .write_all(
+            b"{\"jsonrpc\":\"2.0\",\"method\":\"notifications/cancelled\",\"params\":{\"requestId\":9999}}\n",
+        )
+        .unwrap();
+    srv.stdin.flush().unwrap();
+    let ping = srv.rpc("ping", "{}");
+    assert!(ping.contains("\"result\":{}"), "ping={ping}");
+
+    // 3. Pipelined concurrent requests all receive responses
+    srv.stdin
+        .write_all(
+            concat!(
+                "{\"jsonrpc\":\"2.0\",\"id\":701,\"method\":\"tools/call\",\"params\":{\"name\":\"rgx_grep\",\"arguments\":{\"pattern\":\"target_needle\",\"exclude\":[\"data/oeis/**\"],\"inline\":true}}}\n",
+                "{\"jsonrpc\":\"2.0\",\"id\":702,\"method\":\"ping\",\"params\":{}}\n",
+                "{\"jsonrpc\":\"2.0\",\"id\":703,\"method\":\"tools/call\",\"params\":{\"name\":\"rgy_files\",\"arguments\":{\"exclude\":[\"data/oeis/**\"],\"inline\":true}}}\n",
+            )
+            .as_bytes(),
+        )
+        .unwrap();
+    srv.stdin.flush().unwrap();
+    let mut responses = Vec::new();
+    for _ in 0..3 {
+        let mut line = String::new();
+        srv.stdout.read_line(&mut line).unwrap();
+        responses.push(line);
+    }
+    let joined = responses.join("\n");
+    assert!(joined.contains("\"id\":701"), "responses={joined}");
+    assert!(joined.contains("\"id\":702"), "responses={joined}");
+    assert!(joined.contains("\"id\":703"), "responses={joined}");
+
+    drop(srv);
+    let _ = std::fs::remove_dir_all(&base);
+}

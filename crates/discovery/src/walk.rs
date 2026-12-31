@@ -165,6 +165,80 @@ pub fn is_remote_or_cloud_fstype(fstype: &[u8]) -> bool {
     ) || fstype.starts_with(b"fuse.")
 }
 
+/// Whether a Linux filesystem type from `/proc/self/mountinfo` is known to
+/// suffer high per-syscall latency or cross-VM/network round-trips (including
+/// WSL2's `9p` / `drvfs`, VM shared folders `virtiofs` / `vboxsf` / `vmhgfs`,
+/// and all remote/cloud filesystems matched by [`is_remote_or_cloud_fstype`]).
+pub fn is_slow_or_remote_fstype(fstype: &[u8]) -> bool {
+    matches!(
+        fstype,
+        b"9p" | b"drvfs" | b"virtiofs" | b"vboxsf" | b"vmhgfs"
+    ) || is_remote_or_cloud_fstype(fstype)
+}
+
+/// Parse `/proc/self/mountinfo` bytes and return the filesystem type of the
+/// deepest mount point containing `path`.
+pub fn parse_linux_mount_fstype<'a>(mountinfo: &'a [u8], path: &[u8]) -> Option<&'a [u8]> {
+    let target = trim_trailing_slash(path);
+    let mut best_len: usize = 0;
+    let mut best_fs: Option<&'a [u8]> = None;
+    for raw_line in mountinfo.split(|&b| b == b'\n') {
+        let line = raw_line.strip_suffix(b"\r").unwrap_or(raw_line);
+        if line.is_empty() {
+            continue;
+        }
+        let fields: Vec<&[u8]> = line.split(|&b| b == b' ').collect();
+        let Some(&raw_mp) = fields.get(4) else {
+            continue;
+        };
+        let Some(sep) = fields.iter().position(|&f| f == b"-") else {
+            continue;
+        };
+        let Some(&fstype) = fields.get(sep + 1) else {
+            continue;
+        };
+        let mp = unescape_mount_path(raw_mp);
+        if mp.is_empty() {
+            continue;
+        }
+        let mp_trimmed = trim_trailing_slash(&mp);
+        let matches = if mp_trimmed == b"/" {
+            target.starts_with(b"/")
+        } else {
+            target == mp_trimmed
+                || (target.len() > mp_trimmed.len()
+                    && target.starts_with(mp_trimmed)
+                    && target[mp_trimmed.len()] == b'/')
+        };
+        if matches && mp_trimmed.len() >= best_len {
+            best_len = mp_trimmed.len();
+            best_fs = Some(fstype);
+        }
+    }
+    best_fs
+}
+
+/// Return the Linux mount filesystem type name (e.g. `"9p"`, `"nfs4"`,
+/// `"cifs"`) when `path` resides on a slow/remote filesystem, or `None` on
+/// fast local filesystems and non-Linux/no_std targets.
+#[cfg(all(target_os = "linux", feature = "std"))]
+pub fn detect_slow_fs(path: &[u8]) -> Option<alloc::string::String> {
+    extern crate std;
+    let bytes = std::fs::read("/proc/self/mountinfo").ok()?;
+    let fstype = parse_linux_mount_fstype(&bytes, path)?;
+    if is_slow_or_remote_fstype(fstype) {
+        Some(alloc::string::String::from_utf8_lossy(fstype).into_owned())
+    } else {
+        None
+    }
+}
+
+/// Return the slow/remote filesystem type name when detectable on this target.
+#[cfg(not(all(target_os = "linux", feature = "std")))]
+pub fn detect_slow_fs(_path: &[u8]) -> Option<alloc::string::String> {
+    None
+}
+
 fn unescape_mount_path(raw: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(raw.len());
     let mut i = 0;
@@ -269,18 +343,26 @@ fn is_remote_mount_dir(remote_mounts: &[Vec<u8>], dir_path: &[u8], name: &[u8]) 
         .any(|m| trim_trailing_slash(m) == full_trimmed)
 }
 
+type FilteredDir = (Listing, Option<Arc<IgnoreScope>>);
+
 fn list_dir_filtered(
     dir_path: &[u8],
     rel_dir: &[u8],
     options: &WalkOptions,
     parent_scope: Option<&Arc<IgnoreScope>>,
     remote_mounts: &[Vec<u8>],
-) -> Option<(Listing, Option<Arc<IgnoreScope>>)> {
-    let list = dir::list_dir(dir_path)?;
+    cancel: &Cancel,
+) -> Result<Option<FilteredDir>, Cancelled> {
+    let Some(list) = dir::list_dir_cancellable(dir_path, cancel)? else {
+        return Ok(None);
+    };
     if !options.is_active() && remote_mounts.is_empty() {
         let mut names = Vec::with_capacity(list.names.len() * 16);
         let mut ents = Vec::with_capacity(list.stats.len());
-        for (name, stat) in list.names.iter().zip(list.stats.iter()) {
+        for (idx, (name, stat)) in list.names.iter().zip(list.stats.iter()).enumerate() {
+            if idx & 0x3F == 0 && cancel.is_cancelled() {
+                return Err(Cancelled);
+            }
             let name_off = names.len() as u32;
             names.extend_from_slice(name);
             ents.push(RawEnt {
@@ -292,7 +374,7 @@ fn list_dir_filtered(
                 child: NONE,
             });
         }
-        return Some((Listing { id: 0, names, ents }, None));
+        return Ok(Some((Listing { id: 0, names, ents }, None)));
     }
 
     let mut scope = parent_scope.cloned();
@@ -312,7 +394,10 @@ fn list_dir_filtered(
     let mut names = Vec::with_capacity(list.names.len() * 16);
     let mut ents = Vec::with_capacity(list.stats.len());
     let mut entry_rel = Vec::new();
-    for (name, stat) in list.names.iter().zip(list.stats.iter()) {
+    for (idx, (name, stat)) in list.names.iter().zip(list.stats.iter()).enumerate() {
+        if idx & 0x3F == 0 && cancel.is_cancelled() {
+            return Err(Cancelled);
+        }
         if options.no_symlinks && stat.kind & 3 == KIND_LINK {
             continue;
         }
@@ -353,11 +438,21 @@ fn list_dir_filtered(
             child: NONE,
         });
     }
-    Some((Listing { id: 0, names, ents }, scope))
+    Ok(Some((Listing { id: 0, names, ents }, scope)))
 }
 
 fn list_dir(dir_path: &[u8]) -> Option<Listing> {
-    list_dir_filtered(dir_path, &[], &WalkOptions::default(), None, &[]).map(|(l, _)| l)
+    list_dir_filtered(
+        dir_path,
+        &[],
+        &WalkOptions::default(),
+        None,
+        &[],
+        &Cancel::new(),
+    )
+    .ok()
+    .flatten()
+    .map(|(l, _)| l)
 }
 
 /// A cooperative stop for a scan in flight, shared with whatever asked for
@@ -580,7 +675,7 @@ fn scan_sequential_with_mounts_and_options(
             continue;
         }
         let Some((mut listing, next_scope)) =
-            list_dir_filtered(&dir, &rel, options, scope.as_ref(), remote_mounts)
+            list_dir_filtered(&dir, &rel, options, scope.as_ref(), remote_mounts, cancel)?
         else {
             continue;
         };
@@ -759,7 +854,17 @@ fn walk_parallel_seeded(
                 let listing = if blocked(dir) {
                     None
                 } else {
-                    list_dir_filtered(dir, rel, options, scope.as_ref(), remote_mounts)
+                    match list_dir_filtered(
+                        dir,
+                        rel,
+                        options,
+                        scope.as_ref(),
+                        remote_mounts,
+                        cancel,
+                    ) {
+                        Ok(item) => item,
+                        Err(Cancelled) => return None,
+                    }
                 };
                 if let Some((ref l, _)) = listing {
                     wp.dirs += 1;
@@ -881,7 +986,17 @@ pub fn list_one_with_scope(
     options: &WalkOptions,
     parent_scope: Option<&Arc<IgnoreScope>>,
 ) -> Option<Listing> {
-    list_dir_filtered(dir_path, rel_dir, options, parent_scope, &[]).map(|(l, _)| l)
+    list_dir_filtered(
+        dir_path,
+        rel_dir,
+        options,
+        parent_scope,
+        &[],
+        &Cancel::new(),
+    )
+    .ok()
+    .flatten()
+    .map(|(l, _)| l)
 }
 
 /// Scan a subtree rooted at `dir` (whose path relative to the index root is
@@ -1409,6 +1524,23 @@ mod tests {
         assert_eq!(desc, alloc::vec![b"/home/u/OneDrive Work".to_vec()]);
         let self_root = filter_strict_descendant_mounts(mounts, b"/home/u/OneDrive Work");
         assert!(self_root.is_empty());
+
+        assert_eq!(
+            parse_linux_mount_fstype(sample, b"/mnt/c/Users/alice/repo"),
+            Some(b"9p".as_slice())
+        );
+        assert_eq!(
+            parse_linux_mount_fstype(sample, b"/home/u/OneDrive Work/doc.pdf"),
+            Some(b"fuse.rclone".as_slice())
+        );
+        assert_eq!(
+            parse_linux_mount_fstype(sample, b"/home/u/local/code.rs"),
+            Some(b"ext4".as_slice())
+        );
+        assert!(is_slow_or_remote_fstype(b"9p"));
+        assert!(is_slow_or_remote_fstype(b"drvfs"));
+        assert!(is_slow_or_remote_fstype(b"nfs4"));
+        assert!(!is_slow_or_remote_fstype(b"ext4"));
     }
 
     #[test]

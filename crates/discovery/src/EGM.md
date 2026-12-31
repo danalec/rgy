@@ -22,8 +22,8 @@ the thread fan-out.
 - `[cpu.rs:pub enum Tier]` — `Portable`, `Avx2`, `Znver4`, with `name` (the word `searchctl --cpu` prints and the folder the tuned binaries live in), `parse` and `ALL`; `[cpu.rs:pub struct Cpu]` — what the CPU said about itself: `authentic_amd`, `family`, `v3`, `zen_avx512`; `[cpu.rs:pub fn decide]` — the rule on that; `[cpu.rs:pub fn tier]` — the probe and the rule together, the build this machine runs.
 - `[walk.rs:Listing]`, `[walk.rs:RawEnt]`, `[walk.rs:NONE]`, `[walk.rs:KIND_FILE]`, `[walk.rs:KIND_DIR]`, `[walk.rs:KIND_LINK]`, `[walk.rs:FLAG_HIDDEN]`, `[walk.rs:FLAG_MOUNT]` — the DFS block vocabulary.
 - `[walk.rs:scan]`, `[walk.rs:scan_with]`, `[walk.rs:scan_with_options]`, `[walk.rs:scan_sequential]`, `[walk.rs:scan_sequential_with]`, `[walk.rs:list_one]` — walk entry points.
-- `[walk.rs:Cancel]`, `[walk.rs:Cancelled]`, `[walk.rs:Progress]`, `[walk.rs:SKIP]`, `[walk.rs:blocked]` — cancellation, progress and skip filter.
-- `[dir.rs:DirList]`, `[dir.rs:Stat]`, `[dir.rs:list_dir]`, `[dir.rs:stat]` — the directory reader.
+- `[walk.rs:Cancel]`, `[walk.rs:Cancelled]`, `[walk.rs:Progress]`, `[walk.rs:SKIP]`, `[walk.rs:blocked]`, `[walk.rs:is_slow_or_remote_fstype]`, `[walk.rs:parse_linux_mount_fstype]`, `[walk.rs:detect_slow_fs]` — cancellation, progress, skip filter, and slow/remote mount detection (`9p`/`drvfs`/`virtiofs`/NFS/CIFS/FUSE).
+- `[dir.rs:DirList]`, `[dir.rs:Stat]`, `[dir.rs:list_dir]`, `[dir.rs:list_dir_cancellable]`, `[dir.rs:stat]` — the directory reader (with cooperative mid-directory cancellation).
 - `[file.rs:read_file]`, `[file.rs:write_file]`, `[file.rs:canonicalize]` — the file layer.
 - `[path.rs:join]`, `[path.rs:cstring]`, `[path.rs:as_c_ptr]` — byte-path helpers; `[path.rs:win_text]`, `[path.rs:win_wide]`, `[path.rs:win_verbatim]` — Windows spelling helpers behind `#[cfg(windows)]` / `#[cfg(any(windows, test))]`.
 - `[interrupt.rs:cancel_on_interrupt]`, `[interrupt.rs:line]`, `[interrupt.rs:TRIPPED]`, `[interrupt.rs:restore]`, `[interrupt.rs:armed]` — cooperative Ctrl-C stop, and the handler given back when the scan is over.

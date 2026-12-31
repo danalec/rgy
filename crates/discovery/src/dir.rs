@@ -89,7 +89,18 @@ pub struct Stat {
 /// folder, or the platform refused it. The walk leaves such a folder out
 /// of the tree; it does not record it as empty.
 pub fn list_dir(path: &[u8]) -> Option<DirList> {
-    imp::list(path)
+    imp::list_cancellable(path, &crate::walk::Cancel::new())
+        .ok()
+        .flatten()
+}
+
+/// [`list_dir`], polling `cancel` before opening and periodically while reading
+/// entries so huge directories on slow filesystems abort promptly.
+pub fn list_dir_cancellable(
+    path: &[u8],
+    cancel: &crate::walk::Cancel,
+) -> Result<Option<DirList>, crate::walk::Cancelled> {
+    imp::list_cancellable(path, cancel)
 }
 
 /// What is known about `path`, without following symlinks.
@@ -661,9 +672,17 @@ mod imp {
 
     use sys::*;
 
-    /// The entries of the directory at `path`.
-    pub fn list(path: &[u8]) -> Option<DirList> {
-        let c = crate::path::cstring(path)?;
+    /// The entries of the directory at `path`, checking `cancel` cooperatively.
+    pub fn list_cancellable(
+        path: &[u8],
+        cancel: &crate::walk::Cancel,
+    ) -> Result<Option<DirList>, crate::walk::Cancelled> {
+        if cancel.is_cancelled() {
+            return Err(crate::walk::Cancelled);
+        }
+        let Some(c) = crate::path::cstring(path) else {
+            return Ok(None);
+        };
         // The folder is opened by the path the caller gave, and every
         // entry is then read against that descriptor: a name is a name
         // *in that folder*, and the metadata of an entry is read
@@ -676,7 +695,7 @@ mod imp {
             )
         };
         if fd < 0 {
-            return None;
+            return Ok(None);
         }
         // `fdopendir` takes the descriptor over, and `closedir` closes
         // it. The descriptor number does not change, so it is still the
@@ -684,11 +703,17 @@ mod imp {
         let dir = unsafe { fdopendir(fd) };
         if dir.is_null() {
             unsafe { close(fd) };
-            return None;
+            return Ok(None);
         }
         let mut names = Vec::new();
         let mut stats = Vec::new();
+        let mut seen = 0usize;
         loop {
+            if seen & 0x3F == 0 && cancel.is_cancelled() {
+                unsafe { closedir(dir) };
+                return Err(crate::walk::Cancelled);
+            }
+            seen += 1;
             let entry = unsafe { readdir(dir) };
             if entry.is_null() {
                 break;
@@ -712,7 +737,7 @@ mod imp {
             stats.push(stat);
         }
         unsafe { closedir(dir) };
-        Some(DirList { names, stats })
+        Ok(Some(DirList { names, stats }))
     }
 
     /// What the platform knows about `path`, without following a link.
@@ -948,11 +973,19 @@ mod imp {
         fn CloseHandle(hObject: *mut c_void) -> i32;
     }
 
-    /// The entries of the directory at `path`.
-    pub fn list(path: &[u8]) -> Option<DirList> {
+    /// The entries of the directory at `path`, checking `cancel` cooperatively.
+    pub fn list_cancellable(
+        path: &[u8],
+        cancel: &crate::walk::Cancel,
+    ) -> Result<Option<DirList>, crate::walk::Cancelled> {
+        if cancel.is_cancelled() {
+            return Err(crate::walk::Cancelled);
+        }
         // The pattern is the folder with a `*` at the end, spelled in the
         // long form when the path can take it.
-        let pattern = crate::path::win_pattern(path)?;
+        let Some(pattern) = crate::path::win_pattern(path) else {
+            return Ok(None);
+        };
         let mut data: Win32FindDataW = unsafe { core::mem::zeroed() };
         let handle = unsafe {
             FindFirstFileExW(
@@ -965,11 +998,17 @@ mod imp {
             )
         };
         if handle.is_null() || handle == invalid() {
-            return None;
+            return Ok(None);
         }
         let mut names = Vec::new();
         let mut stats = Vec::new();
+        let mut seen = 0usize;
         loop {
+            if seen & 0x3F == 0 && cancel.is_cancelled() {
+                unsafe { FindClose(handle) };
+                return Err(crate::walk::Cancelled);
+            }
+            seen += 1;
             let name = name_of(&data);
             // `.` is the folder itself and `..` its parent: neither is a
             // child of it.
@@ -985,7 +1024,7 @@ mod imp {
             }
         }
         unsafe { FindClose(handle) };
-        Some(DirList { names, stats })
+        Ok(Some(DirList { names, stats }))
     }
 
     /// What the platform knows about `path`, without following a link.
@@ -1118,8 +1157,14 @@ mod imp {
 mod imp {
     use super::{DirList, Stat};
 
-    pub fn list(_path: &[u8]) -> Option<DirList> {
-        None
+    pub fn list_cancellable(
+        _path: &[u8],
+        cancel: &crate::walk::Cancel,
+    ) -> Result<Option<DirList>, crate::walk::Cancelled> {
+        if cancel.is_cancelled() {
+            return Err(crate::walk::Cancelled);
+        }
+        Ok(None)
     }
 
     pub fn stat(_path: &[u8]) -> Option<Stat> {

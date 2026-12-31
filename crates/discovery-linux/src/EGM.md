@@ -12,7 +12,7 @@ layout lives.
 
 ## Interface
 - `[lib.rs:LinuxSource]` / `[lib.rs:InotifyWatch]` — `#[cfg(target_os = "linux")]` re-exports of `[walk.rs:LinuxSource]` and `[watch.rs:InotifyWatch]`.
-- `[walk.rs:scan]` — the `getdents64` DFS walk; `[walk.rs:list_dir]`, `[walk.rs:Frame]`, `[walk.rs:impl rgy_discovery::Source for LinuxSource]`.
+- `[walk.rs:scan]` / `[walk.rs:scan_with]` — the `getdents64` DFS walk (with per-directory and mid-directory `Cancel` checks); `[walk.rs:list_dir]`, `[walk.rs:Frame]`, `[walk.rs:LinuxSource::enumerate_cancellable]`, `[walk.rs:impl rgy_discovery::Source for LinuxSource]`.
 - `[watch.rs:InotifyWatch]` — `[watch.rs:impl Watch for InotifyWatch]`, `[watch.rs:impl Drop for InotifyWatch]`.
 - `[watch.rs:REASON_CREATE]`, `[watch.rs:REASON_DELETE]`, `[watch.rs:REASON_RENAME_OLD]`, `[watch.rs:REASON_RENAME_NEW]` — USN reason aliases; `[watch.rs:errno_name]`.
 

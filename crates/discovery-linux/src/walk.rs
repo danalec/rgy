@@ -9,7 +9,8 @@ use core::ffi::c_long;
 
 use rgy_discovery::path;
 use rgy_discovery::walk::{
-    KIND_DIR, KIND_FILE, KIND_LINK, KIND_OTHER, Listing, NONE, RawEnt, blocked,
+    Cancel, Cancelled, KIND_DIR, KIND_FILE, KIND_LINK, KIND_OTHER, Listing, NONE, Progress, RawEnt,
+    blocked,
 };
 
 pub(crate) mod sys {
@@ -70,6 +71,18 @@ pub struct LinuxSource {
     pub root: Vec<u8>,
 }
 
+impl LinuxSource {
+    /// [`rgy_discovery::Source::enumerate`] with cooperative cancellation and
+    /// per-directory progress reporting.
+    pub fn enumerate_cancellable(
+        &self,
+        cancel: &Cancel,
+        on_progress: &(dyn Fn(Progress) + Sync),
+    ) -> Result<Vec<Listing>, Cancelled> {
+        scan_with(&self.root, cancel, on_progress)
+    }
+}
+
 impl rgy_discovery::Source for LinuxSource {
     fn enumerate(&self) -> Result<Vec<Listing>, String> {
         Ok(scan(&self.root))
@@ -77,8 +90,18 @@ impl rgy_discovery::Source for LinuxSource {
 }
 
 /// List one directory via `getdents64`; falls back to `d_type` when `st.kind == KIND_OTHER`.
-fn list_dir(dir: &[u8], follow: bool, buf: &mut [u8]) -> Option<Listing> {
-    let c = path::cstring(dir)?;
+fn list_dir(
+    dir: &[u8],
+    follow: bool,
+    buf: &mut [u8],
+    cancel: &Cancel,
+) -> Result<Option<Listing>, Cancelled> {
+    if cancel.is_cancelled() {
+        return Err(Cancelled);
+    }
+    let Some(c) = path::cstring(dir) else {
+        return Ok(None);
+    };
     // Follow symlinked root; refuse symlinked children to avoid loops.
     let flags = if follow {
         sys::O_RDONLY | sys::O_DIRECTORY
@@ -87,11 +110,18 @@ fn list_dir(dir: &[u8], follow: bool, buf: &mut [u8]) -> Option<Listing> {
     };
     let fd = unsafe { sys::open(path::as_c_ptr(&c), flags) };
     if fd < 0 {
-        return None;
+        return Ok(None);
     }
     let mut names: Vec<u8> = Vec::new();
     let mut ents: Vec<RawEnt> = Vec::new();
+    let mut seen_in_dir = 0usize;
     loop {
+        if cancel.is_cancelled() {
+            unsafe {
+                sys::close(fd);
+            }
+            return Err(Cancelled);
+        }
         // Cast `fd` to `c_long`: variadic `syscall` reads `long`-width slots, and a 32-bit `int` leaves upper bits unspecified (AAPCS64, C.14).
         let n = unsafe {
             sys::syscall(
@@ -106,6 +136,13 @@ fn list_dir(dir: &[u8], follow: bool, buf: &mut [u8]) -> Option<Listing> {
         }
         let mut off = 0usize;
         while off + 19 <= n as usize {
+            if seen_in_dir & 0x3F == 0 && cancel.is_cancelled() {
+                unsafe {
+                    sys::close(fd);
+                }
+                return Err(Cancelled);
+            }
+            seen_in_dir += 1;
             // linux_dirent64: ino@0, off@8, reclen@16 (u16), type@18, name@19.
             let reclen = u16::from_ne_bytes([buf[off + 16], buf[off + 17]]) as usize;
             if reclen < 20 || off + reclen > n as usize {
@@ -159,7 +196,7 @@ fn list_dir(dir: &[u8], follow: bool, buf: &mut [u8]) -> Option<Listing> {
     unsafe {
         sys::close(fd);
     }
-    Some(Listing { id: 0, names, ents })
+    Ok(Some(Listing { id: 0, names, ents }))
 }
 
 /// `(dir_path, parent (listing_idx, ent_idx) slot to patch with child id)`.
@@ -167,15 +204,29 @@ type Frame = (Vec<u8>, Option<(usize, usize)>);
 
 /// DFS walk matching [`rgy_discovery::walk::scan`] (listing 0 = `root`'s children).
 pub fn scan(root: &[u8]) -> Vec<Listing> {
+    scan_with(root, &Cancel::new(), &|_| {}).unwrap_or_default()
+}
+
+/// [`scan`], checking `cancel` per directory and inside `getdents64` loops,
+/// reporting per-directory [`Progress`].
+pub fn scan_with(
+    root: &[u8],
+    cancel: &Cancel,
+    on_progress: &(dyn Fn(Progress) + Sync),
+) -> Result<Vec<Listing>, Cancelled> {
     let mut out: Vec<Listing> = Vec::new();
     let mut next_id = 1u32;
+    let mut seen = 0u64;
     let mut buf = alloc::vec![0u8; 64 * 1024];
     let mut stack: Vec<Frame> = alloc::vec![(root.to_vec(), None)];
     while let Some((dir, fix)) = stack.pop() {
+        if cancel.is_cancelled() {
+            return Err(Cancelled);
+        }
         if blocked(&dir) {
             continue;
         }
-        let Some(mut listing) = list_dir(&dir, fix.is_none(), &mut buf) else {
+        let Some(mut listing) = list_dir(&dir, fix.is_none(), &mut buf, cancel)? else {
             continue;
         };
         let id = if fix.is_none() { 0 } else { next_id };
@@ -195,10 +246,15 @@ pub fn scan(root: &[u8]) -> Vec<Listing> {
             }
         }
         let li = out.len();
+        seen += listing.ents.len() as u64;
         out.push(listing);
         for (d, ei) in kids.into_iter().rev() {
             stack.push((d, Some((li, ei))));
         }
+        on_progress(Progress {
+            dirs: out.len() as u64,
+            entries: seen,
+        });
     }
-    out
+    Ok(out)
 }
