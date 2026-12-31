@@ -1,6 +1,6 @@
 [package]
 name = "rgy-autostart"
-version = "0.9.3"
+version = "0.9.4"
 edition = "2024"
 rust-version = "1.94"
 authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
@@ -52,4 +52,4 @@ required-features = ["std"]
 # reason: the rule that says where the daemon listens has to be the same
 # rule for the registration and for the client that finds it.
 [dependencies]
-rgy-proto = { path = "../proto", version = "0.9.3", default-features = false }
+rgy-proto = { path = "../proto", version = "0.9.4", default-features = false }

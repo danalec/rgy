@@ -1,6 +1,6 @@
 [package]
 name = "rgy-launcher-windows"
-version = "0.9.3"
+version = "0.9.4"
 edition = "2024"
 rust-version = "1.94"
 authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
@@ -25,6 +25,6 @@ exclude = ["**/EGM.md"]
 # The console's home: the mechanism that gives a background program its
 # console back, so that the window Windows gave it does not sit on the
 # screen waiting to be closed by hand.
-rgy-engine = { path = "../engine", version = "0.9.3", default-features = false }
+rgy-engine = { path = "../engine", version = "0.9.4", default-features = false }
 # The launcher's model: the query, the rows, the geometry.
-rgy-launcher = { path = "../launcher", version = "0.9.3" }
+rgy-launcher = { path = "../launcher", version = "0.9.4" }

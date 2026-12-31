@@ -11,11 +11,11 @@ dependencies = [
 
 [[package]]
 name = "rgy-discovery"
-version = "0.9.3"
+version = "0.9.4"
 dependencies = [
  "rgy-par",
 ]
 
 [[package]]
 name = "rgy-par"
-version = "0.9.3"
+version = "0.9.4"

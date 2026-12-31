@@ -1,6 +1,6 @@
 [package]
 name = "rgy-vendored-adapters-threed"
-version = "0.9.3"
+version = "0.9.4"
 edition = "2024"
 authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
 description = "rgx adapters: 3D model formats (glb, stl, ply, fbx, pcd, las, vtk, obj)"
@@ -20,7 +20,7 @@ include = [
 ]
 
 [dependencies]
-rgx-core = { path = "../rgx-core", version = "0.9.3", default-features = false, features = ["std", "sha256-hw"], package = "rgy-vendored-core" }
+rgx-core = { path = "../rgx-core", version = "0.9.4", default-features = false, features = ["std", "sha256-hw"], package = "rgy-vendored-core" }
 
 [lib]
 name = "rgx_adapters_threed"

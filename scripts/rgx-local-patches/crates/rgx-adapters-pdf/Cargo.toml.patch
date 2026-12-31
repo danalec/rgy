@@ -5,7 +5,7 @@
 -name = "rgx-adapters-pdf"
 -version = "0.10.0"
 +name = "rgy-vendored-adapters-pdf"
-+version = "0.9.3"
++version = "0.9.4"
  edition = "2024"
  authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
  description = "rgx in-process PDF text adapter (full: classic xref + xref streams + ObjStm + CID fonts via ToUnicode CMaps + full filter zoo)"
@@ -35,4 +35,4 @@
 -
 -[lints]
 -workspace = true
-+rgx-core = { path = "../rgx-core", version = "0.9.3", default-features = false, features = ["sha256-hw"], package = "rgy-vendored-core" }
++rgx-core = { path = "../rgx-core", version = "0.9.4", default-features = false, features = ["sha256-hw"], package = "rgy-vendored-core" }

@@ -1,6 +1,6 @@
 [package]
 name = "rgy-query"
-version = "0.9.3"
+version = "0.9.4"
 edition = "2024"
 rust-version = "1.94"
 authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
@@ -25,4 +25,4 @@ default = []
 std = []
 
 [dependencies]
-rgy-core = { path = "../core", version = "0.9.3", default-features = false }
+rgy-core = { path = "../core", version = "0.9.4", default-features = false }

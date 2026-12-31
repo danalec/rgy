@@ -166,7 +166,7 @@ $BaseUrl = 'https://github.com/danalec/rgy/releases/download'
 # three numbers (0.1.10) and the release carries a fourth (0.1.10.5), which
 # is the fix count of the line. An installer that names another tag downloads
 # another release's archives and refuses them on the digest pinned below.
-$Version = 'rgy-v0.9.3'
+$Version = 'rgy-v0.9.4'
 $SkipChecksum = $false
 $NoAutostart = $false
 $NoLauncher = $false
