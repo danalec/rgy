@@ -9,7 +9,7 @@
       nixpkgs,
     }:
     let
-      version = "0.9.3";
+      version = "0.9.4";
       base = "https://github.com/danalec/rgy/releases/download/rgy-v${version}";
 
       systems = [
@@ -25,19 +25,19 @@
       assets = {
         x86_64-linux = {
           file = "rgy-v${version}-x86_64-linux.tar.gz";
-          hash = "sha256-K+QAV0Wikm8U1ly4YoOjYF4/ycV0jMMGwWGj1Yob6fE=";
+          hash = "sha256-SLjH+/KvxCX3UPQY89YGUqsFoSeCuBOp7koro2YP1gs=";
         };
         aarch64-linux = {
           file = "rgy-v${version}-aarch64-linux.tar.gz";
-          hash = "sha256-ldn2UW/w12813AFFbNIj63tKafe3VDM8dyAl2ouOLDY=";
+          hash = "sha256-ZaVjoZWh7p0gf5pLaZkq5pB4ZHivm2PFJPtC+rLs/6c=";
         };
         x86_64-darwin = {
           file = "rgy-v${version}-x86_64-apple-darwin.tar.gz";
-          hash = "sha256-HTLnXE8KRHqawaHO2EOgCqXFbBpEkW8rwSKMD6sKFxg=";
+          hash = "sha256-kIECDsGw8Mh8axJ8YgoDSjdLGcUHTIW07jEBG8QHA3k=";
         };
         aarch64-darwin = {
           file = "rgy-v${version}-aarch64-apple-darwin.tar.gz";
-          hash = "sha256-kzcS0IdKDs+Mx9qwtpqAozF5YuIWtokhoum/ynhqgc0=";
+          hash = "sha256-VZWauwAlkR9Aqxiy/ZDThAMIH2biPQyqGfx3LZinBkw=";
         };
       };
 
@@ -47,11 +47,11 @@
         x86_64-linux = {
           rgy-search-avx2 = {
             file = "rgy-v${version}-avx2-linux.tar.gz";
-            hash = "sha256-OrzaCqBOT8Zf3UjzGj1a33ObZabrVcXn60tYNNwmM7M=";
+            hash = "sha256-6XUTStkWlEUhbwu9VZCHx1gTfOcgv6fZ0NLCBy9Lmw0=";
           };
           rgy-search-znver4 = {
             file = "rgy-v${version}-znver4-linux.tar.gz";
-            hash = "sha256-Tbvc/mMgmLSQysU05xI8CILqDUf6KvUdUBBZw1b2wUI=";
+            hash = "sha256-kPuzULDDyrnqCMmR3ufEnnTVr7lu65mfSWRtwmi/BIo=";
           };
         };
       };

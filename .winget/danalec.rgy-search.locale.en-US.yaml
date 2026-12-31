@@ -4,7 +4,7 @@
 # and the notes URL that goes with it. `scripts/publish-release.ps1` rewrites
 # the version and the notes URL from the archive on publish day.
 PackageIdentifier: danalec.rgy-search
-PackageVersion: 0.9.3
+PackageVersion: 0.9.4
 PackageLocale: en-US
 Publisher: danalec
 PublisherUrl: https://github.com/danalec
@@ -38,6 +38,6 @@ Tags:
   - fuzzy
   - filesystem
   - mft
-ReleaseNotesUrl: https://github.com/danalec/rgy/releases/tag/rgy-v0.9.3
+ReleaseNotesUrl: https://github.com/danalec/rgy/releases/tag/rgy-v0.9.4
 ManifestType: defaultLocale
 ManifestVersion: 1.28.0
