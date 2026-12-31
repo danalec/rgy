@@ -685,10 +685,7 @@ pub fn open_regular(path: &[u8]) -> Option<std::fs::File> {
 /// Like [`open_regular`], also returning a bounded byte-length hint from
 /// `metadata()` so callers can pre-allocate their read buffer in one call.
 pub fn open_regular_sized(path: &[u8]) -> Option<(std::fs::File, usize)> {
-    if placeholder::is_placeholder_path(path) {
-        return None;
-    }
-    open_regular_unchecked_sized(path)
+    open_regular_with_limit(path, MAX_FILE * 4).ok()
 }
 
 /// Why [`open_regular_with_limit`] refused a path.
@@ -703,38 +700,45 @@ pub enum OpenError {
 /// Like [`open_regular_sized`], enforcing `max_bytes` (`0` = unlimited) before
 /// opening or allocating, and distinguishing size skips from unreadable files.
 pub fn open_regular_with_limit(path: &[u8], max_bytes: u64) -> Result<(std::fs::File, usize), OpenError> {
-    if placeholder::is_placeholder_path(path) {
-        return Err(OpenError::Unopenable);
-    }
-    open_regular_unchecked_with_limit(path, max_bytes)
+    open_checked(path, max_bytes).map_err(|e| match e {
+        Refused::TooLarge => OpenError::TooLarge,
+        Refused::Placeholder | Refused::Unopenable => OpenError::Unopenable,
+    })
 }
 
-fn open_regular_unchecked_with_limit(path: &[u8], max_bytes: u64) -> Result<(std::fs::File, usize), OpenError> {
-    let p = path_of(path).ok_or(OpenError::Unopenable)?;
+/// [`OpenError`], with the placeholder told apart so the search can name it.
+enum Refused {
+    Placeholder,
+    Unopenable,
+    TooLarge,
+}
+
+fn open_checked(path: &[u8], max_bytes: u64) -> Result<(std::fs::File, usize), Refused> {
+    let p = path_of(path).ok_or(Refused::Unopenable)?;
     // Stat BEFORE File::open so a Unix FIFO / named pipe is rejected without
-    // blocking the worker thread indefinitely in open(O_RDONLY).
-    let meta = std::fs::metadata(&p).map_err(|_| OpenError::Unopenable)?;
+    // blocking the worker thread indefinitely in open(O_RDONLY), and a cloud
+    // placeholder is refused before an open that could download it.
+    let meta = std::fs::metadata(&p).map_err(|_| Refused::Unopenable)?;
+    if placeholder::attributes_of(&meta).is_some_and(placeholder::is_placeholder) {
+        return Err(Refused::Placeholder);
+    }
     if !meta.is_file() {
-        return Err(OpenError::Unopenable);
+        return Err(Refused::Unopenable);
     }
     if max_bytes > 0 && meta.len() > max_bytes {
-        return Err(OpenError::TooLarge);
+        return Err(Refused::TooLarge);
     }
-    let f = std::fs::File::open(p).map_err(|_| OpenError::Unopenable)?;
-    let fmeta = f.metadata().map_err(|_| OpenError::Unopenable)?;
+    let f = std::fs::File::open(p).map_err(|_| Refused::Unopenable)?;
+    let fmeta = f.metadata().map_err(|_| Refused::Unopenable)?;
     if !fmeta.is_file() {
-        return Err(OpenError::Unopenable);
+        return Err(Refused::Unopenable);
     }
     if max_bytes > 0 && fmeta.len() > max_bytes {
-        return Err(OpenError::TooLarge);
+        return Err(Refused::TooLarge);
     }
     let cap = if max_bytes == 0 { fmeta.len().min(64 << 20) } else { fmeta.len().min(max_bytes) };
     let hint = usize::try_from(cap).unwrap_or(usize::MAX);
     Ok((f, hint))
-}
-
-fn open_regular_unchecked_sized(path: &[u8]) -> Option<(std::fs::File, usize)> {
-    open_regular_unchecked_with_limit(path, MAX_FILE * 4).ok()
 }
 
 /// How [`Grep`] collects matches from each file.
@@ -946,6 +950,9 @@ pub struct Rendered {
 /// The adapter seam: a file an adapter claims is read through it, so a
 /// PDF's words and an archive member's content are searched like any other
 /// file's bytes. An empty vector means no adapter claims the file.
+///
+/// The search does not check for a cloud placeholder before it asks: an
+/// implementation opens files with [`open_regular_with_limit`], which does.
 pub trait AdapterReader: Send + Sync {
     fn rendered(&self, path: &[u8]) -> Vec<Rendered>;
 
@@ -1040,10 +1047,10 @@ fn read_candidate(
     scratch: &mut rgx_core::searcher::Scratch,
     offsets: &mut Vec<usize>,
 ) -> Verdict {
-    if placeholder::is_placeholder_path(path) {
-        return Verdict::Skip(placeholder::PLACEHOLDER_REASON);
-    }
     if let Some(ref tape) = g.fact_tape {
+        if placeholder::is_placeholder_path(path) {
+            return Verdict::Skip(placeholder::PLACEHOLDER_REASON);
+        }
         if tape.tape.out.is_const() == Some(false) {
             return Verdict::NoMatch;
         }
@@ -1094,10 +1101,11 @@ fn read_candidate(
             AdapterOutcome::Unclaimed => {}
         }
     }
-    let (file, hint) = match open_regular_unchecked_with_limit(path, g.max_file_size) {
+    let (file, hint) = match open_checked(path, g.max_file_size) {
         Ok(pair) => pair,
-        Err(OpenError::TooLarge) => return Verdict::TooLarge,
-        Err(OpenError::Unopenable) => return Verdict::Skip(SKIP_UNOPENABLE),
+        Err(Refused::Placeholder) => return Verdict::Skip(placeholder::PLACEHOLDER_REASON),
+        Err(Refused::TooLarge) => return Verdict::TooLarge,
+        Err(Refused::Unopenable) => return Verdict::Skip(SKIP_UNOPENABLE),
     };
     use std::io::Read;
     buf.clear();
@@ -1338,8 +1346,8 @@ fn verify_parallel_at<T: AsRef<[u8]> + Sync>(width: usize, g: &Grep, paths: &[T]
 /// wall time; a search that stopped early says so with `complete = false`.
 ///
 /// The candidates are read on the pool's workers, at the width
-/// [`rgy_par::workers`] reports (`RGY_NUM_THREADS`, or what the caller
-/// set). The answer is folded back in candidate order, so it is the same
+/// [`rgy_par::read_workers`] reports (what the caller set, `RGY_NUM_THREADS`,
+/// or the machine's threads up to twelve). The answer is folded back in candidate order, so it is the same
 /// answer the one-thread walk gives: the same files, in the same order.
 /// A width of one, or a list too short to be worth a hand-off, runs the
 /// one-thread walk itself.
@@ -1347,7 +1355,7 @@ pub fn verify_paths_with(g: &Grep, paths: &[impl AsRef<[u8]> + Sync], limit: usi
     if limit == 0 {
         return GrepResult { candidates: paths.len(), complete: true, ..Default::default() };
     }
-    let width = rgy_par::workers();
+    let width = rgy_par::read_workers();
     if width <= 1 || paths.len() < PARALLEL_MIN {
         return verify_sequential(g, paths, limit, adapter);
     }
@@ -1834,6 +1842,26 @@ mod tests {
         assert!(!r.complete);
         assert!(r.files.len() < paths.len(), "the answer stopped at the budget");
         assert!(took < std::time::Duration::from_secs(3), "the walk waited for work the budget had bounded: {took:?}");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_placeholder_is_named_and_never_opened() {
+        unsafe extern "system" {
+            fn SetFileAttributesW(path: *const u16, attributes: u32) -> i32;
+        }
+        use std::os::windows::ffi::OsStrExt;
+        let d = TempDir::new();
+        let p = d.file("cloud.txt", b"needle\n");
+        let wide: Vec<u16> = d.path.join("cloud.txt").as_os_str().encode_wide().chain([0]).collect();
+        assert_ne!(unsafe { SetFileAttributesW(wide.as_ptr(), placeholder::FILE_ATTRIBUTE_OFFLINE) }, 0);
+
+        let g = Grep::new("needle", GrepMode::Literal).unwrap();
+        let r = verify_paths_with(&g, core::slice::from_ref(&p), 10, None);
+        assert!(r.files.is_empty());
+        assert_eq!(r.skipped.iter().map(|s| s.reason).collect::<Vec<_>>(), [placeholder::PLACEHOLDER_REASON]);
+        assert!(open_regular(&p).is_none());
+        assert_eq!(open_regular_with_limit(&p, 0).err(), Some(OpenError::Unopenable));
     }
 
     #[test]

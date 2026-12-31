@@ -17,6 +17,7 @@ thread. The library target is imported by the query engine as `rgy_par`
 - `[Cargo.toml:package.name]` — package `rgy-par`, imported as `rgy_par`.
 - `[lib.rs:workers]`, `[lib.rs:set_workers]`, `[lib.rs:configured]`,
   `[lib.rs:default_workers]` — the width (from `src`).
+- `[lib.rs:read_workers]` — the width for reading files (from `src`).
 - `[lib.rs:map_collect]`, `[lib.rs:for_each]`, `[lib.rs:each_index]`,
   `[lib.rs:each_owned]`, `[lib.rs:sort_unstable_by]`, `[lib.rs:join]` — the
   parallel shapes (from `src`).

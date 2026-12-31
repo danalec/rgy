@@ -125,7 +125,12 @@ pub fn attributes(path: &[u8]) -> Option<u32> {
     // them as they are (both separators are accepted), and the standard
     // library handles the long-path form itself.
     let p = std::path::Path::new(std::str::from_utf8(path).ok()?);
-    let md = std::fs::metadata(p).ok()?;
+    attributes_of(&std::fs::metadata(p).ok()?)
+}
+
+/// [`attributes`], from metadata the caller already has.
+#[cfg(windows)]
+pub fn attributes_of(md: &std::fs::Metadata) -> Option<u32> {
     use std::os::windows::fs::MetadataExt;
     Some(md.file_attributes())
 }
@@ -140,7 +145,12 @@ pub fn attributes(path: &[u8]) -> Option<u32> {
 #[cfg(target_os = "macos")]
 pub fn attributes(path: &[u8]) -> Option<u32> {
     let p = std::path::Path::new(std::str::from_utf8(path).ok()?);
-    let md = std::fs::metadata(p).ok()?;
+    attributes_of(&std::fs::metadata(p).ok()?)
+}
+
+/// [`attributes`], from metadata the caller already has.
+#[cfg(target_os = "macos")]
+pub fn attributes_of(md: &std::fs::Metadata) -> Option<u32> {
     use std::os::macos::fs::MetadataExt;
     Some(translate_dataless(md.st_flags()))
 }
@@ -152,6 +162,12 @@ pub fn attributes(path: &[u8]) -> Option<u32> {
 /// asking anyone, so it is an ordinary file here.
 #[cfg(not(any(windows, target_os = "macos")))]
 pub fn attributes(_path: &[u8]) -> Option<u32> {
+    None
+}
+
+/// [`attributes`], from metadata the caller already has.
+#[cfg(not(any(windows, target_os = "macos")))]
+pub fn attributes_of(_md: &std::fs::Metadata) -> Option<u32> {
     None
 }
 

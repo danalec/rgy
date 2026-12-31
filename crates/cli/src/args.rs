@@ -1881,9 +1881,9 @@ pub fn usage() -> String {
          options:\n  \
            --root <dir>       tree to index (default: .)\n  \
            --limit <n>        max hits (default: 50; capped at 100 000)\n  \
-           --threads <n>      workers for the scan and the query\n                \
-           (default: 4 for the scan, the machine's cores for the query;\n    \
-           RGY_NUM_THREADS sets both)\n  \
+           --threads <n>      workers for the scan, the query and the file reads\n                \
+           (default: 4 for the scan, the machine's cores for the query,\n    \
+           its threads up to 12 for the reads; RGY_NUM_THREADS sets all)\n  \
            --json             one JSON object per hit\n  \
            --count            print the match count, not the ranked hits\n  \
            --explain           report the query plan on stderr\n  \

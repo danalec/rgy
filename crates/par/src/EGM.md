@@ -15,6 +15,8 @@ under `std`.
 - `[lib.rs:workers]`, `[lib.rs:set_workers]`, `[lib.rs:configured]`,
   `[lib.rs:default_workers]` — the width, from `set_workers`, then
   `RGY_NUM_THREADS`, then the machine's cores.
+- `[lib.rs:read_workers]` — the width for reading files: the same two
+  requests, then the machine's threads up to `[lib.rs:READERS_MAX]`.
 - `[lib.rs:map_collect]`, `[lib.rs:map_collect_with]`,
   `[lib.rs:map_collect_into]`, `[lib.rs:for_each]`, `[lib.rs:for_each_mut]`,
   `[lib.rs:map_chunks]`, `[lib.rs:map_owned]`, `[lib.rs:map_owned_at]`,
@@ -45,6 +47,9 @@ under `std`.
   that is not a positive number is ignored.
 - `[lib.rs:default_workers]` — the width is the machine's cores, not logical
   processors (a core with two threads is one core); without `std` it is one.
+- `[lib.rs:read_workers]` — a requested width is held under the machine's
+  threads and not under `[lib.rs:arch_cap]`, which was measured on the name
+  scan.
 - `[lib.rs:join]` — under `std` it uses `std::thread::scope`; without it the
   two closures run in order.
 - `[lib.rs:Cells]` — `unsafe impl<T: Send> Sync for Cells<T>`; the shared

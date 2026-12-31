@@ -68,6 +68,12 @@ use core::ops::Range;
 /// the environment is read on the first call, and never again.
 static WIDTH: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
 
+/// The width [`set_workers`] was asked for, before the ceiling. Zero means nobody asked.
+static ASKED: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
+
+/// The most file readers asked for by default: the widest that was measured.
+const READERS_MAX: usize = 12;
+
 /// How many workers the parallel paths use.
 ///
 /// The environment is read once: it does not change under a running
@@ -104,7 +110,21 @@ pub fn workers() -> usize {
 /// gets the fastest width that exists.
 pub fn set_workers(n: usize) {
     use core::sync::atomic::Ordering::Relaxed;
+    ASKED.store(n, Relaxed);
     WIDTH.store(if n == 0 { 0 } else { capped(n) }, Relaxed);
+}
+
+/// How many workers read files.
+///
+/// A name scan is held back by memory, so [`workers`] stops at the cores. A reader spends its time
+/// in the system's open and read calls, where the second thread of a core helps. A width asked for
+/// ([`set_workers`], then `RGY_NUM_THREADS`) is honoured up to [`logical_threads`].
+pub fn read_workers() -> usize {
+    let asked = match ASKED.load(core::sync::atomic::Ordering::Relaxed) {
+        0 => configured(),
+        n => Some(n),
+    };
+    asked.unwrap_or(READERS_MAX).clamp(1, logical_threads())
 }
 
 /// The machine's threads: the most a width can ever be.
@@ -971,6 +991,28 @@ mod tests {
         );
         set_workers(0);
         assert_eq!(workers(), before.max(1));
+    }
+
+    #[test]
+    fn the_readers_use_the_machines_threads_unless_told_a_width() {
+        let _guard = lock_workers();
+        let _reset = ResetWorkers;
+        set_workers(0);
+        if configured().is_none() {
+            assert_eq!(read_workers(), logical_threads().min(READERS_MAX));
+        }
+        set_workers(1);
+        assert_eq!(
+            read_workers(),
+            1,
+            "one worker is a request for the sequential path"
+        );
+        set_workers(usize::MAX);
+        assert_eq!(
+            read_workers(),
+            logical_threads(),
+            "the name scan's ceiling is not the readers'"
+        );
     }
 
     /// On x86-64 the ceiling is eight even on a machine with more threads

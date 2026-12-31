@@ -44,14 +44,12 @@ fn usage(code: i32) -> ! {
     std::process::exit(code);
 }
 
-/// Return `(scan, query)` thread counts from `--threads`, `RGY_NUM_THREADS`, or per-stage defaults.
-fn widths(threads: Option<usize>) -> (usize, usize) {
-    let set = threads.or_else(rgy_par::configured);
-    let query = set.unwrap_or_else(rgy_par::workers).max(1);
-    let scan = set
+/// The scan's thread count from `--threads`, `RGY_NUM_THREADS`, or its default.
+fn scan_width(threads: Option<usize>) -> usize {
+    threads
+        .or_else(rgy_par::configured)
         .unwrap_or(rgy_discovery::PortableSource::DEFAULT_THREADS)
-        .max(1);
-    (scan, query)
+        .max(1)
 }
 
 /// Options for the local/daemon search path.
@@ -66,7 +64,7 @@ struct Opts {
     /// Report which execution path answered, on stderr.
     explain: bool,
     max_age: Option<std::time::Duration>,
-    /// Worker override for scan and query; `None` keeps per-stage defaults.
+    /// Worker override for scan, query and file reads; `None` keeps per-stage defaults.
     threads: Option<usize>,
     /// Hand the results to a picker and print what the user chose.
     pick: bool,
@@ -512,8 +510,8 @@ fn obtain_index(opts: &Opts, alts: &Alternatives) -> Result<Index, String> {
 /// [`obtain_index`], with the build's Ctrl-C handler left in place.
 fn obtain_index_with_cancel(opts: &Opts, alts: &Alternatives) -> Result<Index, String> {
     let cancel = interrupt::cancel_on_interrupt();
-    let (scan_threads, query_threads) = widths(opts.threads);
-    rgy_par::set_workers(query_threads);
+    let scan_threads = scan_width(opts.threads);
+    rgy_par::set_workers(opts.threads.map_or(0, |n| n.max(1)));
     let root_path = std::path::PathBuf::from(&opts.root);
     let walk_options = rgy_discovery::ignore::WalkOptions {
         gitignore: opts.gitignore,
